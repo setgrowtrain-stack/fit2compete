@@ -52,8 +52,8 @@ function render(force){if(!ensure())return;const ix=$("planIndex"),R=window.F2C_
   h+=`</div>`}
  // rows
  const rows=[];
- if(p.notes.length){const warn=p.notes.some(n=>n.matches(".warn,.stop")),gold=p.notes.some(n=>n.matches(".gold"));
-  rows.push({k:"notes",t:"Notes for you",s:`${p.notes.length} note${p.notes.length>1?"s":""}: safety, labs and what to watch`,ic:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',dot:warn?"var(--wd-yellow)":gold?"var(--accent)":"var(--wd-green)"})}
+ if(p.notes.length){const nw=notesNew(p.notes),warn=nw.some(n=>n.matches(".warn,.stop"));
+  rows.push({k:"notes",t:"Notes for you",s:`${p.notes.length} note${p.notes.length>1?"s":""}${nw.length?` · ${nw.length} new`:""}: safety, labs and what to watch`,ic:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',dot:nw.length?(warn?"var(--wd-yellow)":"var(--accent)"):null})}
  p.secs.forEach((x,i)=>rows.push({k:"s"+i,t:x.t,s:/workout/i.test(x.t)?"Every session, set and rep. Also on the Workouts tab.":preview(x.n),ic:iconFor(x.t)}));
  const cb=$("checksBox");if(cb){const n=ck&&ck.issues?ck.issues.length:null;rows.push({k:"check",t:"Plan check",s:ck?(n?`${n} thing${n>1?"s":""} to look at`:"No problems found"):"Not checked yet",ic:'<path d="M4 12l5 5L20 6"/>',dot:ck?(n?(ck.issues.some(x=>x.sev==="high")?"var(--wd-red)":"var(--wd-yellow)"):"var(--wd-green)"):"var(--muted)"})}
  if(document.querySelector("#planStore .revise"))rows.push({k:"revise",t:"Ask for a change",s:"Tell the coach what to change; the plan updates.",ic:'<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>'});
@@ -75,9 +75,16 @@ function showSheet(title,nodes,extra,after){nodes=nodes.filter(Boolean);if(!node
  $("pdTitle").textContent=title;const body=$("pdBody");body.innerHTML="";nodes.forEach(n=>{n.hidden=false;body.appendChild(n)});
  $("pdExtra").innerHTML=extra||"";onClose=after||null;s.hidden=false;document.body.classList.add("pdlock");body.scrollTop=0}
 window.F2C_pdOpen=showSheet;window.F2C_pdClose=close;
+/* v2.20: the Notes for you dot works like a notification: it shows for notes not opened yet (or changed by a plan update) and clears once the notes are opened */
+const nkey=n=>{let h=0;const t=(n.className||"")+"|"+(n.textContent||"").replace(/\s+/g," ").trim();for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h.toString(36)};
+const seenKey=()=>"f2c-notesseen-"+(typeof cur!=="undefined"&&cur?cur:"me");
+function seenSet(){try{return new Set(JSON.parse(localStorage.getItem(seenKey())||"[]"))}catch(e){return new Set()}}
+function notesNew(ns){const s=seenSet();return ns.filter(n=>!s.has(nkey(n)))}
+function notesSeen(ns){try{localStorage.setItem(seenKey(),JSON.stringify(ns.map(nkey)))}catch(e){}}
+window.F2C_notesNew=()=>notesNew(parts().notes).length;
 function openPart(k){render(true);const p=parts();let nodes=[],title="";
  if(k==="bottom"&&p.bottom){nodes=[p.bottom,p.kpis].filter(Boolean);title="Bottom line"}
- else if(k==="notes"){nodes=p.notes;title="Notes for you"}
+ else if(k==="notes"){nodes=p.notes;title="Notes for you";notesSeen(p.notes)}
  else if(k==="check"){const cb=$("checksBox");if(cb)nodes=[cb];title="Plan check"}
  else if(k==="revise"){const r=document.querySelector("#planStore .revise");if(r)nodes=[r];title="Ask for a change"}
  else if(/^s\d+$/.test(k)){const x=p.secs[+k.slice(1)];if(x){nodes=[x.n];title=x.t}}
