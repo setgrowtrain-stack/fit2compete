@@ -51,6 +51,15 @@ function busyTyping(){const a=document.activeElement;return a&&/INPUT|TEXTAREA|S
 function rerender(soft){if(soft&&busyTyping())return;try{const pp=$("planPanel");if(pp&&!pp.hidden&&$("ptabs")&&T())T().show(T().ui.tab);}catch(e){}}
 function toast(t){let o=$("v2toast");if(!o){o=document.createElement("div");o.id="v2toast";o.className="v2toast";document.body.appendChild(o)}o.textContent=t;o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>o.hidden=true,6000)}
 
+/* v2.19: a scan read on the setup screens also goes to the Body tab as a scan (numbers are taken as correct) */
+window.F2C_scanFromSetup=r=>scanFromSetup(r);
+async function scanFromSetup(r){const t=String(r.summary||""),num=re=>{const m=t.match(re);if(!m)return "";const v=parseFloat(m[1]);return /kg/i.test(m[2]||"")?Math.round(v*2.2046*10)/10:v};
+ const x={date:/^\d{4}-\d\d-\d\d$/.test(String(r.date||""))?String(r.date):isoLocal(new Date()),weight:r.weight_lb!=null?+r.weight_lb:num(/\bweight[^:\n]*:\s*([\d.]+)\s*(kg|lb)?/i),
+  bf:r.bodyfat_pct!=null?+r.bodyfat_pct:num(/(?:percent body fat|body fat percent|body fat %|pbf)[^:\n]*:\s*([\d.]+)/i),smm:num(/skeletal muscle mass[^:\n]*:\s*([\d.]+)\s*(kg|lb)?/i),
+  lean:num(/lean body mass[^:\n]*:\s*([\d.]+)\s*(kg|lb)?/i)||num(/fat.free mass[^:\n]*:\s*([\d.]+)\s*(kg|lb)?/i),bmr:num(/(?:basal metabolic rate|bmr)[^:\n]*:\s*([\d.]+)/i),source:"setup",notes:"From the scan added on the setup screens."};
+ const seg={};[["la","left arm"],["ra","right arm"],["tr","trunk"],["ll","left leg"],["rl","right leg"]].forEach(([k,n])=>{const v=num(new RegExp("(?:segmental lean|lean)?[^\\n:]*"+n+"[^:\\n%]*:\\s*([\\d.]+)\\s*(kg|lb)","i"));if(v)seg[k]={lb:v}});
+ if(Object.keys(seg).length===5)x.segments={lean:seg};
+ if(!x.weight)return;const res=await gs("saveInBody",TOKEN,cur,x);if(res&&res.body)X.body=res.body}
 /* answers the screens apply themselves (they need the intake form's logic) */
 async function applyClient(){const rec=athletes[cur];if(!rec||!mine())return;
  for(const q of X.requests.filter(q=>q.status==="answered"&&(q.type==="read"||q.type==="suppList"))){
@@ -62,7 +71,8 @@ async function applyClient(){const rec=athletes[cur];if(!rec||!mine())return;
     a[id+"FileName"]=name;if(r.date)a[id+"Date"]=String(r.date);
     if(id==="supps")a.suppsNote=`Your coach read ${name}.`+F2C_takeSuppItems(a,r.items,name);
     else{if(id==="labs"&&Array.isArray(r.values))a.labValues=r.values.slice(0,150);const af=autoFill(a,r,id==="labs"?"lab report":"scan");
-     a[id+"Note"]=`Your coach read ${name}${r.date?" ("+r.date+")":""}.${af} Check the ${id==="labs"?"values against your report":"numbers against your scan"}.`}
+     a[id+"Note"]=`Your coach read ${name}${r.date?" ("+r.date+")":""}.${af}${id==="labs"?" Check the values against your report.":" It's on your Body tab now."}`;
+     if(id==="scan")try{await scanFromSetup(r)}catch(e){console.warn("[F2C v2] scan to Body",e)}}
     ok=true}
    else if(m.kind==="gallery"&&r){if(m.field==="equipPhotos"&&Array.isArray(r.items)){const got=r.items.map(x=>x&&x.match).filter(x=>EQUIP.includes(x));
      a.equip=[...new Set([...(a.equip||[]).filter(x=>x!==EQUIP[0]),...got])];a._equipPrev=a.equip;a.equipFound=r.items.map(x=>`${x.name}${x.details?": "+x.details:""}`).join("\n")+(r.notes?"\n"+r.notes:"");ok=true}
@@ -79,7 +89,9 @@ function bar(){let b=$("v2bar");const app=$("app");if(!app)return;
  const o=open().filter(q=>!X.for||X.for===cur);const err=X.requests.filter(q=>q.status==="error");
  if(!o.length&&!err.length){b.hidden=true;return}
  b.hidden=false;b.innerHTML=(o.length?`<b>Waiting for your coach:</b> ${o.map(q=>`${e_(LABEL[q.type]||q.type)} (sent ${fmt(q.created)})`).join(" · ")}. <span>${RUN_NOTE}</span>`:"")+
-  (err.length?`<div class="v2err">${err.map(q=>e_(LABEL[q.type]||q.type)).join(", ")} didn't go through. Send it again.</div>`:"")}
+  (err.length?err.map(q=>`<div class="v2err">${e_(LABEL[q.type]||q.type)} didn't go through.${q.why?" "+e_(q.why):" Send it again."} <button type="button" class="linkbtn small" data-errok="${e_(q.id)}">OK, hide this</button></div>`).join(""):"")}
+document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-errok]");if(!b)return;b.disabled=true;const q=X.requests.find(x=>x.id===b.dataset.errok);
+ try{await gs("markApplied",TOKEN,b.dataset.errok);if(q)q.status="applied"}catch(err){b.disabled=false;return}bar()});
 window.F2C_pending=type=>open().find(q=>q.type===type);
 
 /* ---------- set logging and progression ---------- */

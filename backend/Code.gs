@@ -19,7 +19,7 @@ var APP_URL = 'https://setgrowtrain-stack.github.io/fit2compete/';
 var SESSION_DAYS = 90;
 var CODE_MINUTES = 10;
 var SCAN_DAYS = 28;            // InBody every 4 weeks
-var VERSION = '2.7.0';
+var VERSION = '2.8.0';
 
 var TABS = {
   Users:       ['Email', 'Name', 'Role', 'Active', 'Added'],
@@ -535,7 +535,8 @@ function applyAnswers_(at) {
           for (var q = mv.length - 1; q >= 1; q--) if (mv[q][0] === at.id && mv[q][9] === 'estimate:' + meta.itemId) ms.deleteRow(q + 1);
           ms.appendRow([at.id, String(meta.date || dateStr_(new Date())), 'eaten', String(meta.meal || 'Food').slice(0, 80), String(item ? item.text || est.desc : est.desc).slice(0, 300), est.calories, est.protein_g, est.carbs_g, est.fat_g, 'estimate:' + meta.itemId, v[i][8], new Date()]);
         } else if (type === 'inbody') {
-          addInBody_(at.id, ans, 'claude', false, v[i][5]);
+          // v2.8.0: scans the coach reads count as correct right away (no confirm step); earlier results printed on the sheet are added too.
+          if (!sameScan_(at.id, ans)) { var nid = addInBody_(at.id, ans, 'claude', true, v[i][5]); var ir = findRow_(sheet_('InBody'), 1, nid); if (ir) addHistory_(at.id, sheet_('InBody').getRange(ir, 14).getValue()); }
           status = 'applied';
         }
         changed = changed || type !== 'inbody';
@@ -570,6 +571,7 @@ function getExtras(token, athleteId) {
     var d = String(v[i][4]);
     if (/^META /.test(d)) { try { q.meta = JSON.parse(d.split('\n')[0].slice(5)); } catch (e) {} }
     if (st === 'answered' && (q.type === 'read' || q.type === 'suppList')) q.answer = answerOf_(v[i][10]);
+    if (st === 'error') q.why = String(v[i][10] || '').replace(/^\s*\{[\s\S]*$/, '').slice(0, 300);
     if (st === 'answered' && q.type === 'question') q.answer = (q.meta && (q.meta.kind === 'suggest' || q.meta.kind === 'wear' || q.meta.kind === 'suppReview' || q.meta.kind === 'pain')) ? answerOf_(v[i][10]) : String(v[i][10]).slice(0, 4000);
     reqs.push(q);
   }
@@ -775,6 +777,13 @@ function addInBody_(athId, x, source, confirmed, fileLink) {
   return id;
 }
 
+/** True when this athlete already has a scan with the same date and weight (the same sheet sent twice). */
+function sameScan_(athId, x) {
+  var v = sheet_('InBody').getDataRange().getValues(), d = String(x.date || '').slice(0, 10), w = num_(x.weight);
+  for (var i = 1; i < v.length; i++) if (v[i][1] === athId && dateStr_(v[i][2]) === d && String(v[i][3]) === String(w)) return true;
+  return false;
+}
+
 /** When a scan is confirmed, adds the earlier results printed on its sheet that aren't on file yet. */
 function addHistory_(athId, details) {
   var d = {}; try { d = JSON.parse(details || '{}'); } catch (e) {}
@@ -802,7 +811,7 @@ function saveInBody(token, athleteId, x) {
     addHistory_(at.id, sh.getRange(r, 14).getValue());
   } else {
     if (!x.date || x.weight === '' || x.weight == null) throw err_('bad_request', 'Add at least the date and weight.');
-    addInBody_(at.id, x, 'typed', true);
+    if (!sameScan_(at.id, x)) addInBody_(at.id, x, x.source === 'setup' ? 'setup' : 'typed', true);
   }
   log_(u.email, 'inbody', at.id);
   return { body: bodyFor_(at.id) };
@@ -824,7 +833,7 @@ function muscleOf_(name) {
 /** Scans, whether one is due, and what changed between the last two confirmed scans next to food and training for the same weeks. */
 function bodyFor_(id) {
   var v = sheet_('InBody').getDataRange().getValues(), scans = [];
-  for (var i = 1; i < v.length; i++) if (v[i][1] === id) scans.push({ id: v[i][0], date: dateStr_(v[i][2]), weight: v[i][3], bf: v[i][4], smm: v[i][5], lean: v[i][6], bmr: v[i][7], file: v[i][8], source: v[i][9], confirmed: v[i][10] === true || String(v[i][10]).toUpperCase() === 'TRUE', notes: v[i][11], type: v[i][12] || '', details: parseJ_(v[i][13]) });
+  for (var i = 1; i < v.length; i++) if (v[i][1] === id) scans.push({ id: v[i][0], date: dateStr_(v[i][2]), weight: v[i][3], bf: v[i][4], smm: v[i][5], lean: v[i][6], bmr: v[i][7], file: v[i][8], source: v[i][9], confirmed: true /* v2.8.0: no confirm step */, notes: v[i][11], type: v[i][12] || '', details: parseJ_(v[i][13]) });
   scans.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   var ok = scans.filter(function (s) { return s.confirmed; });
   var last = ok[ok.length - 1], days = last ? Math.floor((Date.now() - new Date(last.date + 'T12:00:00').getTime()) / 864e5) : null;
