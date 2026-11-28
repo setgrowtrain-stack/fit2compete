@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1795880211";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1795890690";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -4634,14 +4634,14 @@ body.pdlock{overflow:hidden}
 `;document.head.appendChild(st);
 })();
 
-/* ===== v2.16 Same layout as Settings on Today, Supps and Meals: what you act on now stays open; the rest becomes rows that open the slide-up sheet ===== */
+/* ===== v2.16/v2.17 Same layout as Settings on Today, Supps and Meals: what you act on now stays open; the rest becomes rows that open the slide-up sheet ===== */
 (function(){
 const $=id=>document.getElementById(id),esc_=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const I=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`,CHEV=I('<path d="M9 6l6 6-6 6"/>');
 const IC={day:'<path d="M3 10h18M7 3v4M17 3v4M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z"/>',
  food:'<path d="M5 3v8a3 3 0 0 0 6 0V3M8 3v18M16 3c-2 2-2 6 0 8v10"/>',pill:'<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="M9 9l6 6"/>',
  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',moon:'<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
- bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',pause:'<path d="M8 5v14M16 5v14"/>',chat:'<path d="M4 5h16v11H8l-4 4z"/>',log:'<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/>'};
+ bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',shield:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',pause:'<path d="M8 5v14M16 5v14"/>',chat:'<path d="M4 5h16v11H8l-4 4z"/>',dumb:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',fire:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-2 1-5 0-8z"/>',plus:'<path d="M12 5v14M5 12h14"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',log:'<path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/>'};
 const row=(k,t,sub,ic,dot)=>`<button type="button" class="pirow" data-nk="${esc_(k)}"><span class="piic">${I(ic)}</span><span class="pitx"><b>${esc_(t)}</b><small>${dot?`<i style="background:${dot}"></i>`:""}${esc_(sub)}</small></span><span class="pich">${CHEV}</span></button>`;
 const clip=(t,n=80)=>{t=String(t||"").replace(/\s+/g," ").trim();return t.length>n?t.slice(0,n-2).replace(/\s\S*$/,"")+"…":t};
 const kids=v=>[...v.children];
@@ -4689,7 +4689,34 @@ const L={
 const AT={today:".timeline",supps:".timeline",meals:".timeline"};   // rows go right after this element
 
 const LAST={};
-function process(tab,force){const v=$("v-"+tab);if(!v||!L[tab])return;
+/* ---- v2.17 Workouts: before a workout starts (or on See all during one), one row per exercise; tapping opens the full card in the sheet.
+   During a running workout's one-at-a-time view (focus.js .wkfocus) the cards show as before. ---- */
+function wkMine(){try{const A=window.F2C_wkActive&&F2C_wkActive(),T=window.F2C_T;return A&&T&&A.k===`w${T.ui.week}|${T.ui.day}`?A:null}catch(e){return null}}
+function wkLayout(v){const sh=v.querySelector(":scope > .sheet");if(!sh)return null;const cards=[...sh.querySelectorAll(":scope > .excard")];if(!cards.length)return null;
+ const out={rows:[],nodes:{},titles:{}};let tot=0,got=0;
+ cards.forEach((c,i)=>{const nm=((c.querySelector(".exhead h4")||c.querySelector("h4")||{}).textContent||"Exercise").trim();
+  const boxes=[...c.querySelectorAll("input[type=checkbox][data-f=done]")],n=boxes.length,d=boxes.filter(b=>b.checked).length;tot+=n;got+=d;
+  const sr=c.querySelector('.rx [data-term="setsreps"]'),rx=sr?sr.textContent.replace(/\?/g,"").replace(/\s+/g," ").trim():((c.querySelector(".rx")||{}).textContent||"").split(/rest/i)[0].replace(/\s+/g," ").trim();
+  const rest=[...c.querySelectorAll(".rx .pertag")].map(x=>x.textContent.trim()).find(t=>/^rest/i.test(t))||"";
+  const chip=(c.querySelector(".sschip")||{}).textContent||"",warm=!!c.querySelector(".warmrow"),cardio=/row|bike|treadmill|run|walk|stair|jump rope|zone 2|cardio|interval|sled/i.test(nm)&&!/\brow\b.*(barbell|dumbbell|cable|seated|t-?bar)|(barbell|dumbbell|cable|seated|t-?bar).*\brow\b/i.test(nm);
+  const unit=warm?"rounds":"sets",sub=[chip?chip+" · "+((c.querySelector(".sstag b")||{}).textContent||"").split("·")[0].trim():"",rx,rest,n?`${d}/${n} ${warm?"done":unit}`:""].filter(Boolean).join(" · ");
+  const im=c.querySelector(".libthumb img, img.libthumb");out.rows.push(["x"+i,nm,sub,warm?IC.fire:cardio?IC.heart:IC.dumb,n&&d===n?"var(--wd-green)":d?"var(--wd-yellow)":null]);if(im)out.imgs=Object.assign(out.imgs||{},{["x"+i]:im.getAttribute("src")});
+  out.nodes["x"+i]=()=>{const s=v.querySelector(":scope > .sheet");return [s&&s.querySelectorAll(":scope > .excard")[i]]};out.titles["x"+i]=nm});
+ const ab=v.querySelector(":scope > .addbox");if(ab){out.rows.push(["add","Add an exercise","From the exercise library, your own, or ask your coach",IC.plus]);out.nodes.add=()=>{const x=v.querySelector(":scope > .addbox");if(x)x.open=true;return [x]};out.titles.add="Add an exercise"}
+ out.head=`<p class="muted small wknhead">${cards.length} exercise${cards.length>1?"s":""} · ${got} of ${tot} checked off</p>`;
+ out.cards=cards;return out}
+function procWk(force){const v=$("v-workouts");if(!v)return;let old=false;try{old=localStorage.getItem("f2c-wkcards")==="1"}catch(e){}const focus=old||v.classList.contains("wkfocus"),has=v.querySelector(".nestix");
+ if(focus){if(has){v.querySelectorAll(".nestix,.wknhead").forEach(x=>x.remove());v.querySelectorAll(".nesthide").forEach(x=>x.classList.remove("nesthide"))}
+  if(cur&&cur.view==="workouts"&&!reopening){cur=null;window.F2C_pdClose&&F2C_pdClose()}return}
+ const fresh=!has;if(!fresh&&!force)return;
+ v.querySelectorAll(".nestix,.wknhead").forEach(x=>x.remove());const out=wkLayout(v);if(!out)return;LAST.workouts=out;
+ out.cards.forEach(c=>c.classList.add("nesthide"));const ab=v.querySelector(":scope > .addbox");if(ab)ab.classList.add("nesthide");
+ const box=document.createElement("div");box.className="pilist nestix wkrows";box.innerHTML=out.rows.filter(r=>r[0]!=="add").map(r=>row(...r)).join("");
+ if(out.imgs)Object.entries(out.imgs).forEach(([k,src])=>{const ic=box.querySelector(`[data-nk="${k}"] .piic`);if(ic&&src)ic.innerHTML=`<img src="${esc_(src)}" alt="" class="wkthumb">`});
+ out.cards[0].before(box);box.insertAdjacentHTML("beforebegin",out.head);
+ const ad=out.rows.find(r=>r[0]==="add");if(ad){const b2=document.createElement("div");b2.className="pilist nestix wkadd";b2.innerHTML=row(...ad);(v.querySelector(":scope > .addbox")).after(b2)}
+ if(fresh&&cur&&cur.view==="workouts"&&!reopening)openKey("workouts",cur.key,true)}
+function process(tab,force){if(tab==="workouts")return procWk(force);const v=$("v-"+tab);if(!v||!L[tab])return;
  const fresh=!v.querySelector(":scope > .nestix");if(!fresh&&!force)return;
  v.querySelectorAll(":scope > .nestix, :scope > .nesthead").forEach(x=>x.remove());
  const out=L[tab](v);if(!out)return;LAST[tab]=out;
@@ -4705,17 +4732,24 @@ function openKey(tab,key,refresh){const out=LAST[tab];if(!out||!out.nodes[key])r
  reopening=false;if(sc&&$("pdBody"))$("pdBody").scrollTop=sc}
 window.F2C_nestOpen=openKey;
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-nk]");if(!b)return;const v=b.closest("[id^=v-]");if(!v)return;
- const tab=v.id.slice(2);process(tab,true);openKey(tab,b.dataset.nk)});
+ const tab=v.id.slice(2);
+ if(tab==="workouts"&&/^x\d+$/.test(b.dataset.nk)){const A=wkMine();if(A){const c=((LAST.workouts||{}).cards||[])[+b.dataset.nk.slice(1)],k=c&&c.querySelector("[data-k]"),sl=k&&k.dataset.k.split("|")[2];
+  A.showAll=false;window.F2C_wkSaveActive&&F2C_wkSaveActive();if(sl&&window.F2C_wkFocusCard)F2C_wkFocusCard(sl);else window.F2C_T&&F2C_T.show("workouts");window.scrollTo({top:0});return}}
+ process(tab,true);openKey(tab,b.dataset.nk)});
 // after any tab render, lay it out again
-let tm=null;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{for(const t of ["today","supps","meals"]){const v=$("v-"+t);if(v&&!v.hidden)process(t)}},60)}).observe(document.documentElement,{childList:true,subtree:true});
+let tm=null;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>{for(const t of ["today","supps","meals","workouts"]){const v=$("v-"+t);if(v&&!v.hidden)process(t)}},60)}).observe(document.documentElement,{childList:true,subtree:true});
 
 const st=document.createElement("style");st.textContent=`
-#v-today>.nesthide,#v-supps>.nesthide,#v-meals>.nesthide{display:none!important}
+#v-today>.nesthide,#v-supps>.nesthide,#v-meals>.nesthide,#v-workouts .nesthide{display:none!important}
 .tlcut>.tcard:not([data-nshow]){display:none}
 .nestix{margin:12px 0 16px}
 .nesthead h3{margin:2px 0 8px}.nesthead .v2meter{height:8px}
 .tlnone{margin:4px 2px 8px}
 #pdBody>details>summary{display:none}#pdBody>details.sheet{border:0;box-shadow:none;background:none;padding:0}
+html.dark .wkdone,html.dark .wkdone.run{background:var(--accent-soft,rgba(34,211,238,.12));color:var(--ink,inherit)}html.dark .wkdone b{color:inherit}
+#v-workouts .wkrows{margin:6px 0 10px}#v-workouts .wkadd{margin:10px 0 16px}.wknhead{margin:8px 2px 0}.piic .wkthumb{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+#pdBody>.excard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:4px 0 12px;position:relative}
+#pdBody>.excard .exhead h4{display:none}#pdBody>details.addbox{border:0;box-shadow:none;background:none;padding:0}
 `;document.head.appendChild(st);
 })();
 
