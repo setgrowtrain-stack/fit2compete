@@ -21,7 +21,7 @@ function boxHtml(){const f=F(),row=(label,sub,btn)=>`<div class="famrow"><div><b
   <label class="field"><span class="flabel">Their email</span><input type="email" id="famEmail" autocomplete="off" inputmode="email" placeholder="name@example.com"></label>
   <label class="field"><span class="flabel">Their name (optional)</span><input type="text" id="famName" autocomplete="off" placeholder="First and last name"></label>
   <div class="yn famkind"><label class="opt"><input type="radio" name="famKind" value="family" checked> Family: link to my account</label><label class="opt"><input type="radio" name="famKind" value="user"> Just a user: their own account</label></div>
-  <p class="muted small" id="famKindNote" style="margin:4px 0 0">Family shows up under Linked to you after they tap Accept. You can see their plan; they can't see yours.</p>
+  <p class="muted small" id="famKindNote" style="margin:4px 0 0">Family is linked once they tap Accept. You can see their plan; they can't see yours.</p>
   <div class="nav"><button class="btn primary" type="button" id="famAdd">Add</button></div><p class="small famst" id="famSt" role="status" style="margin:6px 0 0"></p></div></div>`;
  else h+=`<label class="field"><span class="flabel">Your kid's email</span><input type="email" id="famEmail" autocomplete="off" inputmode="email" placeholder="kid@example.com"></label>
   <div class="nav"><span class="status" id="famSt"></span><button class="btn primary" type="button" id="famAdd">Add family member</button></div></div>`;
@@ -30,7 +30,7 @@ function boxHtml(){const f=F(),row=(label,sub,btn)=>`<div class="famrow"><div><b
 function render(){const sv=$("setupView");if(!sv)return;const old=$("famBox");const html=boxHtml();
  if(old)old.outerHTML=html;else{const anchor=$("setupDevices");if(anchor)anchor.insertAdjacentHTML("afterend",html);else sv.insertAdjacentHTML("beforeend",html)}wire()}
 function wire(){const add=$("famAdd");if(!add)return;
- document.querySelectorAll('input[name="famKind"]').forEach(r=>r.onchange=()=>{const n=$("famKindNote");if(n)n.textContent=r.value==="family"?"Family shows up under Linked to you after they tap Accept. You can see their plan; they can't see yours.":"Their own account. Not linked to you, so you won't see their plan."});
+ document.querySelectorAll('input[name="famKind"]').forEach(r=>r.onchange=()=>{const n=$("famKindNote");if(n)n.textContent=r.value==="family"?"Family is linked once they tap Accept. You can see their plan; they can't see yours.":"Their own account. Not linked to you, so you won't see their plan."});
  add.onclick=async()=>{const em=String($("famEmail").value||"").trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg("Type their email address.");return}
   add.disabled=true;msg("Sending…");
   if(isAdmin()){const kind=(document.querySelector('input[name="famKind"]:checked')||{}).value||"family",nm=String(($("famName")||{}).value||"").trim();
