@@ -117,6 +117,7 @@ function wearHtml(){const W=X().wear||[],X7=W.slice(-7),P7=W.slice(-14,-7),X30=W
    return `<tr><td>${LBL[k]}</td><td class="num">${a!=null?fmt[k](a):""}${ch}</td><td class="num">${b!=null?fmt[k](b):""}</td><td class="num">${c!=null?fmt[k](c):""}</td></tr>`}).join("")}</tbody></table></div>
    <p class="muted small">${W.length} days on file, ${esc(W[0].date)} to ${esc(W[W.length-1].date)}. Your coach uses these in weekly check-ins and the monthly review, and Today adjusts how hard to push.</p></details>`}
  else h+=`<p class="small">Bring in sleep, recovery, HRV, resting heart rate, strain and steps from your watch or ring. Your coach uses them to set how hard to push and when to back off.</p>`;
+ h+=`<p class="small wearsoon"><b>Connects directly:</b> WHOOP. <b>Coming soon:</b> Oura, Garmin, Fitbit and Apple Watch. Until then, upload their export or screenshots below.</p>`;
  h+=`<details><summary class="small"><b>Other devices</b>: upload a file or screenshots from any watch or ring</summary>
   <div class="wearup"><p class="small"><b>Export file (best):</b> WHOOP: More → App Settings → Data Export, then upload the zip from the email. Oura: Membership hub → Export data (CSV). Fitbit or Google: Google Takeout. Garmin Connect: export a report to CSV. Any CSV with dates works.</p>
   <label class="btn small"><input type="file" id="wearFile" accept=".zip,.csv,text/csv,application/zip" multiple hidden>Upload export (zip or CSV)</label>

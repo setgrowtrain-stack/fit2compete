@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1795932533";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1795936372";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -3768,6 +3768,7 @@ function wearHtml(){const W=X().wear||[],X7=W.slice(-7),P7=W.slice(-14,-7),X30=W
    return `<tr><td>${LBL[k]}</td><td class="num">${a!=null?fmt[k](a):""}${ch}</td><td class="num">${b!=null?fmt[k](b):""}</td><td class="num">${c!=null?fmt[k](c):""}</td></tr>`}).join("")}</tbody></table></div>
    <p class="muted small">${W.length} days on file, ${esc(W[0].date)} to ${esc(W[W.length-1].date)}. Your coach uses these in weekly check-ins and the monthly review, and Today adjusts how hard to push.</p></details>`}
  else h+=`<p class="small">Bring in sleep, recovery, HRV, resting heart rate, strain and steps from your watch or ring. Your coach uses them to set how hard to push and when to back off.</p>`;
+ h+=`<p class="small wearsoon"><b>Connects directly:</b> WHOOP. <b>Coming soon:</b> Oura, Garmin, Fitbit and Apple Watch. Until then, upload their export or screenshots below.</p>`;
  h+=`<details><summary class="small"><b>Other devices</b>: upload a file or screenshots from any watch or ring</summary>
   <div class="wearup"><p class="small"><b>Export file (best):</b> WHOOP: More → App Settings → Data Export, then upload the zip from the email. Oura: Membership hub → Export data (CSV). Fitbit or Google: Google Takeout. Garmin Connect: export a report to CSV. Any CSV with dates works.</p>
   <label class="btn small"><input type="file" id="wearFile" accept=".zip,.csv,text/csv,application/zip" multiple hidden>Upload export (zip or CSV)</label>
@@ -4816,18 +4817,22 @@ html.dark .wkdone,html.dark .wkdone.run{background:var(--accent-soft,rgba(34,211
 const $=id=>document.getElementById(id),esc_=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
 const STEPS=[
- {tab:"today",t:"Welcome to Fit 2 Compete!",x:"This quick tour shows you where everything is. Tap Next to keep going, or Skip any time."},
- {tab:"today",sel:"#v-today .hero",t:"Today",x:"Today is your home base. You'll see today's workout, what's next on your schedule, your water, and the food you've eaten against your target."},
- {tab:"workouts",sel:"#v-workouts .wkrows, #v-workouts .excard, #v-workouts .daychips",t:"Workouts",x:"Workouts shows your week. Tap any exercise to log your weight and reps. Hit Start workout to go one exercise at a time, with a rest timer after every set."},
- {tab:"meals",sel:"#v-meals .nestix, #v-meals .v2meals",t:"Meals",x:"Meals has your meal plan, your daily targets, and your grocery list. Tap Ate it after each meal so your totals stay right."},
- {tab:"supps",sel:"#v-supps .nesthead, #v-supps .nestix",t:"Supps",x:"Supps lists your supplements by time of day. Check each one off when you take it. Safety notes and timing explain when and why."},
- {tab:"body",sel:"#v-body .scanstrip, #holoWrap",t:"Body",x:"Body holds your body scans. Add a new InBody or DEXA scan, and watch your muscle and body fat change over time."},
- {tab:"coach",sel:"#coachSeg",t:"Coach",x:"Coach has your full written plan. Use Ask your coach to ask a question or request a change. Answers come back within a few hours."},
- {tab:"plan",sel:"#setIndex",t:"Settings",x:"Settings is where you update your answers, connect a WHOOP or other device, add family, and change the look. You can replay this tour here too."},
- {tab:"today",t:"You're all set",x:"That's the whole app! Log your sets, check things off, and your plan adjusts as you go. Let's get to work!"}];
+ {id:"welcome",tab:"today",t:"Welcome to Fit 2 Compete!",x:"This quick tour shows you where everything is. Tap Next to keep going, or Skip any time."},
+ {id:"today",tab:"today",sel:"#v-today .hero",t:"Today",x:"Today is your home base. You'll see today's workout, what's next on your schedule, your water, and the food you've eaten against your target."},
+ {id:"workouts",tab:"workouts",sel:"#v-workouts .wkrows, #v-workouts .excard, #v-workouts .daychips",t:"Workouts",x:"Workouts shows your week. Tap any exercise to log your weight and reps. Hit Start workout to go one exercise at a time, with a rest timer after every set."},
+ {id:"meals",tab:"meals",sel:"#v-meals .nestix, #v-meals .v2meals",t:"Meals",x:"Meals has your meal plan, your daily targets, and your grocery list. Tap Ate it after each meal so your totals stay right."},
+ {id:"supps",tab:"supps",sel:"#v-supps .nesthead, #v-supps .nestix",t:"Supps",x:"Supps lists your supplements by time of day. Check each one off when you take it. Safety notes and timing explain when and why."},
+ {id:"body",tab:"body",sel:"#v-body .scanstrip, #holoWrap",t:"Body",x:"Body holds your body scans. Add a new InBody or DEXA scan, and watch your muscle and body fat change over time."},
+ {id:"pain",tab:"body",holo:"pain",sel:"#holoWrap",t:"Pain",x:"Something hurting? Mark it on the 3D body. Tap the exact spot, say how bad it is and what it feels like, and your coach builds your plan around it. You'll see this question during setup too."},
+ {id:"coach",tab:"coach",sel:"#coachSeg",t:"Coach",x:"Coach has your full written plan. Use Ask your coach to ask a question or request a change. Answers come back within a few hours."},
+ {id:"answers",tab:"plan",sel:'#setIndex [data-set="plan"]',t:"Share as much or as little as you want",x:"You decide how much to share. Your name, age, height, weight and goal are all you need for a plan. Add more, like a body scan, lab results, supplements, photos or pain, and your plan gets sharper. Come back any time to add more, and your plan adjusts."},
+ {id:"devices",tab:"plan",sel:'#setIndex [data-set="devices"]',t:"Connected devices",x:"Right now, WHOOP is the only device that connects directly, so your sleep, recovery and strain come in on their own. Oura, Garmin, Fitbit and Apple Watch are coming soon. Until then, you can upload their exports or screenshots."},
+ {id:"settings",tab:"plan",sel:"#setIndex",t:"Settings",x:"Settings is also where you add family and change the look of the app. You can replay this tour here any time."},
+ {id:"done",tab:"today",t:"You're all set",x:"That's the whole app! Log your sets, check things off, and your plan adjusts as you go. Let's get to work!"}];
 window.F2C_TOUR_STEPS=STEPS;
 let i=-1,au=null,mute=LS("f2c-tourmute")==="1",prevTab=null,offered=false;
-const clip=n=>`tour/${String(n+1).padStart(2,"0")}.mp3`;
+const clip=n=>`tour/${STEPS[n].id}.mp3`;let holoPrev=null;
+function holoView(s){const H=window.F2C_holoUI;if(!H)return;if(s&&s.holo){if(holoPrev==null)holoPrev=H.view||"3d";H.view=s.holo}else if(holoPrev!=null){H.view=holoPrev;holoPrev=null}}
 function tabBtn(t){return document.querySelector(`#ptabs button[data-tab="${t}"]`)}
 function go(t){const b=tabBtn(t);if(b)b.click()}
 function target(s){if(!s.sel)return null;for(const q of s.sel.split(",")){const e=document.querySelector(q.trim());if(e&&e.offsetHeight)return e}return null}
@@ -4844,14 +4849,14 @@ function play(){if(au){au.pause();au=null}if(mute||i<0)return;const a=new Audio(
 function place(){const h=$("tourHole");if(!h||i<0)return;const e=target(STEPS[i]);if(!e){h.style.cssText="left:50%;top:40%;width:0;height:0";return}
  const r=e.getBoundingClientRect(),card=$("tourCard").getBoundingClientRect(),pad=8,top=Math.max(6,r.top-pad),bot=Math.min(card.top-10,r.bottom+pad);
  h.style.cssText=`left:${Math.max(4,r.left-pad)}px;top:${top}px;width:${Math.min(innerWidth-8,r.width+2*pad)}px;height:${Math.max(40,bot-top)}px`}
-function show(n){if(n<0||n>=STEPS.length)return;i=n;const s=STEPS[n];ui();window.F2C_pdClose&&F2C_pdClose();go(s.tab);
+function show(n){if(n<0||n>=STEPS.length)return;i=n;const s=STEPS[n];ui();window.F2C_pdClose&&F2C_pdClose();holoView(s);go(s.tab);
  $("tourN").textContent=`${n+1} of ${STEPS.length}`;$("tourT").textContent=s.t;$("tourX").textContent=s.x;$("tourP").style.width=Math.round((n+1)/STEPS.length*100)+"%";
  $("tourBack").disabled=n===0;const nx=$("tourNext");nx.classList.remove("ready");nx.textContent=n===STEPS.length-1?"Done":n===0?"Start the tour ›":"Next ›";muteLbl();
  $("tourHole").style.cssText="left:50%;top:40%;width:0;height:0";
- setTimeout(()=>{const e=target(s);if(e){const y=e.getBoundingClientRect().top+scrollY-70;scrollTo({top:Math.max(0,y),behavior:"instant"})}else scrollTo({top:0,behavior:"instant"});setTimeout(place,80)},s.tab==="body"?700:250);
+ setTimeout(()=>{const e=target(s);if(e){const y=e.getBoundingClientRect().top+scrollY-70;scrollTo({top:Math.max(0,y),behavior:"instant"})}else scrollTo({top:0,behavior:"instant"});setTimeout(place,80)},s.tab==="body"?900:250);
  play()}
 function start(){const o=$("tourAsk");if(o)o.remove();prevTab=(document.querySelector('#ptabs button[aria-selected="true"]')||{}).dataset;prevTab=prevTab&&prevTab.tab;document.body.classList.add("touring");show(0)}
-function end(done){if(au){au.pause();au=null}const o=$("tourOv");if(o)o.remove();document.body.classList.remove("touring");i=-1;if(done)LS("f2c-tour","done");go("today");scrollTo({top:0})}
+function end(done){if(au){au.pause();au=null}holoView(null);const o=$("tourOv");if(o)o.remove();document.body.classList.remove("touring");i=-1;if(done)LS("f2c-tour","done");go("today");scrollTo({top:0})}
 window.F2C_tourStart=start;window.F2C_tourEnd=end;
 function ask(){if($("tourAsk")||$("tourOv"))return;const d=document.createElement("div");d.id="tourAsk";d.setAttribute("role","dialog");
  d.innerHTML=`<div class="tourask"><b>Want a 2 minute tour of the app?</b><p>A short walk through each tab, with a voice and captions.</p><div class="tournav"><button type="button" class="btn" id="tourNo">Not now</button><button type="button" class="btn primary" id="tourYes">Yes, show me</button></div><small>You can replay it any time from Settings.</small></div>`;
