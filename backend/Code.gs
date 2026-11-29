@@ -19,7 +19,7 @@ var APP_URL = 'https://setgrowtrain-stack.github.io/fit2compete/';
 var SESSION_DAYS = 90;
 var CODE_MINUTES = 10;
 var SCAN_DAYS = 28;            // InBody every 4 weeks
-var VERSION = '2.8.0';
+var VERSION = '2.9.0';
 
 var TABS = {
   Users:       ['Email', 'Name', 'Role', 'Active', 'Added'],
@@ -62,7 +62,7 @@ var API = {
   uploadFile: uploadFile, getFile: getFile, removeUpload: removeUpload,
   submitRequest: submitRequest, cancelRequest: cancelRequest, markApplied: markApplied, getExtras: getExtras,
   syncSets: syncSets, syncMeals: syncMeals, saveWearables: saveWearables, whoopStatus: whoopStatus, whoopStart: whoopStart, whoopSync: whoopSync, whoopDisconnect: whoopDisconnect, saveInBody: saveInBody, markNotesSeen: markNotesSeen,
-  familyInvite: familyInvite, familyRespond: familyRespond, familyRemove: familyRemove,
+  familyInvite: familyInvite, familyRespond: familyRespond, familyRemove: familyRemove, addPerson: addPerson,
   listVideos: listVideos, version: function () { return VERSION; }
 };
 
@@ -254,7 +254,7 @@ function familyState_(email) {
   }
   return st;
 }
-function familyInvite(token, child) {
+function familyInvite(token, child, quiet) {
   var u = auth_(token); child = String(child || '').trim().toLowerCase();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(child)) throw err_('bad_request', 'That email address doesn\'t look right.');
   if (child === u.email) throw err_('bad_request', 'That\'s your own email.');
@@ -272,6 +272,7 @@ function familyInvite(token, child) {
     sh.appendRow([u.email, child, new Date(), 'pending']);
   } finally { lock.releaseLock(); }
   var who = (u.name ? u.name + ' (' + u.email + ')' : u.email);
+  if (quiet === true) { log_(u.email, 'family_invite', child); return { state: 'pending' }; }
   try {
     MailApp.sendEmail({ to: child, name: APP_NAME, subject: APP_NAME + ': ' + (u.name || u.email) + ' wants to link to your account',
       htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a"><p><b>' + who + '</b> asked to link to you as a parent in ' + APP_NAME + '. If you accept, they can see your plan and how you\'re following it. They can\'t change anything.</p>' +
@@ -279,6 +280,33 @@ function familyInvite(token, child) {
   } catch (e) { log_(u.email, 'family_mail_fail', String(e)); }
   log_(u.email, 'family_invite', child);
   return { state: 'pending' };
+}
+/** v2.9.0: an admin adds someone by email. They are approved right away (no approval email, no wait).
+ *  kind 'family': also sends a family link request from the admin (they tap Accept once in the app).
+ *  kind 'user': their own account, not linked to the admin. */
+function addPerson(token, email, kind, name) {
+  var u = auth_(token);
+  if (u.role !== 'admin') throw err_('denied', 'Only an admin can add people.');
+  email = String(email || '').trim().toLowerCase(); kind = kind === 'family' ? 'family' : 'user'; name = String(name || '').trim().slice(0, 60);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw err_('bad_request', 'That email address doesn\'t look right.');
+  if (email === u.email) throw err_('bad_request', 'That\'s your own email.');
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('BLOCKED', blocked_().filter(function (x) { return x !== email; }).join(','));
+  var sh = sheet_('Users'), r = findRow_(sh, 1, email), was = !!(r && String(sh.getRange(r, 4).getValue()).toUpperCase() !== 'FALSE');
+  if (r) { sh.getRange(r, 4).setValue(true); if (name && !sh.getRange(r, 2).getValue()) sh.getRange(r, 2).setValue(name); }
+  else sh.appendRow([email, name, 'athlete', true, new Date()]);
+  var st = 'approved';
+  if (kind === 'family') st = familyInvite(token, email, true).state;
+  var who = u.name || u.email, hi = name ? 'Hi ' + name.split(' ')[0] + ', ' : '';
+  var famLine = kind === 'family' ? '<p>' + who + ' also asked to link to you as family. After you sign in, tap <b>Accept</b> on the Family request at the top. They\'ll be able to see your plan and how you\'re following it; they can\'t change anything. You can unlink any time.</p>' : '';
+  try {
+    MailApp.sendEmail({ to: email, name: APP_NAME, subject: who + ' added you to ' + APP_NAME,
+      htmlBody: '<div style="font-family:Arial,sans-serif;font-size:15px;color:#0f172a"><p>' + hi + '<b>' + who + '</b> added you to ' + APP_NAME + '. You\'re already approved.</p>' +
+        '<p>Go to <a href="' + APP_URL + '">' + APP_URL + '</a>, enter this email address and tap <b>Email me a code</b>. The code arrives within a minute or two; check spam if you don\'t see it. On a phone, use Add to Home Screen so it works like an app.</p>' + famLine +
+        '<p style="color:#777">' + APP_NAME + ' · A Creatures of Healthy Habits program</p></div>' });
+  } catch (e) { log_(u.email, 'add_person_mail_fail', String(e)); }
+  log_(u.email, 'add_person', email + ' (' + kind + (was ? ', already approved' : '') + ')');
+  return { email: email, kind: kind, state: st, wasApproved: was };
 }
 function familyRespond(token, parent, accept) {
   var u = auth_(token); parent = String(parent || '').trim().toLowerCase();
