@@ -154,3 +154,8 @@ rep('let box=$("checksBox");if(!box){box=document.createElement("div");box.id="c
 rep('const gc=$("goChecks");if(gc)gc.onclick=()=>{ui.tab=open?"plan":"supps";saveUI();show()};',
     'const gc=$("goChecks");if(gc)gc.onclick=()=>{if(open&&window.F2C_openPlanPart){F2C_openPlanPart("check");return}ui.tab=open?"coach":"supps";saveUI();show()};')
 rep('Upload it with Plan › Add new info, or type it in.', 'Upload it with Settings › Your plan and answers › Add new info, or type it in.')
+
+# ---------- v2.21 setup question: Anything hurt right now? (pain.js F2C_painQ) ----------
+rep('  {id:"conditions",l:"Injuries, pain or conditions to work around",type:"textarea",wide:1,lvl:"q",',
+    '  {id:"painNow",l:"Anything hurt right now",type:"painmap",wide:1,lvl:"q"},\n  {id:"conditions",l:"Injuries, pain or conditions to work around",type:"textarea",wide:1,lvl:"q",')
+rep(' else if(f.type==="review")return reviewHTML(a);', ' else if(f.type==="review")return reviewHTML(a);\n else if(f.type==="painmap")return window.F2C_painQ?F2C_painQ(f,a):"";')

@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1795905193";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1795914996";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -1036,6 +1036,7 @@ const SECTIONS=[
   {id:"q_joint",l:"A bone, joint or soft tissue problem that could get worse with more activity?",type:"yesno",wide:1,req:1,lvl:"d"},
   {id:"q_doctor",l:"Has a doctor said you should only do medically supervised activity?",type:"yesno",wide:1,req:1,lvl:"d"},
   {id:"cleared",l:"Cleared for exercise by a doctor?",type:"select",o:["Yes, cleared","Not yet"],lvl:"q",show:anyYes},
+  {id:"painNow",l:"Anything hurt right now",type:"painmap",wide:1,lvl:"q"},
   {id:"conditions",l:"Injuries, pain or conditions to work around",type:"textarea",wide:1,lvl:"q",h:"e.g. lumbar disc issue, feels better when doing RDLs; old knee surgery."},
   {id:"labsView",l:"From your lab work",type:"note",wide:1,lvl:"q",show:a=>(a.labsMode||"skip")!=="skip"&&!!a.labs}]},
  {k:"food",t:"Food and meal plan",s:"Pick how you eat and the plan's food suggestions and meal plan will only use foods that fit.",f:[
@@ -1134,6 +1135,7 @@ function fieldHTML(f,a,miss){f=R(f,a);
  else if(f.type==="yesno")return `<fieldset class="field${f.wide?" wide":""}${mc}" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:.9rem;margin-bottom:5px">${esc(f.l)}${req}</legend><div class="yn">${["Yes","No"].map(o=>`<label class="opt"><input type="radio" name="f_${f.id}" value="${o}"${v===o?" checked":""}>${o}</label>`).join("")}</div></fieldset>`;
  else if(f.type==="photos")return `<div class="field wide"><span class="flabel">${esc(f.l)}</span><div class="photos">${PHOTO_SLOTS.map(sl=>{const p=photos[sl];return `<div class="photo">${p?`<img src="${p.url}" alt="${sl} photo">`:`<div class="ph">${sl}</div>`}<div class="dropzone"><span class="dzlabel">${p?"Replace":"Add"} ${sl.toLowerCase()} photo</span><input type="file" accept="image/jpeg,image/png,image/webp" data-slot="${sl}" class="filepick" aria-label="${p?"Replace":"Add"} ${sl.toLowerCase()} photo"><span class="dzhint">or drag a file here</span></div>${p?`<button class="chipbtn" type="button" data-rm="${sl}">Remove</button>`:""}</div>`}).join("")}</div><span class="hint" data-imghint>Good light, same spot each time, relaxed and flexed if you like. Photos stay in this browser tab and go to Claude only when you build the plan.</span></div>`;
  else if(f.type==="review")return reviewHTML(a);
+ else if(f.type==="painmap")return window.F2C_painQ?F2C_painQ(f,a):"";
  else if(f.type==="doc"){const m=a[f.id+"Mode"]||"skip",c=DOCCFG[f.id];
   const modes=[["skip","Skip"],["type","Type it in"],["upload","Upload a file or photo"]];
   let x=`<fieldset class="field wide" style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:.9rem;margin-bottom:5px">${esc(f.l)} <span class="muted" style="font-weight:400">(optional)</span></legend><div class="yn">${modes.map(o=>`<label class="opt"><input type="radio" name="f_${f.id}Mode" value="${o[0]}"${m===o[0]?" checked":""}>${o[1]}</label>`).join("")}</div>`;
@@ -3977,6 +3979,44 @@ PAIN: ${summary(x)}
 ATHLETE: age ${a.age||"?"}, sex ${a.sex||"?"}, goals ${a.goals||a.goal||"?"}, injuries ${a.injuries||"none listed"}. Training days: ${(p.days||[]).map(d=>(d.day||d.title)+": "+(d.exercises||[]).slice(0,6).map(e=>e.name).join(", ")).join(" | ").slice(0,1500)}
 Reply with ONLY JSON: {"likely":"one line: the most likely explanation, worded as 'often' or 'may be'","why":"2 sentences on why the pattern fits and what else it could be","try":["3 to 5 specific things that often help"],"avoid":["2 to 4 things to ease off"],"training":"how to change their current plan this week, naming exercises","doctor":"who to see (doctor, physical therapist, ER) and how soon, plus any warning signs"}`;
   try{const q=await F2C_submit("question",prompt,{meta:{kind:"pain",area:x.area}});x.req=q&&q.id||x.req;T().touch();F2C_painPanel()}catch(err){t.disabled=false;if(st)st.textContent=err&&err.code==="read_only"?"Only the athlete or parent can ask.":"Couldn't send. Try again."}}},true);
+
+/* ===== v2.21 Setup question: "Anything hurt right now?" No, or Yes → tap the spot on a front/back body picture, rate it 1 to 10,
+   pick how it feels and explain in their own words. Spots go into the same pain list as Body › Pain; a.painNow holds the text the plan reads. ===== */
+const FIG=`<path d="M0.045 1.535 L0.050 1.470 L0.130 1.445 L0.185 1.420 L0.215 1.370 L0.228 1.250 L0.240 1.100 L0.252 1.030 L0.268 0.900 L0.278 0.800 L0.295 0.740 L0.290 0.670 L0.268 0.650 L0.250 0.690 L0.240 0.790 L0.228 0.900 L0.210 1.030 L0.198 1.130 L0.182 1.270 L0.160 1.200 L0.140 1.080 L0.132 1.000 L0.150 0.930 L0.168 0.860 L0.162 0.720 L0.140 0.580 L0.118 0.490 L0.120 0.380 L0.105 0.200 L0.085 0.100 L0.100 0.040 L0.095 0.010 L0.035 0.010 L0.035 0.100 L0.040 0.220 L0.038 0.380 L0.032 0.490 L0.024 0.620 L0.012 0.760 L0.000 0.820 L-0.012 0.760 L-0.024 0.620 L-0.032 0.490 L-0.038 0.380 L-0.040 0.220 L-0.035 0.100 L-0.035 0.010 L-0.095 0.010 L-0.100 0.040 L-0.085 0.100 L-0.105 0.200 L-0.120 0.380 L-0.118 0.490 L-0.140 0.580 L-0.162 0.720 L-0.168 0.860 L-0.150 0.930 L-0.132 1.000 L-0.140 1.080 L-0.160 1.200 L-0.182 1.270 L-0.198 1.130 L-0.210 1.030 L-0.228 0.900 L-0.240 0.790 L-0.250 0.690 L-0.268 0.650 L-0.290 0.670 L-0.295 0.740 L-0.278 0.800 L-0.268 0.900 L-0.252 1.030 L-0.240 1.100 L-0.228 1.250 L-0.215 1.370 L-0.185 1.420 L-0.130 1.445 L-0.050 1.470 L-0.045 1.535Z"/><ellipse cx="0" cy="1.635" rx=".072" ry=".09"/>`;
+let qpick=null;
+const spots=()=>(R().pain||[]).filter(x=>x.src==="setup"&&x.status!=="better");
+function painText(){const a=R().a||{},sp=spots();if(a.painAsk!=="Yes")return a.painAsk==="No"?"No":"";
+ return sp.length?"Yes. "+sp.map(x=>summary(x)).join(" | "):"Yes (no spot marked yet)"}
+function syncText(){const a=R().a;if(!a)return;a.painNow=painText();T().touch()}
+function dots(view){return spots().map(x=>{const front=(x.p&&x.p.z)>0;if((view==="front")!==front)return "";const sx=front?x.p.x:-x.p.x;return `<circle cx="${sx}" cy="${1.76-x.p.y}" r=".028" class="pqdot"/>`}).join("")+
+ (qpick&&((view==="front")===(qpick.p.z>0))?`<circle cx="${qpick.p.z>0?qpick.p.x:-qpick.p.x}" cy="${1.76-qpick.p.y}" r=".032" class="pqdot pick"/>`:"")}
+function pqHTML(){const a=R().a||{},ask=a.painAsk||"",sp=spots();
+ let h=`<div class="pqbox" id="pqBox"><span class="flabel">Anything hurt right now?</span><div class="yn">${["No","Yes"].map(o=>`<label class="opt"><input type="radio" name="pqAsk" value="${o}"${ask===o?" checked":""}>${o==="Yes"?"Yes, show me where":"No"}</label>`).join("")}</div>`;
+ if(ask==="Yes"){h+=`<p class="hint">Tap the spot. Add as many as you need.</p><div class="pqfigs">${["front","back"].map(v=>`<figure><svg viewBox="-.36 0 .72 1.78" data-pqv="${v}" role="img" aria-label="Body, ${v}"><g class="pqfig" transform="matrix(1 0 0 -1 0 1.76)">${FIG}</g>${dots(v)}</svg><figcaption>${v==="front"?"Front":"Back"}</figcaption></figure>`).join("")}</div>`;
+  if(qpick)h+=`<div class="painform pqform"><input class="painarea" name="area" value="${e_(qpick.area)}" aria-label="Where it hurts">
+   <label class="small">How bad, 1 to 10: <b class="pqlv">5</b><input type="range" name="level" min="1" max="10" value="5" oninput="this.previousElementSibling.textContent=this.value"></label>
+   <span class="small"><b>What does it feel like?</b></span>${chips("types",TYPES,[])}
+   <label class="small"><b>Tell us about it</b><textarea name="desc" rows="3" placeholder="When it started, what makes it worse or better, anything a doctor told you"></textarea></label>
+   <div class="row"><button type="button" class="btn primary small" data-pq="save">Save this spot</button><button type="button" class="linkbtn small" data-pq="cancel">Cancel</button></div></div>`;
+  if(sp.length)h+=`<ul class="pqlist">${sp.map(x=>`<li><b>${e_(x.area)}</b> · ${x.level}/10${(x.types||[]).length?" · "+e_(x.types.slice(0,2).join(", ")):""}${x.desc?`<br><span class="muted small">${e_(x.desc.slice(0,140))}</span>`:""} <button type="button" class="linkbtn small" data-pq="del" data-id="${e_(x.id)}">Remove</button></li>`).join("")}</ul>`;
+  h+=`<p class="muted small">These also show on Body › Pain, where you can ask your coach about them or mark them better.</p>`}
+ return h+`</div>`}
+function redraw(){const b=$("pqBox");if(b)b.outerHTML=pqHTML()}
+window.F2C_painQ=function(f,a){return `<div class="field wide">${pqHTML()}</div>`};
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.name==="pqAsk"){R().a.painAsk=t.value;if(t.value==="No")qpick=null;syncText();redraw()}});
+document.addEventListener("click",e=>{const svg=e.target.closest&&e.target.closest("svg[data-pqv]");
+ if(svg){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=pt.matrixTransform(svg.getScreenCTM().inverse()),front=svg.dataset.pqv==="front";
+  const y=1.76-m.y;if(y<0||y>1.75||Math.abs(m.x)>.35)return;const p={x:front?m.x:-m.x,y,z:front?.1:-.1};qpick=Object.assign({p},region(p));redraw();
+  const f=document.querySelector(".pqform");if(f)f.scrollIntoView({behavior:"smooth",block:"nearest"});return}
+ const b=e.target.closest&&e.target.closest("[data-pq]");if(!b)return;const r=R(),m=b.dataset.pq;
+ if(m==="cancel"){qpick=null;redraw();return}
+ if(m==="del"){r.pain=(r.pain||[]).filter(x=>x.id!==b.dataset.id);syncText();redraw();return}
+ if(m==="save"&&qpick){const f=b.closest(".pqform"),q=s=>[...f.querySelectorAll(`[name="${s}"]:checked`)].map(i=>i.value);
+  const n={id:"p"+Date.now().toString(36),at:new Date().toISOString(),src:"setup",area:f.querySelector('[name="area"]').value.trim()||qpick.area,side:qpick.side,muscle:"",p:qpick.p,types:q("types"),level:+f.querySelector('[name="level"]').value,spread:[],when:[],since:"",desc:f.querySelector('[name="desc"]').value.trim().slice(0,1500),status:"open"};
+  r.pain=(r.pain||[]).concat([n]).slice(-60);qpick=null;syncText();redraw()}});
+const st2=document.createElement("style");st2.textContent=`.pqbox{display:grid;gap:8px}.pqfigs{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px}.pqfigs figure{margin:0;text-align:center}.pqfigs svg{width:100%;height:auto;max-height:360px;cursor:crosshair;background:var(--card2,rgba(127,127,127,.08));border-radius:14px;touch-action:manipulation}
+.pqfig path,.pqfig ellipse{stroke-linejoin:round;fill:var(--accent-soft,rgba(34,211,238,.25));stroke:var(--accent,#22d3ee);stroke-width:.006}.pqdot{fill:#ff8a00;stroke:#fff;stroke-width:.008}.pqdot.pick{fill:#ff2d55}.pqfigs figcaption{font-size:.8rem;color:var(--muted)}
+.pqlist{margin:0;padding-left:18px;display:grid;gap:6px}.pqform{border:1px solid var(--line,#ccc);border-radius:12px;padding:10px}.pqform textarea{width:100%;font:inherit}`;document.head.appendChild(st2);
 
 const st=document.createElement("style");st.textContent=`.painfull{position:absolute;top:8px;right:8px;z-index:2}.paintag{position:absolute;left:8px;right:110px;top:8px;z-index:2;background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:.85rem;padding:6px 10px;border-radius:8px;pointer-events:none}.painsheet{display:grid;gap:10px}.painform{display:grid;gap:8px}.painarea{font:inherit;font-weight:700;border:1px solid var(--line,#ccc);border-radius:8px;padding:4px 8px;width:min(100%,320px)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex}.chip input{position:absolute;opacity:0;width:0;height:0}.chip span{border:1px solid var(--line,#ccc);border-radius:999px;padding:6px 10px;font-size:.85rem;cursor:pointer}.chip input:checked+span{background:#ff2d55;border-color:#ff2d55;color:#fff}
