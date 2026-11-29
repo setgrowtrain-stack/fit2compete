@@ -19,7 +19,7 @@ var APP_URL = 'https://setgrowtrain-stack.github.io/fit2compete/';
 var SESSION_DAYS = 90;
 var CODE_MINUTES = 10;
 var SCAN_DAYS = 28;            // InBody every 4 weeks
-var VERSION = '2.9.0';
+var VERSION = '2.10.0';
 
 var TABS = {
   Users:       ['Email', 'Name', 'Role', 'Active', 'Added'],
@@ -1014,14 +1014,19 @@ function whoopPull_(id, days) {
   var access = whoopAccess_(id); if (!access) return 0;
   var tz = Session.getScriptTimeZone(), start = new Date(Date.now() - days * 864e5).toISOString(), by = {};
   var day = function (iso) { return Utilities.formatDate(new Date(iso), tz, 'yyyy-MM-dd'); };
+  // v2.10.0: a WHOOP cycle runs from falling asleep to falling asleep. Date each cycle by the morning it covers
+  // (start + 6 h), and each recovery by the day its sleep ended (the day you woke up), so a late bedtime after
+  // midnight no longer pushes yesterday's recovery onto today.
+  var sleeps = whoopGet_(access, '/v2/activity/sleep', start), slDay = {};
+  sleeps.forEach(function (x) { if (x.id && x.end) slDay[x.id] = day(x.end); });
   var cycles = whoopGet_(access, '/v2/cycle', start), cyDay = {};
-  cycles.forEach(function (c) { var d = day(c.end || new Date().toISOString()); cyDay[c.id] = d; var r = by[d] = by[d] || { date: d };
+  cycles.forEach(function (c) { var d = day(new Date(new Date(c.start).getTime() + 6 * 36e5).toISOString()); cyDay[c.id] = d; var r = by[d] = by[d] || { date: d };
     if (c.score) { if (c.score.strain != null) r.strain = c.score.strain; if (c.score.kilojoule != null) { r.cal = Math.round(c.score.kilojoule / 4.184); r.kj = Math.round(c.score.kilojoule); }
       if (c.score.average_heart_rate != null) r.hravg = c.score.average_heart_rate; if (c.score.max_heart_rate != null) r.hrmax = c.score.max_heart_rate; }
     if (c.step_count != null) r.steps = c.step_count; });
-  whoopGet_(access, '/v2/recovery', start).forEach(function (x) { if (!x.score) return; var d = cyDay[x.cycle_id] || day(x.created_at); var r = by[d] = by[d] || { date: d };
+  whoopGet_(access, '/v2/recovery', start).forEach(function (x) { if (!x.score) return; var d = slDay[x.sleep_id] || cyDay[x.cycle_id] || day(x.created_at); var r = by[d] = by[d] || { date: d };
     r.rec = x.score.recovery_score; r.rhr = x.score.resting_heart_rate; r.hrv = x.score.hrv_rmssd_milli; if (x.score.spo2_percentage != null) r.spo2 = x.score.spo2_percentage; if (x.score.skin_temp_celsius != null) r.temp = x.score.skin_temp_celsius; });
-  whoopGet_(access, '/v2/activity/sleep', start).forEach(function (x) { if (x.nap || !x.score || !x.score.stage_summary) return; var d = day(x.end); var r = by[d] = by[d] || { date: d }, st = x.score.stage_summary;
+  sleeps.forEach(function (x) { if (x.nap || !x.score || !x.score.stage_summary) return; var d = day(x.end); var r = by[d] = by[d] || { date: d }, st = x.score.stage_summary;
     var asleep = (st.total_in_bed_time_milli || 0) - (st.total_awake_time_milli || 0) - (st.total_no_data_time_milli || 0);
     r.sleep = Math.round(asleep / 36e3) / 100; r.deep = Math.round((st.total_slow_wave_sleep_time_milli || 0) / 6e4); r.rem = Math.round((st.total_rem_sleep_time_milli || 0) / 6e4);
     if (x.score.sleep_performance_percentage != null) r.perf = x.score.sleep_performance_percentage; if (x.score.respiratory_rate != null) r.resp = x.score.respiratory_rate;
@@ -1050,8 +1055,9 @@ function whoopDisconnect(token, athleteId) {
 }
 /** Called daily and when the app loads: refresh anyone connected whose last pull is over 4 hours old. */
 function whoopAuto_(id) { var t = whoopTok_(id); if (!t || !t.refresh) return;
-  if (!t.v26) { try { whoopPull_(id, 60); t = whoopTok_(id); t.v26 = 1; PropertiesService.getScriptProperties().setProperty('WHOOP_TOK_' + id, JSON.stringify(t)); } catch (e) {} return; }
-  if (t.last && Date.now() - t.last < 4 * 36e5) return; try { whoopPull_(id, 4); } catch (e) {} }
+  if (!t.v210) { try { whoopPull_(id, 90); t = whoopTok_(id); t.v26 = 1; t.v210 = 1; PropertiesService.getScriptProperties().setProperty('WHOOP_TOK_' + id, JSON.stringify(t)); } catch (e) {} return; }
+  // Re-pull at most every 30 minutes, so a morning recovery shows up soon after WHOOP scores it.
+  if (t.last && Date.now() - t.last < 30 * 6e4) return; try { whoopPull_(id, 4); } catch (e) {} }
 function whoopSyncAll() { var v = sheet_('Athletes').getDataRange().getValues(); for (var i = 1; i < v.length; i++) whoopAuto_(v[i][0]); }
 
 function wearFor_(id, days) {
