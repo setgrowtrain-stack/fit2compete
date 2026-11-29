@@ -159,3 +159,7 @@ rep('Upload it with Plan › Add new info, or type it in.', 'Upload it with Sett
 rep('  {id:"conditions",l:"Injuries, pain or conditions to work around",type:"textarea",wide:1,lvl:"q",',
     '  {id:"painNow",l:"Anything hurt right now",type:"painmap",wide:1,lvl:"q"},\n  {id:"conditions",l:"Injuries, pain or conditions to work around",type:"textarea",wide:1,lvl:"q",')
 rep(' else if(f.type==="review")return reviewHTML(a);', ' else if(f.type==="review")return reviewHTML(a);\n else if(f.type==="painmap")return window.F2C_painQ?F2C_painQ(f,a):"";')
+
+# ---------- v2.27 more than one sport (sport.js Sports hub) ----------
+rep('  {id:"sportSchedule",l:"Practice and game schedule",',
+    '  {id:"otherSports",l:"Other sports you play",type:"multi",o:a=>Object.keys(SPORTS).filter(k=>k!==a.sport&&k!=="Other"),wide:1,lvl:"q",show:a=>has(a.focus,FOCUS[2]),h:"e.g. football in the fall and track in the spring. Each sport gets its own card on Today."},\n  {id:"otherSportsDetail",l:"For each other sport: position or events, and its season",type:"textarea",wide:1,lvl:"q",h:"e.g. Track: 100 m, 200 m, long jump, season March to May.",show:a=>has(a.focus,FOCUS[2])&&Array.isArray(a.otherSports)&&a.otherSports.length>0},\n  {id:"sportSchedule",l:"Practice and game schedule",')
