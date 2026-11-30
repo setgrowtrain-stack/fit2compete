@@ -198,7 +198,7 @@ window.F2C_rBody=function(){const v=$("v-body");if(!v)return;const b=X.body,ro=!
  v.innerHTML=h;scanWire(v)};
 function scanAddHtml(){const ro=!mine(),b=X.body;let h="";
  if(!ro)h+=`<div class="sheet"><h4 class="sect">Add a scan</h4><div class="row"><label class="btn" for="scanFile">Upload a photo or PDF</label><input id="scanFile" type="file" accept="image/*,application/pdf" hidden><span class="status" id="scanSt"></span></div>
-  <p class="muted small">Your coach reads it on the next run. Or type the 5 numbers now:</p><div class="v2form" id="scanNew">${formFields({date:isoLocal(new Date())})}</div><div class="nav"><span></span><button class="btn primary" type="button" id="scanSave">Save scan</button></div></div>`;
+  <p class="muted small">Upload the photo and you're done: your coach reads every number on the sheet (usually within 3 hours) and it shows up here on its own. Nothing to type.</p><details class="scantype"><summary class="small">No sheet? Type the 5 numbers instead</summary><div class="v2form" id="scanNew">${formFields({date:isoLocal(new Date())})}</div><div class="nav"><span></span><button class="btn primary" type="button" id="scanSave">Save scan</button></div></details></div>`;
  const due=scanDue();
  h+=`<div class="sheet"><span class="label">When and how to scan</span>${due?`<div class="note gold"><b>Scan due.</b> ${e_(due)}</div>`:`<p class="small">Next scan around ${e_(b&&b.lastDate?isoLocal(new Date(new Date(b.lastDate+"T12:00:00").getTime()+28*864e5)):"now")}.</p>`}<p class="small">Scan every 4 weeks and at each phase change.</p>${PROTOCOL}</div>`;
  return h}
