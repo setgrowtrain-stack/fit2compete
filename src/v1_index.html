@@ -2088,6 +2088,8 @@ function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(
   if(best){(best.sg=best.sg||[]).push(sp.i);sp.merged=true}});
  for(let q=items.length-1;q>=0;q--)if(items[q].merged)items.splice(q,1);
  const nextIdx=items.findIndex(x=>x.t!=null&&x.t>=nowM-30&&!(x.kind==="meal"?D.meal[x.i]:allSupDone(x.g,D)));
+ /* v2.30: the simple checklist (daily.js) replaces the cards; the cards stay as a fallback */
+ if(window.F2C_dailyHtml)h+=F2C_dailyHtml(items,SG,md);else
  h+=`<h4 class="sect">Today's schedule</h4><div class="timeline">${items.map((x,n)=>{const isDone=x.kind==="meal"?!!D.meal[x.i]:allSupDone(x.g,D);const sk=x.kind==="meal"?"meal"+x.i:"supp@"+x.time;const skipped=D.skip[sk];
   return `<article class="tcard ${x.kind}${isDone?" isdone":""}${n===nextIdx?" next":""}"><div class="ttime">${e_(x.time||"")}</div><div class="tbody"><span class="label">${x.kind==="meal"?"Meal":"Supplements"}${n===nextIdx?" · next":""}</span><h4>${e_(x.title)}</h4><p class="muted small">${e_(x.sub)}</p>${x.sg?`<p class="small tsupp"><b>Supplements with it:</b> ${e_(x.sg.map(gi=>(SG[gi].items||[]).map(it=>it.name).join(", ")).join(", "))}</p>`:""}
    ${skipped?`<div class="alt">${skipped}</div>`:""}
