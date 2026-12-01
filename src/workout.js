@@ -23,8 +23,20 @@ window.F2C_restSec=function(name,rest){const r=String(rest||"").toLowerCase();le
 window.F2C_extra=(w,day,s)=>((R().extraSets||{})[`w${w}|${day}|${s}`])||0;
 window.F2C_added=function(w,day){const a=R().addEx||{};
  return [...((a.all||{})[day]||[]).map(x=>Object.assign({},x,{added:"all"})),...((a.wk||{})[`w${w}|${day}`]||[]).map(x=>Object.assign({},x,{added:"wk"}))]};
+window.F2C_warmN=(w,day,s)=>((R().warmSets||{})[`w${w}|${day}|${s}`])||0;
+/* warm-up sets: optional rows marked W above set 1, keys ...|w1..w3; not counted in sets or pounds lifted */
+window.F2C_warmSets=function(w,day,s,L){const n=F2C_warmN(w,day,s);let h="";
+ for(let i=1;i<=n;i++){const key=`w${w}|${day}|${s}|w${i}`,v=L[key]||{};let prev=null;for(let pw=w-1;pw>=1&&!prev;pw--){const pv=L[`w${pw}|${day}|${s}|w${i}`];if(pv&&(pv.wt||pv.reps))prev=pv}
+  (window.F2C_KI=window.F2C_KI||{})[key]={ex:s,range:"",sets:n,rest:"60 s",warm:true};
+  h+=`<div class="setrow warmset${v.done?" isdone":""}"><span class="sn" title="Warm-up set">W</span>
+   <label><span class="sr">Weight, warm-up set ${i}</span><input inputmode="decimal" data-k="${key}" data-f="wt" value="${esc(v.wt||"")}" placeholder="${prev&&prev.wt?esc(prev.wt):"bar"}"></label>
+   <label><span class="sr">Reps, warm-up set ${i}</span><input inputmode="numeric" data-k="${key}" data-f="reps" value="${esc(v.reps||"")}" placeholder="${prev&&prev.reps?esc(prev.reps):"reps"}"></label>
+   <span class="muted small warmlbl">Warm-up</span>
+   <label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">Warm-up set ${i} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label></div>`}
+ return h};
 window.F2C_setBtns=function(w,day,s,ex){const n=F2C_extra(w,day,s);
- return `<div class="setbtns"><button type="button" class="linkbtn small" data-addset="${esc(s)}">+ Add a set</button>${n>0?`<button type="button" class="linkbtn small" data-rmset="${esc(s)}">− Remove the added set</button>`:""}${ex.added?`<button type="button" class="linkbtn small danger" data-rmex="${esc(ex.addId)}" data-scope="${ex.added}">Remove this exercise</button><span class="muted small">${ex.added==="all"?"Added every week":"Added this week"}${ex.why?" · "+esc(ex.why):""}</span>`:""}</div>`};
+ const wn=F2C_warmN(w,day,s),lift=!/warm.?up|cool.?down|stretch|mobility|kot|knees over toes|rower|rowing|bike|treadmill|run|jog|walk|sprint|plank|carry|sled|interval|zone ?2/i.test(ex.name||"")&&!/\d\s*(min|sec|s\b)/i.test(String(ex.reps||""));
+ return `<div class="setbtns">${lift?(wn<3?`<button type="button" class="linkbtn small" data-addwarm="${esc(s)}">+ Add a warm-up set</button>`:"")+(wn>0?`<button type="button" class="linkbtn small" data-rmwarm="${esc(s)}">− Remove a warm-up set</button>`:""):""}<button type="button" class="linkbtn small" data-addset="${esc(s)}">+ Add a set</button>${n>0?`<button type="button" class="linkbtn small" data-rmset="${esc(s)}">− Remove the added set</button>`:""}${ex.added?`<button type="button" class="linkbtn small danger" data-rmex="${esc(ex.addId)}" data-scope="${ex.added}">Remove this exercise</button><span class="muted small">${ex.added==="all"?"Added every week":"Added this week"}${ex.why?" · "+esc(ex.why):""}</span>`:""}</div>`};
 
 /* ---------- the workout session for a day ---------- */
 const key=(w,day)=>`w${w}|${day}`;
@@ -88,14 +100,16 @@ function tick(){const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=
  if(b._h!==html){b.innerHTML=html;b._h=html}}
 function start(k){audio();beep(660,0.08,0.2);const now=Date.now();S()[k]={start:now};ACTIVE={k,start:now,setStart:now,step:0};saveActive();T().touch();keepAwake(true);tick();redraw()}
 function finish(){if(!ACTIVE)return;if(!confirm("Finish this workout?"))return;const s=S()[ACTIVE.k]||{},now=Date.now(),L=T().LOG();
- const keys=Object.keys(L).filter(k=>k.startsWith(ACTIVE.k+"|")&&L[k].done);let lb=0;
+ const keys=Object.keys(L).filter(k=>k.startsWith(ACTIVE.k+"|")&&L[k].done&&!/\|w\d+$/.test(k));let lb=0;
  keys.forEach(k=>{const info=(window.F2C_KI||{})[k]||{};lb+=window.F2C_setLoad?F2C_setLoad(info.ex||k.split("|")[2],L[k],info.range):0});
  const rests=s.rests||[];Object.assign(s,{start:ACTIVE.start,end:now,sec:Math.round((now-ACTIVE.start)/1000),sets:keys.length,lb:Math.round(lb),avgRest:rests.length?Math.round(rests.reduce((a,b)=>a+b,0)/rests.length):0});
  S()[ACTIVE.k]=s;ACTIVE=null;REST=null;saveActive();keepAwake(false);T().touch();tick();redraw()}
-document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wkstart],[data-wkreset],[data-addset],[data-rmset],[data-rmex],[data-addex],[data-addsug],[data-sugdone],[data-asksug]");if(!t)return;
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wkstart],[data-wkreset],[data-addset],[data-rmset],[data-addwarm],[data-rmwarm],[data-rmex],[data-addex],[data-addsug],[data-sugdone],[data-asksug]");if(!t)return;
  const r=R(),w=T().ui.week,day=T().ui.day;
  if(t.dataset.wkstart){start(t.dataset.wkstart);return}
  if(t.dataset.wkreset){if(confirm("Clear the time for this workout and start over?")){delete S()[t.dataset.wkreset];T().touch();redraw()}return}
+ if(t.dataset.addwarm){r.warmSets=r.warmSets||{};const k=`w${w}|${day}|${t.dataset.addwarm}`;r.warmSets[k]=Math.min(3,(r.warmSets[k]||0)+1);T().touch();redraw();return}
+ if(t.dataset.rmwarm){r.warmSets=r.warmSets||{};const k=`w${w}|${day}|${t.dataset.rmwarm}`,L=T().LOG();delete L[`${k}|w${r.warmSets[k]||1}`];r.warmSets[k]=Math.max(0,(r.warmSets[k]||0)-1);if(!r.warmSets[k])delete r.warmSets[k];T().touch();redraw();return}
  if(t.dataset.addset){r.extraSets=r.extraSets||{};const k=`w${w}|${day}|${t.dataset.addset}`;r.extraSets[k]=(r.extraSets[k]||0)+1;T().touch();redraw();return}
  if(t.dataset.rmset){const k=`w${w}|${day}|${t.dataset.rmset}`;r.extraSets[k]=Math.max(0,(r.extraSets[k]||0)-1);if(!r.extraSets[k])delete r.extraSets[k];T().touch();redraw();return}
  if(t.dataset.rmex){if(!confirm("Remove this exercise?"))return;const a=r.addEx||{},id=t.dataset.rmex;
@@ -182,13 +196,13 @@ function items(ex){const n=String(ex.name||""),l=n.toLowerCase();
  const parts=n.slice(n.indexOf(":")+1).split(/,|;|\band then\b|\bthen\b/i).map(s=>s.trim()).filter(Boolean);
  return parts.length>1?parts.map(p=>({name:p.charAt(0).toUpperCase()+p.slice(1),how:"",q:p})):null}
 window.F2C_warmRows=function(ex,w,day,s,n,L){const it=items(ex);if(!it)return null;
- const rounds=Math.max(1,Math.min(6,n));let h=`<p class="muted small warmhint">${rounds>1?rounds+" rounds. Check off each move as you do it.":"Check off each move as you do it."}${ex.reps?" "+esc(ex.reps):""}${ex.tempo?" · "+esc(ex.tempo):""}</p>`;
- it.forEach((m,i)=>{let boxes="";for(let r=1;r<=rounds;r++){const k=i*rounds+r,key=`w${w}|${day}|${s}|${k}`,v=L[key]||{};(window.F2C_KI=window.F2C_KI||{})[key]={ex:m.name,range:ex.reps||"",sets:rounds,rest:"20 s"};
-   boxes+=`<label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">${esc(m.name)}, round ${r} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label>`}
-  const k1=`w${w}|${day}|${s}|${i*rounds+1}`,v1=L[k1]||{},arm=/rotation|raise|dumbbell|curl|press|row/i.test(m.name)&&!/tibialis|calf/i.test(m.name),noWt=/backward walk|tibialis/i.test(m.name);
-  let prev="";for(let pw=w;pw>=1&&!prev;pw--)for(const dd of ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]){if(pw===w&&dd===day)continue;const pv=L[`w${pw}|${dd}|${s}|${i*rounds+1}`];if(pv&&pv.wt){prev=pv.wt;break}}
-  const wt=noWt?"":`<label class="warmwt"><input type="number" inputmode="decimal" min="0" step="2.5" data-k="${k1}" data-f="wt" value="${esc(v1.wt||"")}" placeholder="${esc(prev||"0")}" aria-label="${esc(m.name)} weight in pounds${arm?" each arm":""}"><span>lb${arm?" each arm":""}${prev?` · last ${esc(prev)}`:""}</span></label>`;
-  h+=`<div class="warmrow"><div><b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}${wt}</div><div class="warmchk">${boxes}</div></div>`});
+ const rounds=Math.max(1,Math.min(6,n));let h=`<p class="muted small warmhint">${rounds>1?rounds+" rounds. Put in the weight and check off each move as you do it.":"Check off each move as you do it."}${ex.reps?" "+esc(ex.reps):""}${ex.tempo?" · "+esc(ex.tempo):""}</p>`;
+ const lastWt=(k)=>{for(let pw=w;pw>=1;pw--)for(const dd of ["Sun","Sat","Fri","Thu","Wed","Tue","Mon"]){if(pw===w&&dd===day)continue;const pv=L[`w${pw}|${dd}|${s}|${k}`];if(pv&&pv.wt)return pv.wt}return ""};
+ it.forEach((m,i)=>{const arm=/rotation|raise|dumbbell|curl|press|row/i.test(m.name)&&!/tibialis|calf/i.test(m.name),noWt=/backward walk|tibialis/i.test(m.name);let boxes="";
+  for(let r=1;r<=rounds;r++){const k=i*rounds+r,key=`w${w}|${day}|${s}|${k}`,v=L[key]||{};(window.F2C_KI=window.F2C_KI||{})[key]={ex:m.name,range:ex.reps||"",sets:rounds,rest:"20 s"};
+   const prev=noWt?"":lastWt(k);
+   boxes+=`<div class="warmcol">${noWt?"":`<input class="warmwt" type="number" inputmode="decimal" min="0" step="2.5" data-k="${key}" data-f="wt" value="${esc(v.wt||"")}" placeholder="${esc(prev||"lb")}" aria-label="${esc(m.name)} round ${r} weight in pounds${arm?" each arm":""}">`}<label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">${esc(m.name)}, round ${r} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label></div>`}
+  h+=`<div class="warmrow"><div><b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}${noWt?"":`<p class="muted small warmunit">Weight is lb${arm?" in each hand":""}</p>`}</div><div class="warmchk">${boxes}</div></div>`});
  return h};
 
 /* ---------- where you're training today ---------- */
@@ -222,7 +236,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   Promise.resolve(T().build&&T().build(false)).then(()=>{st.textContent="Saved. Your coach will adjust your plan within about 3 hours."}).catch(()=>{st.textContent="Saved. Swap options are updated."});return}
  if(t.dataset.work){window.F2C_startWork&&F2C_startWork(t.dataset.work,+t.dataset.sec,t)}},true);
 
-const st=document.createElement("style");st.textContent=`.chk:has(input:checked){background:var(--ok);border-color:var(--ok)}.chk:has(input:checked) svg{stroke:#fff}.warmrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e2e8f0)}.warmrow p{margin:2px 0 0}.warmchk{display:flex;gap:6px}.warmwt{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.85rem;color:var(--muted)}.warmwt input{width:72px;padding:8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:1rem;font-weight:700}.warmhint{margin:4px 0}
+const st=document.createElement("style");st.textContent=`.setrow.warmset .sn{color:var(--warn,#d97706);font-weight:800}.setrow.warmset{opacity:.92}.warmlbl{align-self:center}.chk:has(input:checked){background:var(--ok);border-color:var(--ok)}.chk:has(input:checked) svg{stroke:#fff}.warmrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e2e8f0)}.warmrow p{margin:2px 0 0}.warmchk{display:flex;gap:6px}.warmcol{display:flex;flex-direction:column;align-items:center;gap:4px}.warmwt{width:44px;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:.95rem;font-weight:700;text-align:center}.warmunit{margin-top:4px}.warmwt::-webkit-inner-spin-button,.warmwt::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.warmwt{-moz-appearance:textfield}.warmhint{margin:4px 0}
 .wherebox{display:grid;gap:8px;margin:8px 0 12px}.wherebox .seg{display:flex;flex-wrap:wrap;gap:6px}.wherebox .seg button{border:1px solid var(--line,#cbd5e1);background:#fff;border-radius:999px;padding:6px 12px;font-weight:600}.wherebox .seg button[aria-pressed=true]{background:#0f172a;color:#fff;border-color:#0f172a}
 .eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}.workgo{margin-top:6px}`;document.head.appendChild(st);
 })();
@@ -248,4 +262,19 @@ window.F2C_cardioGuide=function(ex){const txt=(ex.name||"")+" "+(ex.notes||"")+"
  L.push(`<span class="muted">Watch your live heart rate on your WHOOP or the machine. Stop for chest pain, dizziness or unusual breathlessness.</span>`);
  return `<details class="cardioguide"><summary>How hard to push</summary><ul>${L.map(x=>`<li>${x}</li>`).join("")}</ul></details>`};
 const st=document.createElement("style");st.textContent=`.cardioguide{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--wd-tile,transparent)}.cardioguide summary{font-weight:800;cursor:pointer}.cardioguide ul{margin:8px 0 0;padding-left:18px}.cardioguide li{margin:6px 0;font-size:.9rem;line-height:1.4}`;document.head.appendChild(st);
+})();
+
+/* ===== v2.28 History on every exercise: last time on the card, full history across every week and day ===== */
+(function(){
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function sessions(s,w,day,L){const S={};for(const k in L){const p=k.split("|");if(p.length<4||p[2]!==s)continue;const sk=p[0]+"|"+p[1];if(sk===`w${w}|${day}`)continue;const v=L[k]||{};if(!(v.wt||v.reps||v.done))continue;(S[sk]=S[sk]||[]).push({n:p[3],v})}
+ return Object.keys(S).map(sk=>{const [wk,d]=sk.split("|"),sets=S[sk].sort((a,b)=>{const aw=/^w/.test(a.n),bw=/^w/.test(b.n);return aw!==bw?(aw?-1:1):(parseInt(a.n.replace(/^w/,""))-parseInt(b.n.replace(/^w/,"")))}),at=Math.max(...sets.map(x=>+x.v.at||0));
+  return {wk:+wk.slice(1),d,sets,at}}).sort((a,b)=>(b.at-a.at)||(b.wk-a.wk)||(DAYS.indexOf(b.d)-DAYS.indexOf(a.d)))}
+function setTxt(x){const v=x.v,wt=v.wt,r=v.reps,t=wt&&r?`${esc(wt)}×${esc(r)}`:wt?`${esc(wt)} lb`:r?`${esc(r)} reps`:"done";return (/^w/.test(x.n)?"W ":"")+t}
+function label(se){const dt=se.at?new Date(se.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";return `Week ${se.wk} ${se.d}${dt?" · "+dt:""}`}
+function summary(se){const real=se.sets.filter(x=>!/^w/.test(x.n)).length;return `${real} set${real===1?"":"s"}: ${se.sets.map(setTxt).join(" · ")}`}
+window.F2C_lastTime=function(s,w,day,L){const ss=sessions(s,w,day,L);if(!ss.length)return "";return `<p class="lasttime small"><b>Last time</b> (${label(ss[0])}): ${summary(ss[0])}</p>`};
+window.F2C_hist=function(s,w,day,L){const ss=sessions(s,w,day,L).slice(0,12);if(!ss.length)return `<p class="muted">Nothing logged yet.</p>`;
+ return `<ul>${ss.map(se=>`<li><b>${label(se)}</b> ${summary(se)}</li>`).join("")}</ul>`};
+const st=document.createElement("style");st.textContent=`.lasttime{margin:6px 0 2px;color:var(--muted);line-height:1.35}.lasttime b{color:var(--ink)}`;document.head.appendChild(st);
 })();

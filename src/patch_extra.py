@@ -53,7 +53,7 @@ rep('${rows}</div>\n  <button class="histbtn"','${rows}</div>${window.F2C_setBtn
 
 # ---------- KOT warm-ups split into moves, where you train today, interval button, track options ----------
 rep('let rows="";for(let k=1;k<=n;k++){const key=`w${w}|${ui.day}|${s}|${k}`',
-    'const WR=K==="stretch"&&window.F2C_warmRows?F2C_warmRows(ex,w,ui.day,s,n,L):null;let rows=WR||"";for(let k=1;k<=n&&!WR;k++){const key=`w${w}|${ui.day}|${s}|${k}`')
+    'const WR=K==="stretch"&&window.F2C_warmRows?F2C_warmRows(ex,w,ui.day,s,n,L):null;let rows=WR||(K!=="timed"&&K!=="stretch"&&window.F2C_warmSets?F2C_warmSets(w,ui.day,s,L):"");for(let k=1;k<=n&&!WR;k++){const key=`w${w}|${ui.day}|${s}|${k}`')
 rep('${rows}</div>${window.F2C_setBtns?F2C_setBtns(w,ui.day,s,ex):""}',
     '${rows}</div>${window.F2C_cardioGuide?F2C_cardioGuide(ex):""}${(K==="timed"||K==="stretch")&&window.F2C_workBtn?F2C_workBtn(ex,s):""}${window.F2C_setBtns?F2C_setBtns(w,ui.day,s,ex):""}')
 rep('h+=window.F2C_wkStart?F2C_wkStart(w,ui.day):"";',
@@ -163,3 +163,9 @@ rep(' else if(f.type==="review")return reviewHTML(a);', ' else if(f.type==="revi
 # ---------- v2.27 more than one sport (sport.js Sports hub) ----------
 rep('  {id:"sportSchedule",l:"Practice and game schedule",',
     '  {id:"otherSports",l:"Other sports you play",type:"multi",o:a=>Object.keys(SPORTS).filter(k=>k!==a.sport&&k!=="Other"),wide:1,lvl:"q",show:a=>has(a.focus,FOCUS[2]),h:"e.g. football in the fall and track in the spring. Each sport gets its own card on Today."},\n  {id:"otherSportsDetail",l:"For each other sport: position or events, and its season",type:"textarea",wide:1,lvl:"q",h:"e.g. Track: 100 m, 200 m, long jump, season March to May.",show:a=>has(a.focus,FOCUS[2])&&Array.isArray(a.otherSports)&&a.otherSports.length>0},\n  {id:"sportSchedule",l:"Practice and game schedule",')
+
+# v2.28: last time line and full history on every exercise (all weeks and days, warm-up sets marked W)
+rep('<button class="histbtn" type="button">History</button><div class="hist" hidden>${hist(s,w,L)}</div>',
+    '<button class="histbtn" type="button">History</button><div class="hist" hidden>${window.F2C_hist?F2C_hist(s,w,ui.day,L):hist(s,w,L)}</div>')
+rep('\n  <div class="sets">${K==="stretch"?',
+    '\n  ${window.F2C_lastTime?F2C_lastTime(s,w,ui.day,L):""}<div class="sets">${K==="stretch"?')
