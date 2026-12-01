@@ -1932,7 +1932,7 @@ function dayPlan(day){const p=rec().plan;return (p.days||[]).find(d=>String(d.da
 function weekRow(day){const p=rec().plan;return (p.week||[]).find(d=>String(d.day).slice(0,3)===day)}
 function isRestDay(day){const w=weekRow(day);const d=dayPlan(day);return !(d&&d.exercises&&d.exercises.length)&&(!w||/^\s*(rest|off)/i.test(w.session||""))}
 function setsFor(n,w){const ph=phaseOf(w);n=+n||1;if(/deload|peak/i.test(ph))return Math.max(1,Math.ceil(n/2));if(/prep|cut/i.test(ph)&&n>=3)return n-1;return n}
-function LOG(){const r=rec();r.log=r.log||{};return r.log}
+function LOG(){const r=rec();if(!r.log||Array.isArray(r.log)||typeof r.log!=="object")r.log=Object.assign({},r.log||{});return r.log}
 function DAILY(){const r=rec();r.daily=r.daily||{};const k=new Date().toISOString().slice(0,10);r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
 let logTimer=null;function touch(){rec().updated=Date.now();clearTimeout(logTimer);setSave("Editing…");logTimer=setTimeout(()=>persist(cur),900)}
 

@@ -55,7 +55,7 @@ rep('${rows}</div>\n  <button class="histbtn"','${rows}</div>${window.F2C_setBtn
 rep('let rows="";for(let k=1;k<=n;k++){const key=`w${w}|${ui.day}|${s}|${k}`',
     'const WR=K==="stretch"&&window.F2C_warmRows?F2C_warmRows(ex,w,ui.day,s,n,L):null;let rows=WR||"";for(let k=1;k<=n&&!WR;k++){const key=`w${w}|${ui.day}|${s}|${k}`')
 rep('${rows}</div>${window.F2C_setBtns?F2C_setBtns(w,ui.day,s,ex):""}',
-    '${rows}</div>${(K==="timed"||K==="stretch")&&window.F2C_workBtn?F2C_workBtn(ex,s):""}${window.F2C_setBtns?F2C_setBtns(w,ui.day,s,ex):""}')
+    '${rows}</div>${window.F2C_cardioGuide?F2C_cardioGuide(ex):""}${(K==="timed"||K==="stretch")&&window.F2C_workBtn?F2C_workBtn(ex,s):""}${window.F2C_setBtns?F2C_setBtns(w,ui.day,s,ex):""}')
 rep('h+=window.F2C_wkStart?F2C_wkStart(w,ui.day):"";',
     'h+=(window.F2C_whereBox?F2C_whereBox(w,ui.day):"")+(window.F2C_wkStart?F2C_wkStart(w,ui.day):"");')
 rep('function swapped(ex){const r=rec(),k=`${ui.day}|${slug(ex.name)}`,alt=r.swaps&&r.swaps[k];',

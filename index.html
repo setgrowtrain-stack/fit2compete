@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796069426";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796085766";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -2014,7 +2014,7 @@ function dayPlan(day){const p=rec().plan;return (p.days||[]).find(d=>String(d.da
 function weekRow(day){const p=rec().plan;return (p.week||[]).find(d=>String(d.day).slice(0,3)===day)}
 function isRestDay(day){const w=weekRow(day);const d=dayPlan(day);return !(d&&d.exercises&&d.exercises.length)&&(!w||/^\s*(rest|off)/i.test(w.session||""))}
 function setsFor(n,w){const ph=phaseOf(w);n=+n||1;if(/deload|peak/i.test(ph))return Math.max(1,Math.ceil(n/2));if(/prep|cut/i.test(ph)&&n>=3)return n-1;return n}
-function LOG(){const r=rec();r.log=r.log||{};return r.log}
+function LOG(){const r=rec();if(!r.log||Array.isArray(r.log)||typeof r.log!=="object")r.log=Object.assign({},r.log||{});return r.log}
 function DAILY(){const r=rec();r.daily=r.daily||{};const k=new Date().toISOString().slice(0,10);r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
 let logTimer=null;function touch(){rec().updated=Date.now();clearTimeout(logTimer);setSave("Editing…");logTimer=setTimeout(()=>persist(cur),900)}
 
@@ -2088,7 +2088,7 @@ function exCard(ex,i,w,L){const s=slug(ex.name),n=setsFor(ex.sets,w)+(window.F2C
   <a class="demo${V.exact?"":" find"}" href="${e_(V.url)}" target="_blank" rel="noopener">${V.exact?"▶ Watch how":"▶ Find a video"}</a></div>${swapBox(ex,i)}
   ${window.F2C_videos&&F2C_videos.isCoach()?`<div class="vidset"><button type="button" class="linkbtn small" data-vid="${i}">${V.custom?"Change video (you set this one)":"Change video"}</button><div class="vidbox" hidden><label class="sr" for="vid${i}">YouTube Shorts link</label><input id="vid${i}" type="url" inputmode="url" placeholder="Paste a YouTube Shorts link"><div class="nav"><span class="status small"></span>${V.custom?`<button type="button" class="btn small" data-vidclear="${i}">Use the default</button>`:""}<button type="button" class="btn small primary" data-vidsave="${i}">Save video</button></div></div></div>`:""}
   ${window.F2C_chip?F2C_chip(s):""}<div class="rx"><span>${F2C_term("setsreps",`<b>${n}</b> × ${e_(ex.reps||"")}`)}</span>${ex.tempo?`<span class="tempo">${e_(ex.tempo)}</span>`:""}${n!==+ex.sets?`<span class="muted">(${e_(ex.sets)} normally)</span>`:""}${window.F2C_restSec?`<span class="pertag">Rest ${(r=>r>=60?Math.floor(r/60)+":"+String(r%60).padStart(2,"0"):r+" s")(F2C_restSec(ex.name,ex.rest))}</span>`:""}${P.tag&&K!=="stretch"?`<span class="pertag" title="${e_(P.tip)}">${e_(P.tag)}</span>`:""}</div>
-  <div class="sets">${K==="stretch"?"":`<div class="sethdr"><span></span><span>${K==="bw"?F2C_term("bw","+ lb"):P.hand?F2C_term("perhand","Each hand"):"Weight"}</span><span>${K==="timed"?"Seconds":P.side?F2C_term("perside","Reps / side"):"Reps"}</span><span>${F2C_term("rir","RIR")}</span><span>${F2C_term("tempo","Tempo used")}</span><span></span></div>`}${rows}</div>${(K==="timed"||K==="stretch")&&window.F2C_workBtn?F2C_workBtn(ex,s):""}${window.F2C_setBtns?F2C_setBtns(w,ui.day,s,ex):""}
+  <div class="sets">${K==="stretch"?"":`<div class="sethdr"><span></span><span>${K==="bw"?F2C_term("bw","+ lb"):P.hand?F2C_term("perhand","Each hand"):"Weight"}</span><span>${K==="timed"?"Seconds":P.side?F2C_term("perside","Reps / side"):"Reps"}</span><span>${F2C_term("rir","RIR")}</span><span>${F2C_term("tempo","Tempo used")}</span><span></span></div>`}${rows}</div>${window.F2C_cardioGuide?F2C_cardioGuide(ex):""}${(K==="timed"||K==="stretch")&&window.F2C_workBtn?F2C_workBtn(ex,s):""}${window.F2C_setBtns?F2C_setBtns(w,ui.day,s,ex):""}
   <button class="histbtn" type="button">History</button><div class="hist" hidden>${hist(s,w,L)}</div></article>`}
 function hist(s,w,L){const out=[];for(let k=w;k>=1&&out.length<8;k--){const sets=[];for(let n=1;n<=10;n++){const v=L[`w${k}|${ui.day}|${s}|${n}`];if(v&&(v.wt||v.reps))sets.push(`${e_(v.wt||"–")}×${e_(v.reps||"–")}${v.rir?` <em>RIR ${e_(v.rir)}</em>`:""}${v.t?` <em>${e_((TEMPOS.find(t=>t[0]===v.t)||[,v.t])[1])}</em>`:""}`)}
  if(sets.length)out.push(`<li><b>Week ${k}</b> ${sets.join(" · ")}</li>`)}return out.length?`<ul>${out.join("")}</ul>`:`<p class="muted">Nothing logged yet.</p>`}
@@ -3580,7 +3580,10 @@ window.F2C_warmRows=function(ex,w,day,s,n,L){const it=items(ex);if(!it)return nu
  const rounds=Math.max(1,Math.min(6,n));let h=`<p class="muted small warmhint">${rounds>1?rounds+" rounds. Check off each move as you do it.":"Check off each move as you do it."}${ex.reps?" "+esc(ex.reps):""}${ex.tempo?" · "+esc(ex.tempo):""}</p>`;
  it.forEach((m,i)=>{let boxes="";for(let r=1;r<=rounds;r++){const k=i*rounds+r,key=`w${w}|${day}|${s}|${k}`,v=L[key]||{};(window.F2C_KI=window.F2C_KI||{})[key]={ex:m.name,range:ex.reps||"",sets:rounds,rest:"20 s"};
    boxes+=`<label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">${esc(m.name)}, round ${r} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label>`}
-  h+=`<div class="warmrow"><div><b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}</div><div class="warmchk">${boxes}</div></div>`});
+  const k1=`w${w}|${day}|${s}|${i*rounds+1}`,v1=L[k1]||{},arm=/rotation|raise|dumbbell|curl|press|row/i.test(m.name)&&!/tibialis|calf/i.test(m.name),noWt=/backward walk|tibialis/i.test(m.name);
+  let prev="";for(let pw=w;pw>=1&&!prev;pw--)for(const dd of ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]){if(pw===w&&dd===day)continue;const pv=L[`w${pw}|${dd}|${s}|${i*rounds+1}`];if(pv&&pv.wt){prev=pv.wt;break}}
+  const wt=noWt?"":`<label class="warmwt"><input type="number" inputmode="decimal" min="0" step="2.5" data-k="${k1}" data-f="wt" value="${esc(v1.wt||"")}" placeholder="${esc(prev||"0")}" aria-label="${esc(m.name)} weight in pounds${arm?" each arm":""}"><span>lb${arm?" each arm":""}${prev?` · last ${esc(prev)}`:""}</span></label>`;
+  h+=`<div class="warmrow"><div><b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}${wt}</div><div class="warmchk">${boxes}</div></div>`});
  return h};
 
 /* ---------- where you're training today ---------- */
@@ -3614,9 +3617,32 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   Promise.resolve(T().build&&T().build(false)).then(()=>{st.textContent="Saved. Your coach will adjust your plan within about 3 hours."}).catch(()=>{st.textContent="Saved. Swap options are updated."});return}
  if(t.dataset.work){window.F2C_startWork&&F2C_startWork(t.dataset.work,+t.dataset.sec,t)}},true);
 
-const st=document.createElement("style");st.textContent=`.warmrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e2e8f0)}.warmrow p{margin:2px 0 0}.warmchk{display:flex;gap:6px}.warmhint{margin:4px 0}
+const st=document.createElement("style");st.textContent=`.chk:has(input:checked){background:var(--ok);border-color:var(--ok)}.chk:has(input:checked) svg{stroke:#fff}.warmrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e2e8f0)}.warmrow p{margin:2px 0 0}.warmchk{display:flex;gap:6px}.warmwt{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.85rem;color:var(--muted)}.warmwt input{width:72px;padding:8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:1rem;font-weight:700}.warmhint{margin:4px 0}
 .wherebox{display:grid;gap:8px;margin:8px 0 12px}.wherebox .seg{display:flex;flex-wrap:wrap;gap:6px}.wherebox .seg button{border:1px solid var(--line,#cbd5e1);background:#fff;border-radius:999px;padding:6px 12px;font-weight:600}.wherebox .seg button[aria-pressed=true]{background:#0f172a;color:#fff;border-color:#0f172a}
 .eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}.workgo{margin-top:6px}`;document.head.appendChild(st);
+})();
+
+/* ===== v2.28 How hard to push on cardio (NASM CPT zones + ACSM heart-rate math) =====
+   Any rower, bike, run, ski erg, elliptical or interval item gets a box with this athlete's heart-rate targets
+   (max HR = 208 - 0.7 x age; resting HR from the last 7 days of WHOOP or other wearable data), stroke rate or cadence,
+   the talk test, and how to set a pace on the first session. */
+(function(){
+const CARDIO=/\b(rower|rowing|row machine|erg\b|bike|cycl|spin|assault|airdyne|treadmill|run|jog|elliptical|stair|ski\s?erg|zone ?2|4x4|4 x 4|interval|hiit|cardio|conditioning)/i;
+function restHR(){const W=((window.F2C_X||{}).wear||[]).filter(x=>+x.rhr>30).slice(-7);if(W.length)return Math.round(W.reduce((a,x)=>a+ +x.rhr,0)/W.length);const a=(F2C_T.rec()||{}).a||{};return +a.restingHR||60}
+window.F2C_cardioGuide=function(ex){const txt=(ex.name||"")+" "+(ex.notes||"")+" "+(ex.reps||"");if(!CARDIO.test(ex.name||"")||/\b(cable|dumbbell|barbell|upright|seated|t-bar|pendlay|chest-supported|inverted|kettlebell)\b/i.test(ex.name||""))return "";
+ if(/sprint|flying|block start|acceleration/i.test(ex.name||"")&&!/row|bike|erg/i.test(ex.name||""))return ""; // track sprints are all-out by design
+ const a=(F2C_T.rec()||{}).a||{},age=+a.age||40,mx=Math.round(208-0.7*age),rhr=restHR(),hrr=mx-rhr,p=(lo,hi)=>`${Math.round(lo*mx)} to ${Math.round(hi*mx)}`,k=(lo,hi)=>`${Math.round(rhr+lo*hrr)} to ${Math.round(rhr+hi*hrr)}`;
+ const iv=/4x4|4 x 4|interval|hiit|on.*off|x\s?\d+\s?min|rounds?/i.test(txt),row=/rower|rowing|row machine|erg\b/i.test(ex.name||"")&&!/ski/i.test(ex.name||""),bike=/bike|cycl|spin|assault|airdyne/i.test(ex.name||"");
+ let L=[];
+ if(iv){L.push(`<b>Hard minutes:</b> heart rate ${p(.85,.95)} bpm (85 to 95% of your max of about ${mx}). Breathing hard, only a few words at a time, effort 8 to 9 out of 10. It takes 1 to 2 minutes to climb there; judge by the last 2 minutes of each round.`);
+  L.push(`<b>Easy minutes between:</b> about ${p(.6,.7)} bpm. Keep moving slowly; you should be ready to go again when the timer ends.`)}
+ else{L.push(`<b>Steady pace (zone 2):</b> heart rate ${k(.6,.7)} bpm, based on your resting heart rate of ${rhr}. You can talk in full sentences but you'd rather not; effort 4 to 5 out of 10. If you can't say a full sentence, slow down.`)}
+ if(row)L.push(iv?`<b>Rower:</b> 26 to 30 strokes a minute on the hard minutes, 18 to 20 on the easy ones. Damper 3 to 5. Power comes from the legs, not a faster stroke rate.`:`<b>Rower:</b> 18 to 22 strokes a minute, damper 3 to 5. Hold the same split (time per 500 m) the whole session.`);
+ if(bike)L.push(iv?`<b>Bike:</b> 90 to 100 rpm on the hard minutes with enough resistance that your heart rate reaches the target by minute 2; 70 to 80 rpm easy.`:`<b>Bike:</b> 80 to 90 rpm, resistance set so your heart rate sits in the range.`);
+ L.push(row?`<b>Your pace:</b> the first time, row by heart rate and note the average split the monitor shows (type it in the Note). Next time, match it; when your heart rate stays lower at that split, take 1 to 2 seconds off.`:`<b>Your pace:</b> go by heart rate the first time and note the speed, watts or level you held. Next time match it; when it feels easier at the same heart rate, go up a little.`);
+ L.push(`<span class="muted">Watch your live heart rate on your WHOOP or the machine. Stop for chest pain, dizziness or unusual breathlessness.</span>`);
+ return `<details class="cardioguide"><summary>How hard to push</summary><ul>${L.map(x=>`<li>${x}</li>`).join("")}</ul></details>`};
+const st=document.createElement("style");st.textContent=`.cardioguide{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--wd-tile,transparent)}.cardioguide summary{font-weight:800;cursor:pointer}.cardioguide ul{margin:8px 0 0;padding-left:18px}.cardioguide li{margin:6px 0;font-size:.9rem;line-height:1.4}`;document.head.appendChild(st);
 })();
 
 /* ===== v2.7 water: log drinks on Today, daily goal, 7-day bars =====

@@ -185,7 +185,10 @@ window.F2C_warmRows=function(ex,w,day,s,n,L){const it=items(ex);if(!it)return nu
  const rounds=Math.max(1,Math.min(6,n));let h=`<p class="muted small warmhint">${rounds>1?rounds+" rounds. Check off each move as you do it.":"Check off each move as you do it."}${ex.reps?" "+esc(ex.reps):""}${ex.tempo?" · "+esc(ex.tempo):""}</p>`;
  it.forEach((m,i)=>{let boxes="";for(let r=1;r<=rounds;r++){const k=i*rounds+r,key=`w${w}|${day}|${s}|${k}`,v=L[key]||{};(window.F2C_KI=window.F2C_KI||{})[key]={ex:m.name,range:ex.reps||"",sets:rounds,rest:"20 s"};
    boxes+=`<label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">${esc(m.name)}, round ${r} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label>`}
-  h+=`<div class="warmrow"><div><b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}</div><div class="warmchk">${boxes}</div></div>`});
+  const k1=`w${w}|${day}|${s}|${i*rounds+1}`,v1=L[k1]||{},arm=/rotation|raise|dumbbell|curl|press|row/i.test(m.name)&&!/tibialis|calf/i.test(m.name),noWt=/backward walk|tibialis/i.test(m.name);
+  let prev="";for(let pw=w;pw>=1&&!prev;pw--)for(const dd of ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]){if(pw===w&&dd===day)continue;const pv=L[`w${pw}|${dd}|${s}|${i*rounds+1}`];if(pv&&pv.wt){prev=pv.wt;break}}
+  const wt=noWt?"":`<label class="warmwt"><input type="number" inputmode="decimal" min="0" step="2.5" data-k="${k1}" data-f="wt" value="${esc(v1.wt||"")}" placeholder="${esc(prev||"0")}" aria-label="${esc(m.name)} weight in pounds${arm?" each arm":""}"><span>lb${arm?" each arm":""}${prev?` · last ${esc(prev)}`:""}</span></label>`;
+  h+=`<div class="warmrow"><div><b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}${wt}</div><div class="warmchk">${boxes}</div></div>`});
  return h};
 
 /* ---------- where you're training today ---------- */
@@ -219,7 +222,30 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
   Promise.resolve(T().build&&T().build(false)).then(()=>{st.textContent="Saved. Your coach will adjust your plan within about 3 hours."}).catch(()=>{st.textContent="Saved. Swap options are updated."});return}
  if(t.dataset.work){window.F2C_startWork&&F2C_startWork(t.dataset.work,+t.dataset.sec,t)}},true);
 
-const st=document.createElement("style");st.textContent=`.warmrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e2e8f0)}.warmrow p{margin:2px 0 0}.warmchk{display:flex;gap:6px}.warmhint{margin:4px 0}
+const st=document.createElement("style");st.textContent=`.chk:has(input:checked){background:var(--ok);border-color:var(--ok)}.chk:has(input:checked) svg{stroke:#fff}.warmrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e2e8f0)}.warmrow p{margin:2px 0 0}.warmchk{display:flex;gap:6px}.warmwt{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:.85rem;color:var(--muted)}.warmwt input{width:72px;padding:8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:1rem;font-weight:700}.warmhint{margin:4px 0}
 .wherebox{display:grid;gap:8px;margin:8px 0 12px}.wherebox .seg{display:flex;flex-wrap:wrap;gap:6px}.wherebox .seg button{border:1px solid var(--line,#cbd5e1);background:#fff;border-radius:999px;padding:6px 12px;font-weight:600}.wherebox .seg button[aria-pressed=true]{background:#0f172a;color:#fff;border-color:#0f172a}
 .eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}.workgo{margin-top:6px}`;document.head.appendChild(st);
+})();
+
+/* ===== v2.28 How hard to push on cardio (NASM CPT zones + ACSM heart-rate math) =====
+   Any rower, bike, run, ski erg, elliptical or interval item gets a box with this athlete's heart-rate targets
+   (max HR = 208 - 0.7 x age; resting HR from the last 7 days of WHOOP or other wearable data), stroke rate or cadence,
+   the talk test, and how to set a pace on the first session. */
+(function(){
+const CARDIO=/\b(rower|rowing|row machine|erg\b|bike|cycl|spin|assault|airdyne|treadmill|run|jog|elliptical|stair|ski\s?erg|zone ?2|4x4|4 x 4|interval|hiit|cardio|conditioning)/i;
+function restHR(){const W=((window.F2C_X||{}).wear||[]).filter(x=>+x.rhr>30).slice(-7);if(W.length)return Math.round(W.reduce((a,x)=>a+ +x.rhr,0)/W.length);const a=(F2C_T.rec()||{}).a||{};return +a.restingHR||60}
+window.F2C_cardioGuide=function(ex){const txt=(ex.name||"")+" "+(ex.notes||"")+" "+(ex.reps||"");if(!CARDIO.test(ex.name||"")||/\b(cable|dumbbell|barbell|upright|seated|t-bar|pendlay|chest-supported|inverted|kettlebell)\b/i.test(ex.name||""))return "";
+ if(/sprint|flying|block start|acceleration/i.test(ex.name||"")&&!/row|bike|erg/i.test(ex.name||""))return ""; // track sprints are all-out by design
+ const a=(F2C_T.rec()||{}).a||{},age=+a.age||40,mx=Math.round(208-0.7*age),rhr=restHR(),hrr=mx-rhr,p=(lo,hi)=>`${Math.round(lo*mx)} to ${Math.round(hi*mx)}`,k=(lo,hi)=>`${Math.round(rhr+lo*hrr)} to ${Math.round(rhr+hi*hrr)}`;
+ const iv=/4x4|4 x 4|interval|hiit|on.*off|x\s?\d+\s?min|rounds?/i.test(txt),row=/rower|rowing|row machine|erg\b/i.test(ex.name||"")&&!/ski/i.test(ex.name||""),bike=/bike|cycl|spin|assault|airdyne/i.test(ex.name||"");
+ let L=[];
+ if(iv){L.push(`<b>Hard minutes:</b> heart rate ${p(.85,.95)} bpm (85 to 95% of your max of about ${mx}). Breathing hard, only a few words at a time, effort 8 to 9 out of 10. It takes 1 to 2 minutes to climb there; judge by the last 2 minutes of each round.`);
+  L.push(`<b>Easy minutes between:</b> about ${p(.6,.7)} bpm. Keep moving slowly; you should be ready to go again when the timer ends.`)}
+ else{L.push(`<b>Steady pace (zone 2):</b> heart rate ${k(.6,.7)} bpm, based on your resting heart rate of ${rhr}. You can talk in full sentences but you'd rather not; effort 4 to 5 out of 10. If you can't say a full sentence, slow down.`)}
+ if(row)L.push(iv?`<b>Rower:</b> 26 to 30 strokes a minute on the hard minutes, 18 to 20 on the easy ones. Damper 3 to 5. Power comes from the legs, not a faster stroke rate.`:`<b>Rower:</b> 18 to 22 strokes a minute, damper 3 to 5. Hold the same split (time per 500 m) the whole session.`);
+ if(bike)L.push(iv?`<b>Bike:</b> 90 to 100 rpm on the hard minutes with enough resistance that your heart rate reaches the target by minute 2; 70 to 80 rpm easy.`:`<b>Bike:</b> 80 to 90 rpm, resistance set so your heart rate sits in the range.`);
+ L.push(row?`<b>Your pace:</b> the first time, row by heart rate and note the average split the monitor shows (type it in the Note). Next time, match it; when your heart rate stays lower at that split, take 1 to 2 seconds off.`:`<b>Your pace:</b> go by heart rate the first time and note the speed, watts or level you held. Next time match it; when it feels easier at the same heart rate, go up a little.`);
+ L.push(`<span class="muted">Watch your live heart rate on your WHOOP or the machine. Stop for chest pain, dizziness or unusual breathlessness.</span>`);
+ return `<details class="cardioguide"><summary>How hard to push</summary><ul>${L.map(x=>`<li>${x}</li>`).join("")}</ul></details>`};
+const st=document.createElement("style");st.textContent=`.cardioguide{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--wd-tile,transparent)}.cardioguide summary{font-weight:800;cursor:pointer}.cardioguide ul{margin:8px 0 0;padding-left:18px}.cardioguide li{margin:6px 0;font-size:.9rem;line-height:1.4}`;document.head.appendChild(st);
 })();
