@@ -1933,7 +1933,11 @@ function weekRow(day){const p=rec().plan;return (p.week||[]).find(d=>String(d.da
 function isRestDay(day){const w=weekRow(day);const d=dayPlan(day);return !(d&&d.exercises&&d.exercises.length)&&(!w||/^\s*(rest|off)/i.test(w.session||""))}
 function setsFor(n,w){const ph=phaseOf(w);n=+n||1;if(/deload|peak/i.test(ph))return Math.max(1,Math.ceil(n/2));if(/prep|cut/i.test(ph)&&n>=3)return n-1;return n}
 function LOG(){const r=rec();if(!r.log||Array.isArray(r.log)||typeof r.log!=="object")r.log=Object.assign({},r.log||{});return r.log}
-function DAILY(){const r=rec();r.daily=r.daily||{};const k=new Date().toISOString().slice(0,10);r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
+function localDay(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}window.F2C_localDay=localDay;
+function DAILY(){const r=rec();r.daily=r.daily||{};
+ /* v2.29: days used to be filed by UTC date, so evening check-offs in the US landed on tomorrow. One-time move of that data back to today. */
+ if(!r.dailyLocal){const t=localDay(),u=new Date().toISOString().slice(0,10);if(u!==t&&r.daily[u]&&(!r.daily[t]||!Object.keys(r.daily[t].meal||{}).length&&!Object.keys(r.daily[t].supp||{}).length)){r.daily[t]=r.daily[u];delete r.daily[u]}r.dailyLocal=1}
+ const k=localDay();r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
 let logTimer=null;function touch(){rec().updated=Date.now();clearTimeout(logTimer);setSave("Editing…");logTimer=setTimeout(()=>persist(cur),900)}
 
 /* ---------- shell ---------- */
@@ -2077,16 +2081,22 @@ function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(
  if(md)(md.meals||[]).forEach((x,i)=>items.push({kind:"meal",i,t:toMin(x.time),time:x.time,title:x.name,sub:(x.items||[]).slice(0,3).join(", ")+((x.items||[]).length>3?"…":""),x}));
  SG.forEach((g,gi)=>items.push({kind:"supp",i:gi,t:toMin(g.time),time:g.time,title:g.when||"Supplements",sub:(g.items||[]).map(i=>i.name).join(", "),g}));
  items.sort((a,b)=>(a.t??9999)-(b.t??9999)||(a.kind==="supp"?-1:1));
+ /* v2.29: a supplement time that lines up with a meal (same time, or the meal is those supplements, like a pre-workout drink) becomes part of that meal's card: one check marks both */
+ items.filter(x=>x.kind==="supp").forEach(sp=>{const names=(sp.g.items||[]).map(it=>String(it.name||"").toLowerCase().split(/[ (,]/)[0]).filter(Boolean);let best=null,bd=1e9;
+  items.forEach(m=>{if(m.kind!=="meal"||sp.t==null||m.t==null)return;const dt=Math.abs(sp.t-m.t),txt=(m.title+" "+(m.x.items||[]).join(" ")).toLowerCase(),named=names.length&&names.every(n=>txt.includes(n));
+   if((dt<=30||(named&&dt<=90))&&dt<bd){best=m;bd=dt}});
+  if(best){(best.sg=best.sg||[]).push(sp.i);sp.merged=true}});
+ for(let q=items.length-1;q>=0;q--)if(items[q].merged)items.splice(q,1);
  const nextIdx=items.findIndex(x=>x.t!=null&&x.t>=nowM-30&&!(x.kind==="meal"?D.meal[x.i]:allSupDone(x.g,D)));
  h+=`<h4 class="sect">Today's schedule</h4><div class="timeline">${items.map((x,n)=>{const isDone=x.kind==="meal"?!!D.meal[x.i]:allSupDone(x.g,D);const sk=x.kind==="meal"?"meal"+x.i:"supp@"+x.time;const skipped=D.skip[sk];
-  return `<article class="tcard ${x.kind}${isDone?" isdone":""}${n===nextIdx?" next":""}"><div class="ttime">${e_(x.time||"")}</div><div class="tbody"><span class="label">${x.kind==="meal"?"Meal":"Supplements"}${n===nextIdx?" · next":""}</span><h4>${e_(x.title)}</h4><p class="muted small">${e_(x.sub)}</p>
+  return `<article class="tcard ${x.kind}${isDone?" isdone":""}${n===nextIdx?" next":""}"><div class="ttime">${e_(x.time||"")}</div><div class="tbody"><span class="label">${x.kind==="meal"?"Meal":"Supplements"}${n===nextIdx?" · next":""}</span><h4>${e_(x.title)}</h4><p class="muted small">${e_(x.sub)}</p>${x.sg?`<p class="small tsupp"><b>Supplements with it:</b> ${e_(x.sg.map(gi=>(SG[gi].items||[]).map(it=>it.name).join(", ")).join(", "))}</p>`:""}
    ${skipped?`<div class="alt">${skipped}</div>`:""}
-   <div class="tact"><button class="btn small ${isDone?"":"primary"}" type="button" data-done="${x.kind}:${x.i}">${isDone?"Done ✓":(x.kind==="meal"?"Ate it":"Took them")}</button>${isDone?"":`<button class="btn small" type="button" data-cant="${x.kind}:${x.i}">${x.kind==="meal"?"Can't eat now":"Can't now"}</button>`}</div></div></article>`}).join("")||`<p class="muted">No meals or supplements scheduled yet.</p>`}</div>`;
+   <div class="tact"><button class="btn small ${isDone?"":"primary"}" type="button" data-done="${x.kind}:${x.i}"${x.sg?` data-sg="${x.sg.join(",")}"`:""}>${isDone?"Done ✓":(x.kind==="meal"?"Ate it":"Took them")}</button>${isDone?"":`<button class="btn small" type="button" data-cant="${x.kind}:${x.i}">${x.kind==="meal"?"Can't eat now":"Can't now"}</button>`}</div></div></article>`}).join("")||`<p class="muted">No meals or supplements scheduled yet.</p>`}</div>`;
  v.innerHTML=h;
  const gw=$("goWorkout");if(gw)gw.onclick=()=>{ui.tab="workouts";ui.week=w;ui.day=day;saveUI();show()};
  const gc=$("goChecks");if(gc)gc.onclick=()=>{ui.tab=open?"plan":"supps";saveUI();show()};
  v.querySelectorAll("[data-done]").forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.done.split(":");const D=DAILY();
-  if(k==="meal"){D.meal[i]=!D.meal[i];delete D.skip["meal"+i]}else{const g=SG[i];const all=allSupDone(g,D);(g.items||[]).forEach(it=>D.supp[skey(g,it)]=!all);delete D.skip["supp@"+g.time]}touch();rToday()});
+  if(k==="meal"){D.meal[i]=!D.meal[i];delete D.skip["meal"+i];(b.dataset.sg?b.dataset.sg.split(","):[]).forEach(gi=>{const g=SG[+gi];if(!g)return;(g.items||[]).forEach(it=>D.supp[skey(g,it)]=D.meal[i]);delete D.skip["supp@"+g.time]})}else{const g=SG[i];const all=allSupDone(g,D);(g.items||[]).forEach(it=>D.supp[skey(g,it)]=!all);delete D.skip["supp@"+g.time]}touch();rToday()});
  v.querySelectorAll("[data-cant]").forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.cant.split(":");const D=DAILY();
   if(k==="meal")D.skip["meal"+i]=mealAlt(md.meals[i],md.meals[+i+1]);else{const g=SG[i];D.skip["supp@"+g.time]=suppAlt(g,md)}touch();rToday()})}
 function allSupDone(g,D){const its=g.items||[];return its.length>0&&its.every(it=>D.supp[skey(g,it)])}
@@ -2443,7 +2453,7 @@ document.getElementById("accYes").onclick=async()=>{const b=document.getElementB
 const $=id=>document.getElementById(id),e_=s=>esc(s==null?"":String(s));
 const DAYS7=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const mondayOf=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
-const dayKeyUTC=d=>d.toISOString().slice(0,10); // same key the app uses for daily check-offs
+const dayKeyUTC=d=>localDay(d); // same key the app uses for daily check-offs
 const isMe=r=>!r.owner||(typeof ME!=="undefined"&&ME&&String(r.owner).toLowerCase()===ME.email);
 function kids(){if(typeof ME==="undefined"||!ME)return [];const fam=(ME.family||[]).map(x=>String(x).toLowerCase());
  return Object.values(athletes||{}).filter(r=>r.familyChild||(fam.length&&fam.indexOf(String(r.owner||"").toLowerCase())>=0))}

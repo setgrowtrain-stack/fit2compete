@@ -320,12 +320,12 @@ window.F2C_exKind=function(ex){const n=String(ex.name||"").toLowerCase(),r=Strin
 /* ---------- food ---------- */
 const FOOD_PROMPT=`Estimate what this person ate from their description and/or the attached photo. Use typical US portions when amounts aren't given, and the amounts they give when they do. Round to sensible numbers; it is an estimate, so don't pretend to precision. Reply with ONLY one JSON object:
 {"desc":"short description of the foods and portions you assumed","calories":number,"protein_g":number,"carbs_g":number,"fat_g":number,"confidence":"low|medium|high"}`;
-function dayKey(){return new Date().toISOString().slice(0,10)} // same key the app uses for daily check-offs
+function dayKey(){return window.F2C_localDay?F2C_localDay():new Date().toISOString().slice(0,10)} // same key the app uses for daily check-offs
 function FOOD(){const D=T().DAILY();D.food=D.food||[];return D.food}
 function todayMeals(){const t=T();const md=t.mealDayFor(t.DAYS7[(new Date().getDay()+6)%7]);return md&&md.meals||[]}
 const est=it=>it.est&&it.est.calories!==""&&it.est.calories!=null?`about ${it.est.calories} kcal · ${it.est.protein_g} g protein · ${it.est.carbs_g} g carbs · ${it.est.fat_g} g fat`:`estimate comes on the next coach run (within about 3 hours)`;
-window.F2C_foodBtn=i=>mine()&&!FOOD().some(f=>f.slot===i)?`<button class="btn small" type="button" data-other="${i}">Ate something else</button>`:"";
-window.F2C_foodNote=i=>{const it=FOOD().find(f=>f.slot===i);return it?`<div class="alt"><b>You ate:</b> ${e_(it.text||"(photo)")}<br><span class="small">${e_(est(it))}</span></div>`:""};
+window.F2C_foodBtn=i=>mine()&&!FOOD().some(f=>f.slot===i)?`<button class="btn small" type="button" data-other="${i}">Ate something else or skipped</button>`:"";
+window.F2C_foodNote=i=>{const it=FOOD().find(f=>f.slot===i);if(!it)return "";const tm=it.time?` <span class="small">(${e_(it.time)})</span>`:"";const ed=mine()?` <button class="linkbtn small" type="button" data-food-rm="${e_(it.id)}">Undo</button>`:"";return it.skipped?`<div class="alt"><b>Skipped:</b> ${e_(it.reason||"no reason given")}${ed}</div>`:`<div class="alt"><b>You ate${tm}:</b> ${e_(it.text||"(photo)")}${ed}<br><span class="small">${e_(est(it))}</span></div>`};
 window.F2C_mealActions=function(pick,mi){const t=T();if(!mine()||pick!==t.mealDayFor(t.DAYS7[(new Date().getDay()+6)%7]))return "";
  const D=t.DAILY(),done=!!D.meal[mi],alt=FOOD().some(f=>f.slot===mi);
  return `<div class="tact">${alt?"":`<button class="btn small ${done?"":"primary"}" type="button" data-ate="${mi}">${done?"Ate it ✓":"Ate it"}</button>`}${F2C_foodBtn(mi)}</div>${F2C_foodNote(mi)}`};
@@ -339,18 +339,25 @@ function sheet(slot){const meals=todayMeals();const name=slot!=null&&meals[slot]
  const h=new Date().getHours(),guess=h<11?"Breakfast":h<15?"Lunch":h<17?"Snack":"Dinner";
  o.innerHTML=`<div class="savecard"><b>${slot!=null?"What did you eat instead of "+e_(name)+"?":"Log food"}</b>
   ${slot!=null?"":`<label class="field"><span class="flabel">Meal</span><select id="foodMeal">${["Breakfast","Lunch","Dinner","Snack","Pre-workout","Post-workout"].map(m=>`<option${m===guess?" selected":""}>${m}</option>`).join("")}</select></label>`}
+  ${slot!=null?`<div class="foodmode" role="radiogroup"><label><input type="radio" name="foodMode" value="ate" checked> I ate something different</label><label><input type="radio" name="foodMode" value="skip"> I didn't eat it</label></div>
+  <label class="field" id="foodWhyWrap" hidden><span class="flabel">Why not?</span><textarea id="foodWhy" rows="2" placeholder="For example: stuck in meetings, no appetite, didn't have it on hand."></textarea><span class="hint">Your coach uses this to adjust the plan and make up what you missed.</span></label>`:""}
+  <div id="foodAteWrap"><label class="field"><span class="flabel">About what time?</span><input id="foodTime" type="time" value="${String(new Date().getHours()).padStart(2,"0")}:${String(new Date().getMinutes()).padStart(2,"0")}"></label>
   <label class="field"><span class="flabel">What you ate</span><textarea id="foodText" rows="3" placeholder="For example: chicken burrito bowl with rice, black beans, salsa, no cheese. About 1.5 cups rice."></textarea><span class="hint">Amounts help (cups, ounces, pieces). A photo alone works too.</span></label>
-  <label class="field"><span class="flabel">Photo (optional)</span><input id="foodPhoto" type="file" accept="image/*" capture="environment" class="filepick"></label>
+  <label class="field"><span class="flabel">Photo (optional)</span><input id="foodPhoto" type="file" accept="image/*" capture="environment" class="filepick"></label></div>
   <p class="status" id="foodSt"></p><div class="nav"><button class="btn" type="button" id="foodCancel">Cancel</button><button class="btn primary" type="button" id="foodSave">Save</button></div></div>`;
  document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o)o.remove()});$("foodCancel").onclick=()=>o.remove();
- $("foodSave").onclick=async()=>{const text=$("foodText").value.trim(),file=$("foodPhoto").files[0],st=$("foodSt");
+ const fmt12=v=>{if(!v)return "";const [H,M]=v.split(":").map(Number);return `${H%12||12}:${String(M).padStart(2,"0")} ${H<12?"AM":"PM"}`};
+ o.querySelectorAll('[name="foodMode"]').forEach(r=>r.onchange=()=>{const sk=o.querySelector('[name="foodMode"]:checked').value==="skip";$("foodWhyWrap").hidden=!sk;$("foodAteWrap").hidden=sk});
+ $("foodSave").onclick=async()=>{const text=$("foodText").value.trim(),file=$("foodPhoto").files[0],st=$("foodSt"),tm=fmt12(($("foodTime")||{}).value);
+  const md=o.querySelector('[name="foodMode"]:checked');if(md&&md.value==="skip"){const why=$("foodWhy").value.trim();const D=T().DAILY();D.meal[slot]=false;delete D.skip["meal"+slot];
+   FOOD().push({id:"f"+Date.now().toString(36),slot,meal:name,skipped:true,reason:why,text:"",at:Date.now(),est:{calories:0,protein_g:0,carbs_g:0,fat_g:0}});T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();o.remove();rerender();return}
   if(!text&&!file){st.textContent="Type what you ate or add a photo.";return}
   $("foodSave").disabled=true;st.textContent="Saving…";
-  const it={id:"f"+Date.now().toString(36),slot:slot!=null?slot:null,meal:slot!=null?name:($("foodMeal")||{}).value||"Food",text,at:Date.now(),est:null};
+  const it={id:"f"+Date.now().toString(36),slot:slot!=null?slot:null,meal:slot!=null?name:($("foodMeal")||{}).value||"Food",text,time:tm,at:Date.now(),est:null};
   const D=T().DAILY();if(slot!=null){D.meal[slot]=false;delete D.skip["meal"+slot]}FOOD().push(it);T().touch();
   try{let ids=[];if(file){const s=await shrink(file);const r=await gs("uploadFile",TOKEN,cur,"food__"+(file.name||"meal.jpg"),s.type||"image/jpeg",await blobToB64(s));it.photo=r.id;ids=[r.id]}
    const planned=slot!=null&&todayMeals()[slot];
-   it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+it.meal+"\nWHAT THEY ATE: "+(text||"(see photo)")+(file?"\nA photo is attached (File link).":"")+(planned?"\nFor scale, their planned meal was: "+(planned.items||[]).join(", ")+" ("+planned.calories+" kcal).":""),{fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:dayKey(),date:isoLocal(new Date()),meal:it.meal}});
+   it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+it.meal+(tm?"\nTIME EATEN: "+tm:"")+"\nWHAT THEY ATE: "+(text||"(see photo)")+(file?"\nA photo is attached (File link).":"")+(planned?"\nFor scale, their planned meal was: "+(planned.items||[]).join(", ")+" ("+planned.calories+" kcal).":""),{fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:dayKey(),date:isoLocal(new Date()),meal:it.meal}});
    T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();o.remove();rerender();
   }catch(e){st.textContent=errCopy(e);$("foodSave").disabled=false}}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-other],[data-food-add],[data-food-rm],[data-ate]");if(!t||!T())return;
@@ -359,7 +366,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.ate!=null){const D=T().DAILY(),i=t.dataset.ate;D.meal[i]=!D.meal[i];delete D.skip["meal"+i];T().touch();F2C_mealsChanged&&F2C_mealsChanged();return rerender()}
  if(t.dataset.foodRm!=null){const L=FOOD(),k=L.findIndex(f=>f.id===t.dataset.foodRm);if(k<0)return;const it=L.splice(k,1)[0];T().touch();
   if(it.req)gs("cancelRequest",TOKEN,it.req).catch(()=>{});gs("syncMeals",TOKEN,cur,isoLocal(new Date()),null,[it.id]).catch(()=>{});F2C_mealsChanged&&F2C_mealsChanged();rerender()}});
-const st=document.createElement("style");st.textContent=`.setrow.simple{grid-template-columns:20px 1fr 40px}.simplelbl{color:var(--muted);font-size:.85rem}.v2food{margin:10px 0}.v2foodlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.v2foodlist li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px}`;
+const st=document.createElement("style");st.textContent=`.setrow.simple{grid-template-columns:20px 1fr 40px}.simplelbl{color:var(--muted);font-size:.85rem}.v2food{margin:10px 0}.foodmode{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 10px}.foodmode label{display:flex;align-items:center;gap:6px;font-weight:600}.tsupp{margin:4px 0 0;color:var(--muted)}.tsupp b{color:var(--ink)}.v2foodlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.v2foodlist li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px}`;
 document.head.appendChild(st);
 })();
 

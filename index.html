@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796086743";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796089664";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -2015,7 +2015,11 @@ function weekRow(day){const p=rec().plan;return (p.week||[]).find(d=>String(d.da
 function isRestDay(day){const w=weekRow(day);const d=dayPlan(day);return !(d&&d.exercises&&d.exercises.length)&&(!w||/^\s*(rest|off)/i.test(w.session||""))}
 function setsFor(n,w){const ph=phaseOf(w);n=+n||1;if(/deload|peak/i.test(ph))return Math.max(1,Math.ceil(n/2));if(/prep|cut/i.test(ph)&&n>=3)return n-1;return n}
 function LOG(){const r=rec();if(!r.log||Array.isArray(r.log)||typeof r.log!=="object")r.log=Object.assign({},r.log||{});return r.log}
-function DAILY(){const r=rec();r.daily=r.daily||{};const k=new Date().toISOString().slice(0,10);r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
+function localDay(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}window.F2C_localDay=localDay;
+function DAILY(){const r=rec();r.daily=r.daily||{};
+ /* v2.29: days used to be filed by UTC date, so evening check-offs in the US landed on tomorrow. One-time move of that data back to today. */
+ if(!r.dailyLocal){const t=localDay(),u=new Date().toISOString().slice(0,10);if(u!==t&&r.daily[u]&&(!r.daily[t]||!Object.keys(r.daily[t].meal||{}).length&&!Object.keys(r.daily[t].supp||{}).length)){r.daily[t]=r.daily[u];delete r.daily[u]}r.dailyLocal=1}
+ const k=localDay();r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
 let logTimer=null;function touch(){rec().updated=Date.now();clearTimeout(logTimer);setSave("Editing…");logTimer=setTimeout(()=>persist(cur),900)}
 
 /* ---------- shell ---------- */
@@ -2161,18 +2165,24 @@ function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(
  if(md)(md.meals||[]).forEach((x,i)=>items.push({kind:"meal",i,t:toMin(x.time),time:x.time,title:x.name,sub:(x.items||[]).slice(0,3).join(", ")+((x.items||[]).length>3?"…":""),x}));
  SG.forEach((g,gi)=>items.push({kind:"supp",i:gi,t:toMin(g.time),time:g.time,title:g.when||"Supplements",sub:(g.items||[]).map(i=>i.name).join(", "),g}));
  items.sort((a,b)=>(a.t??9999)-(b.t??9999)||(a.kind==="supp"?-1:1));
+ /* v2.29: a supplement time that lines up with a meal (same time, or the meal is those supplements, like a pre-workout drink) becomes part of that meal's card: one check marks both */
+ items.filter(x=>x.kind==="supp").forEach(sp=>{const names=(sp.g.items||[]).map(it=>String(it.name||"").toLowerCase().split(/[ (,]/)[0]).filter(Boolean);let best=null,bd=1e9;
+  items.forEach(m=>{if(m.kind!=="meal"||sp.t==null||m.t==null)return;const dt=Math.abs(sp.t-m.t),txt=(m.title+" "+(m.x.items||[]).join(" ")).toLowerCase(),named=names.length&&names.every(n=>txt.includes(n));
+   if((dt<=30||(named&&dt<=90))&&dt<bd){best=m;bd=dt}});
+  if(best){(best.sg=best.sg||[]).push(sp.i);sp.merged=true}});
+ for(let q=items.length-1;q>=0;q--)if(items[q].merged)items.splice(q,1);
  const nextIdx=items.findIndex(x=>x.t!=null&&x.t>=nowM-30&&!(x.kind==="meal"?D.meal[x.i]:allSupDone(x.g,D)));
  h+=(window.F2C_todayExtras?F2C_todayExtras():"");
  h+=`<h4 class="sect">Today's schedule</h4><div class="timeline">${items.map((x,n)=>{const isDone=x.kind==="meal"?!!D.meal[x.i]:allSupDone(x.g,D);const sk=x.kind==="meal"?"meal"+x.i:"supp@"+x.time;const skipped=D.skip[sk];
-  return `<article class="tcard ${x.kind}${isDone?" isdone":""}${n===nextIdx?" next":""}"><div class="ttime">${e_(x.time||"")}</div><div class="tbody"><span class="label">${x.kind==="meal"?"Meal":"Supplements"}${n===nextIdx?" · next":""}</span><h4>${e_(x.title)}</h4><p class="muted small">${e_(x.sub)}</p>
+  return `<article class="tcard ${x.kind}${isDone?" isdone":""}${n===nextIdx?" next":""}"><div class="ttime">${e_(x.time||"")}</div><div class="tbody"><span class="label">${x.kind==="meal"?"Meal":"Supplements"}${n===nextIdx?" · next":""}</span><h4>${e_(x.title)}</h4><p class="muted small">${e_(x.sub)}</p>${x.sg?`<p class="small tsupp"><b>Supplements with it:</b> ${e_(x.sg.map(gi=>(SG[gi].items||[]).map(it=>it.name).join(", ")).join(", "))}</p>`:""}
    ${skipped?`<div class="alt">${skipped}</div>`:""}
-   <div class="tact"><button class="btn small ${isDone?"":"primary"}" type="button" data-done="${x.kind}:${x.i}">${isDone?"Done ✓":(x.kind==="meal"?"Ate it":"Took them")}</button>${isDone?"":`<button class="btn small" type="button" data-cant="${x.kind}:${x.i}">${x.kind==="meal"?"Can't eat now":"Can't now"}</button>`}${x.kind==="meal"&&window.F2C_foodBtn?F2C_foodBtn(x.i):""}</div>${x.kind==="meal"&&window.F2C_foodNote?F2C_foodNote(x.i):""}</div></article>`}).join("")||`<p class="muted">No meals or supplements scheduled yet.</p>`}</div>`;
+   <div class="tact"><button class="btn small ${isDone?"":"primary"}" type="button" data-done="${x.kind}:${x.i}"${x.sg?` data-sg="${x.sg.join(",")}"`:""}>${isDone?"Done ✓":(x.kind==="meal"?"Ate it":"Took them")}</button>${isDone?"":`<button class="btn small" type="button" data-cant="${x.kind}:${x.i}">${x.kind==="meal"?"Can't eat now":"Can't now"}</button>`}${x.kind==="meal"&&window.F2C_foodBtn?F2C_foodBtn(x.i):""}</div>${x.kind==="meal"&&window.F2C_foodNote?F2C_foodNote(x.i):""}</div></article>`}).join("")||`<p class="muted">No meals or supplements scheduled yet.</p>`}</div>`;
  h+=(window.F2C_foodLog?F2C_foodLog():"");
  v.innerHTML=h;
  const gw=$("goWorkout");if(gw)gw.onclick=()=>{ui.tab="workouts";ui.week=w;ui.day=day;saveUI();show()};
  const gc=$("goChecks");if(gc)gc.onclick=()=>{if(open&&window.F2C_openPlanPart){F2C_openPlanPart("check");return}ui.tab=open?"coach":"supps";saveUI();show()};
  v.querySelectorAll("[data-done]").forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.done.split(":");const D=DAILY();
-  if(k==="meal"){D.meal[i]=!D.meal[i];delete D.skip["meal"+i]}else{const g=SG[i];const all=allSupDone(g,D);(g.items||[]).forEach(it=>D.supp[skey(g,it)]=!all);delete D.skip["supp@"+g.time]}touch();if(k==="meal"&&window.F2C_mealsChanged)F2C_mealsChanged();rToday()});
+  if(k==="meal"){D.meal[i]=!D.meal[i];delete D.skip["meal"+i];(b.dataset.sg?b.dataset.sg.split(","):[]).forEach(gi=>{const g=SG[+gi];if(!g)return;(g.items||[]).forEach(it=>D.supp[skey(g,it)]=D.meal[i]);delete D.skip["supp@"+g.time]})}else{const g=SG[i];const all=allSupDone(g,D);(g.items||[]).forEach(it=>D.supp[skey(g,it)]=!all);delete D.skip["supp@"+g.time]}touch();if(k==="meal"&&window.F2C_mealsChanged)F2C_mealsChanged();rToday()});
  v.querySelectorAll("[data-cant]").forEach(b=>b.onclick=()=>{const [k,i]=b.dataset.cant.split(":");const D=DAILY();
   if(k==="meal")D.skip["meal"+i]=mealAlt(md.meals[i],md.meals[+i+1]);else{const g=SG[i];D.skip["supp@"+g.time]=suppAlt(g,md)}touch();rToday()})}
 function allSupDone(g,D){const its=g.items||[];return its.length>0&&its.every(it=>D.supp[skey(g,it)])}
@@ -2523,7 +2533,7 @@ document.getElementById("accYes").onclick=async()=>{const b=document.getElementB
 const $=id=>document.getElementById(id),e_=s=>esc(s==null?"":String(s));
 const DAYS7=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
 const mondayOf=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
-const dayKeyUTC=d=>d.toISOString().slice(0,10); // same key the app uses for daily check-offs
+const dayKeyUTC=d=>localDay(d); // same key the app uses for daily check-offs
 const isMe=r=>!r.owner||(typeof ME!=="undefined"&&ME&&String(r.owner).toLowerCase()===ME.email);
 function kids(){if(typeof ME==="undefined"||!ME)return [];const fam=(ME.family||[]).map(x=>String(x).toLowerCase());
  return Object.values(athletes||{}).filter(r=>r.familyChild||(fam.length&&fam.indexOf(String(r.owner||"").toLowerCase())>=0))}
@@ -2990,12 +3000,12 @@ window.F2C_exKind=function(ex){const n=String(ex.name||"").toLowerCase(),r=Strin
 /* ---------- food ---------- */
 const FOOD_PROMPT=`Estimate what this person ate from their description and/or the attached photo. Use typical US portions when amounts aren't given, and the amounts they give when they do. Round to sensible numbers; it is an estimate, so don't pretend to precision. Reply with ONLY one JSON object:
 {"desc":"short description of the foods and portions you assumed","calories":number,"protein_g":number,"carbs_g":number,"fat_g":number,"confidence":"low|medium|high"}`;
-function dayKey(){return new Date().toISOString().slice(0,10)} // same key the app uses for daily check-offs
+function dayKey(){return window.F2C_localDay?F2C_localDay():new Date().toISOString().slice(0,10)} // same key the app uses for daily check-offs
 function FOOD(){const D=T().DAILY();D.food=D.food||[];return D.food}
 function todayMeals(){const t=T();const md=t.mealDayFor(t.DAYS7[(new Date().getDay()+6)%7]);return md&&md.meals||[]}
 const est=it=>it.est&&it.est.calories!==""&&it.est.calories!=null?`about ${it.est.calories} kcal · ${it.est.protein_g} g protein · ${it.est.carbs_g} g carbs · ${it.est.fat_g} g fat`:`estimate comes on the next coach run (within about 3 hours)`;
-window.F2C_foodBtn=i=>mine()&&!FOOD().some(f=>f.slot===i)?`<button class="btn small" type="button" data-other="${i}">Ate something else</button>`:"";
-window.F2C_foodNote=i=>{const it=FOOD().find(f=>f.slot===i);return it?`<div class="alt"><b>You ate:</b> ${e_(it.text||"(photo)")}<br><span class="small">${e_(est(it))}</span></div>`:""};
+window.F2C_foodBtn=i=>mine()&&!FOOD().some(f=>f.slot===i)?`<button class="btn small" type="button" data-other="${i}">Ate something else or skipped</button>`:"";
+window.F2C_foodNote=i=>{const it=FOOD().find(f=>f.slot===i);if(!it)return "";const tm=it.time?` <span class="small">(${e_(it.time)})</span>`:"";const ed=mine()?` <button class="linkbtn small" type="button" data-food-rm="${e_(it.id)}">Undo</button>`:"";return it.skipped?`<div class="alt"><b>Skipped:</b> ${e_(it.reason||"no reason given")}${ed}</div>`:`<div class="alt"><b>You ate${tm}:</b> ${e_(it.text||"(photo)")}${ed}<br><span class="small">${e_(est(it))}</span></div>`};
 window.F2C_mealActions=function(pick,mi){const t=T();if(!mine()||pick!==t.mealDayFor(t.DAYS7[(new Date().getDay()+6)%7]))return "";
  const D=t.DAILY(),done=!!D.meal[mi],alt=FOOD().some(f=>f.slot===mi);
  return `<div class="tact">${alt?"":`<button class="btn small ${done?"":"primary"}" type="button" data-ate="${mi}">${done?"Ate it ✓":"Ate it"}</button>`}${F2C_foodBtn(mi)}</div>${F2C_foodNote(mi)}`};
@@ -3009,18 +3019,25 @@ function sheet(slot){const meals=todayMeals();const name=slot!=null&&meals[slot]
  const h=new Date().getHours(),guess=h<11?"Breakfast":h<15?"Lunch":h<17?"Snack":"Dinner";
  o.innerHTML=`<div class="savecard"><b>${slot!=null?"What did you eat instead of "+e_(name)+"?":"Log food"}</b>
   ${slot!=null?"":`<label class="field"><span class="flabel">Meal</span><select id="foodMeal">${["Breakfast","Lunch","Dinner","Snack","Pre-workout","Post-workout"].map(m=>`<option${m===guess?" selected":""}>${m}</option>`).join("")}</select></label>`}
+  ${slot!=null?`<div class="foodmode" role="radiogroup"><label><input type="radio" name="foodMode" value="ate" checked> I ate something different</label><label><input type="radio" name="foodMode" value="skip"> I didn't eat it</label></div>
+  <label class="field" id="foodWhyWrap" hidden><span class="flabel">Why not?</span><textarea id="foodWhy" rows="2" placeholder="For example: stuck in meetings, no appetite, didn't have it on hand."></textarea><span class="hint">Your coach uses this to adjust the plan and make up what you missed.</span></label>`:""}
+  <div id="foodAteWrap"><label class="field"><span class="flabel">About what time?</span><input id="foodTime" type="time" value="${String(new Date().getHours()).padStart(2,"0")}:${String(new Date().getMinutes()).padStart(2,"0")}"></label>
   <label class="field"><span class="flabel">What you ate</span><textarea id="foodText" rows="3" placeholder="For example: chicken burrito bowl with rice, black beans, salsa, no cheese. About 1.5 cups rice."></textarea><span class="hint">Amounts help (cups, ounces, pieces). A photo alone works too.</span></label>
-  <label class="field"><span class="flabel">Photo (optional)</span><input id="foodPhoto" type="file" accept="image/*" capture="environment" class="filepick"></label>
+  <label class="field"><span class="flabel">Photo (optional)</span><input id="foodPhoto" type="file" accept="image/*" capture="environment" class="filepick"></label></div>
   <p class="status" id="foodSt"></p><div class="nav"><button class="btn" type="button" id="foodCancel">Cancel</button><button class="btn primary" type="button" id="foodSave">Save</button></div></div>`;
  document.body.appendChild(o);o.addEventListener("click",e=>{if(e.target===o)o.remove()});$("foodCancel").onclick=()=>o.remove();
- $("foodSave").onclick=async()=>{const text=$("foodText").value.trim(),file=$("foodPhoto").files[0],st=$("foodSt");
+ const fmt12=v=>{if(!v)return "";const [H,M]=v.split(":").map(Number);return `${H%12||12}:${String(M).padStart(2,"0")} ${H<12?"AM":"PM"}`};
+ o.querySelectorAll('[name="foodMode"]').forEach(r=>r.onchange=()=>{const sk=o.querySelector('[name="foodMode"]:checked').value==="skip";$("foodWhyWrap").hidden=!sk;$("foodAteWrap").hidden=sk});
+ $("foodSave").onclick=async()=>{const text=$("foodText").value.trim(),file=$("foodPhoto").files[0],st=$("foodSt"),tm=fmt12(($("foodTime")||{}).value);
+  const md=o.querySelector('[name="foodMode"]:checked');if(md&&md.value==="skip"){const why=$("foodWhy").value.trim();const D=T().DAILY();D.meal[slot]=false;delete D.skip["meal"+slot];
+   FOOD().push({id:"f"+Date.now().toString(36),slot,meal:name,skipped:true,reason:why,text:"",at:Date.now(),est:{calories:0,protein_g:0,carbs_g:0,fat_g:0}});T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();o.remove();rerender();return}
   if(!text&&!file){st.textContent="Type what you ate or add a photo.";return}
   $("foodSave").disabled=true;st.textContent="Saving…";
-  const it={id:"f"+Date.now().toString(36),slot:slot!=null?slot:null,meal:slot!=null?name:($("foodMeal")||{}).value||"Food",text,at:Date.now(),est:null};
+  const it={id:"f"+Date.now().toString(36),slot:slot!=null?slot:null,meal:slot!=null?name:($("foodMeal")||{}).value||"Food",text,time:tm,at:Date.now(),est:null};
   const D=T().DAILY();if(slot!=null){D.meal[slot]=false;delete D.skip["meal"+slot]}FOOD().push(it);T().touch();
   try{let ids=[];if(file){const s=await shrink(file);const r=await gs("uploadFile",TOKEN,cur,"food__"+(file.name||"meal.jpg"),s.type||"image/jpeg",await blobToB64(s));it.photo=r.id;ids=[r.id]}
    const planned=slot!=null&&todayMeals()[slot];
-   it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+it.meal+"\nWHAT THEY ATE: "+(text||"(see photo)")+(file?"\nA photo is attached (File link).":"")+(planned?"\nFor scale, their planned meal was: "+(planned.items||[]).join(", ")+" ("+planned.calories+" kcal).":""),{fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:dayKey(),date:isoLocal(new Date()),meal:it.meal}});
+   it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+it.meal+(tm?"\nTIME EATEN: "+tm:"")+"\nWHAT THEY ATE: "+(text||"(see photo)")+(file?"\nA photo is attached (File link).":"")+(planned?"\nFor scale, their planned meal was: "+(planned.items||[]).join(", ")+" ("+planned.calories+" kcal).":""),{fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:dayKey(),date:isoLocal(new Date()),meal:it.meal}});
    T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();o.remove();rerender();
   }catch(e){st.textContent=errCopy(e);$("foodSave").disabled=false}}}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-other],[data-food-add],[data-food-rm],[data-ate]");if(!t||!T())return;
@@ -3029,7 +3046,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.ate!=null){const D=T().DAILY(),i=t.dataset.ate;D.meal[i]=!D.meal[i];delete D.skip["meal"+i];T().touch();F2C_mealsChanged&&F2C_mealsChanged();return rerender()}
  if(t.dataset.foodRm!=null){const L=FOOD(),k=L.findIndex(f=>f.id===t.dataset.foodRm);if(k<0)return;const it=L.splice(k,1)[0];T().touch();
   if(it.req)gs("cancelRequest",TOKEN,it.req).catch(()=>{});gs("syncMeals",TOKEN,cur,isoLocal(new Date()),null,[it.id]).catch(()=>{});F2C_mealsChanged&&F2C_mealsChanged();rerender()}});
-const st=document.createElement("style");st.textContent=`.setrow.simple{grid-template-columns:20px 1fr 40px}.simplelbl{color:var(--muted);font-size:.85rem}.v2food{margin:10px 0}.v2foodlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.v2foodlist li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px}`;
+const st=document.createElement("style");st.textContent=`.setrow.simple{grid-template-columns:20px 1fr 40px}.simplelbl{color:var(--muted);font-size:.85rem}.v2food{margin:10px 0}.foodmode{display:flex;flex-wrap:wrap;gap:8px 16px;margin:6px 0 10px}.foodmode label{display:flex;align-items:center;gap:6px;font-weight:600}.tsupp{margin:4px 0 0;color:var(--muted)}.tsupp b{color:var(--ink)}.v2foodlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}.v2foodlist li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px}`;
 document.head.appendChild(st);
 })();
 
@@ -3668,10 +3685,12 @@ function sessions(s,w,day,L){const S={};for(const k in L){const p=k.split("|");i
 function setTxt(x){const v=x.v,wt=v.wt,r=v.reps,t=wt&&r?`${esc(wt)}×${esc(r)}`:wt?`${esc(wt)} lb`:r?`${esc(r)} reps`:"done";return (/^w/.test(x.n)?"W ":"")+t}
 function label(se){const dt=se.at?new Date(se.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";return `Week ${se.wk} ${se.d}${dt?" · "+dt:""}`}
 function summary(se){const real=se.sets.filter(x=>!/^w/.test(x.n)).length;return `${real} set${real===1?"":"s"}: ${se.sets.map(setTxt).join(" · ")}`}
-window.F2C_lastTime=function(s,w,day,L){const ss=sessions(s,w,day,L);if(!ss.length)return "";return `<p class="lasttime small"><b>Last time</b> (${label(ss[0])}): ${summary(ss[0])}</p>`};
+window.F2C_lastTime=function(s,w,day,L){const ss=sessions(s,w,day,L);
+ return `<div class="lastwrap"><p class="lasttime small">${ss.length?`<b>Last time</b> (${label(ss[0])}): ${summary(ss[0])}`:"No history for this exercise yet."}</p>${ss.length?`<button type="button" class="btn small histtopbtn" data-histtop="1" aria-expanded="false">History</button>`:""}</div>${ss.length?`<div class="histtop" hidden>${F2C_hist(s,w,day,L)}</div>`:""}`};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-histtop]");if(!b)return;const box=b.parentNode.nextElementSibling;if(!box)return;box.hidden=!box.hidden;b.textContent=box.hidden?"History":"Hide history";b.setAttribute("aria-expanded",String(!box.hidden))});
 window.F2C_hist=function(s,w,day,L){const ss=sessions(s,w,day,L).slice(0,12);if(!ss.length)return `<p class="muted">Nothing logged yet.</p>`;
  return `<ul>${ss.map(se=>`<li><b>${label(se)}</b> ${summary(se)}</li>`).join("")}</ul>`};
-const st=document.createElement("style");st.textContent=`.lasttime{margin:6px 0 2px;color:var(--muted);line-height:1.35}.lasttime b{color:var(--ink)}`;document.head.appendChild(st);
+const st=document.createElement("style");st.textContent=`.lastwrap{display:flex;align-items:flex-start;gap:10px;margin:6px 0 2px}.lastwrap .lasttime{flex:1;margin:0}.histtopbtn{flex:none}.histtop{margin:4px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.histtop ul{margin:0;padding-left:16px}.histtop li{margin:4px 0;font-size:.88rem}.lasttime{margin:6px 0 2px;color:var(--muted);line-height:1.35}.lasttime b{color:var(--ink)}`;document.head.appendChild(st);
 })();
 
 /* ===== v2.7 water: log drinks on Today, daily goal, 7-day bars =====
@@ -5283,6 +5302,36 @@ const st=document.createElement("style");st.textContent=`
 .tourask{background:var(--card,#fff);color:var(--ink,#0f172a);border:1px solid var(--line,#cbd5e1);border-radius:20px;padding:18px 16px;width:100%;max-width:520px;display:grid;gap:8px;box-shadow:0 16px 40px rgba(0,0,0,.45);margin-bottom:env(safe-area-inset-bottom)}
 .tourask b{font-size:1.15rem}.tourask p{margin:0;color:var(--muted)}.tourask small{color:var(--muted);text-align:center}
 body.touring{overflow:hidden}`;document.head.appendChild(st);
+})();
+
+/* ===== v2.29 Speak instead of type =====
+   A mic button on every text box and note field. Uses the browser's own speech-to-text (Chrome, Edge, Android, iPhone Safari 14.5+).
+   Words are added where the cursor is; tap again to stop. Phones' keyboard mic keeps working too. Hidden where the browser has no speech-to-text. */
+(function(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+const SKIP='input[type=number],input[type=email],input[type=password],input[type=time],input[type=date],input[type=url],input[inputmode=decimal],input[inputmode=numeric],input[type=file],input[type=checkbox],input[type=radio],select,#loginCode,#loginEmail,[data-nomic],.setrow input,.srow input,.sname input,.warmcol input';
+let rec=null,cur=null,btnOn=null;
+function stop(){try{rec&&rec.stop()}catch(e){}}
+function start(el,btn){if(rec){const same=cur===el;stop();if(same)return}
+ rec=new SR();rec.lang=navigator.language||"en-US";rec.interimResults=true;rec.continuous=true;cur=el;btnOn=btn;btn.classList.add("on");btn.setAttribute("aria-pressed","true");
+ const base=el.value,pos=el.selectionStart!=null?el.selectionStart:base.length,before=base.slice(0,pos),after=base.slice(pos);let fin="";
+ rec.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else interim+=t}
+  const sp=before&&!/\s$/.test(before)?" ":"",txt=(fin+interim).replace(/^\s+/,"");el.value=before+sp+txt+after;el.dispatchEvent(new Event("input",{bubbles:true}))};
+ const end=()=>{btn.classList.remove("on");btn.setAttribute("aria-pressed","false");el.dispatchEvent(new Event("change",{bubbles:true}));rec=null;cur=null;btnOn=null};
+ rec.onend=end;rec.onerror=ev=>{if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){btn.title="Microphone is blocked. Allow it in your browser settings, or use your keyboard's mic."}end()};
+ try{rec.start()}catch(e){end()}}
+function wire(el){if(el._mic||el.matches(SKIP)||el.readOnly||el.disabled)return;if(el.tagName==="INPUT"&&!/^(text|search|)$/.test(el.type||"text"))return;
+ const r=el.getBoundingClientRect();if(el.tagName==="INPUT"&&r.width&&r.width<120)return; // small set boxes stay clean
+ el._mic=1;const b=document.createElement("button");b.type="button";b.className="micbtn";b.setAttribute("aria-label","Speak instead of typing");b.setAttribute("aria-pressed","false");b.title="Speak instead of typing";
+ b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+ b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();start(el,b)});
+ const wrap=document.createElement("span");wrap.className="micwrap"+(el.tagName==="TEXTAREA"?" ta":"");el.parentNode.insertBefore(wrap,el);wrap.appendChild(el);wrap.appendChild(b)}
+function scan(root){(root.querySelectorAll?root:document).querySelectorAll("textarea,input").forEach(wire)}
+new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches("textarea,input"))wire(n);else scan(n)}})}).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",()=>scan(document));setTimeout(()=>scan(document),500);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+window.F2C_voice={supported:true,stop};
+const st=document.createElement("style");st.textContent=`.micwrap{position:relative;display:block;width:100%;flex:1 1 auto;min-width:0}.micwrap>input,.micwrap>textarea{width:100%;box-sizing:border-box;padding-right:46px!important}.micbtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card,transparent);display:grid;place-items:center;cursor:pointer;padding:0;color:var(--muted)}.micwrap.ta .micbtn{top:6px;transform:none}.micbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.micbtn.on{background:#dc2626;border-color:#dc2626;color:#fff;animation:micp 1.2s infinite}@keyframes micp{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}50%{box-shadow:0 0 0 8px rgba(220,38,38,0)}}`;document.head.appendChild(st);
 })();
 
 </script>

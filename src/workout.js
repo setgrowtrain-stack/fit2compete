@@ -273,8 +273,10 @@ function sessions(s,w,day,L){const S={};for(const k in L){const p=k.split("|");i
 function setTxt(x){const v=x.v,wt=v.wt,r=v.reps,t=wt&&r?`${esc(wt)}×${esc(r)}`:wt?`${esc(wt)} lb`:r?`${esc(r)} reps`:"done";return (/^w/.test(x.n)?"W ":"")+t}
 function label(se){const dt=se.at?new Date(se.at).toLocaleDateString("en-US",{month:"short",day:"numeric"}):"";return `Week ${se.wk} ${se.d}${dt?" · "+dt:""}`}
 function summary(se){const real=se.sets.filter(x=>!/^w/.test(x.n)).length;return `${real} set${real===1?"":"s"}: ${se.sets.map(setTxt).join(" · ")}`}
-window.F2C_lastTime=function(s,w,day,L){const ss=sessions(s,w,day,L);if(!ss.length)return "";return `<p class="lasttime small"><b>Last time</b> (${label(ss[0])}): ${summary(ss[0])}</p>`};
+window.F2C_lastTime=function(s,w,day,L){const ss=sessions(s,w,day,L);
+ return `<div class="lastwrap"><p class="lasttime small">${ss.length?`<b>Last time</b> (${label(ss[0])}): ${summary(ss[0])}`:"No history for this exercise yet."}</p>${ss.length?`<button type="button" class="btn small histtopbtn" data-histtop="1" aria-expanded="false">History</button>`:""}</div>${ss.length?`<div class="histtop" hidden>${F2C_hist(s,w,day,L)}</div>`:""}`};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-histtop]");if(!b)return;const box=b.parentNode.nextElementSibling;if(!box)return;box.hidden=!box.hidden;b.textContent=box.hidden?"History":"Hide history";b.setAttribute("aria-expanded",String(!box.hidden))});
 window.F2C_hist=function(s,w,day,L){const ss=sessions(s,w,day,L).slice(0,12);if(!ss.length)return `<p class="muted">Nothing logged yet.</p>`;
  return `<ul>${ss.map(se=>`<li><b>${label(se)}</b> ${summary(se)}</li>`).join("")}</ul>`};
-const st=document.createElement("style");st.textContent=`.lasttime{margin:6px 0 2px;color:var(--muted);line-height:1.35}.lasttime b{color:var(--ink)}`;document.head.appendChild(st);
+const st=document.createElement("style");st.textContent=`.lastwrap{display:flex;align-items:flex-start;gap:10px;margin:6px 0 2px}.lastwrap .lasttime{flex:1;margin:0}.histtopbtn{flex:none}.histtop{margin:4px 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.histtop ul{margin:0;padding-left:16px}.histtop li{margin:4px 0;font-size:.88rem}.lasttime{margin:6px 0 2px;color:var(--muted);line-height:1.35}.lasttime b{color:var(--ink)}`;document.head.appendChild(st);
 })();
