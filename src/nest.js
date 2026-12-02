@@ -23,7 +23,7 @@ const L={
   const fl=v.querySelector(":scope > .v2food");if(fl){fl.classList.add("nesthide");out.rows.push(["food","Food log","Log anything you ate that isn't on the plan",IC.log]);out.nodes.food=()=>[v.querySelector(":scope > .v2food")];out.titles.food="Food log"}
   return out},
  supps(v){const out={rows:[],nodes:{},titles:{}};const tl=v.querySelector(":scope > .timeline");if(!tl)return null;
-  const cards=[...tl.querySelectorAll(":scope > .tcard")];let tot=0,got=0;
+  const ck=!!v.querySelector(":scope > .dchk");const cards=ck?[]:[...tl.querySelectorAll(":scope > .tcard")];let tot=0,got=0;
   cards.forEach((c,i)=>{const boxes=[...c.querySelectorAll("input[type=checkbox][data-s]")],n=boxes.length,d=boxes.filter(b=>b.checked).length;tot+=n;got+=d;
    const time=(c.querySelector(".ttime")||{}).textContent||"",when=((c.querySelector("h4")||{}).childNodes[0]||{}).textContent||"",names=[...c.querySelectorAll("li b")].map(b=>b.textContent);
    const h=parseInt(time),pm=/pm/i.test(time),hr=isNaN(h)?12:(h%12)+(pm?12:0),ic=hr<11?IC.sun:hr>=19?IC.moon:/train|workout|pre|post/i.test(when)?IC.bolt:IC.pill;
@@ -38,10 +38,10 @@ const L={
   const ns=[...v.querySelectorAll(":scope > .sheet")].find(s=>/not scheduled/i.test((s.querySelector("h4")||{}).textContent||""));
   if(ns){ns.classList.add("nesthide");out.rows.push(["paused","Not scheduled",clip([...ns.querySelectorAll("li")].map(l=>l.textContent).join(", "),70),IC.pause]);out.nodes.paused=()=>[[...v.querySelectorAll(":scope > .sheet")].find(s=>/not scheduled/i.test((s.querySelector("h4")||{}).textContent||""))];out.titles.paused="Not scheduled"}
   const rv=v.querySelector(":scope > .suppreview");if(rv){rv.classList.add("nesthide");out.rows.push(["review","Do you need them?","Coach review of each supplement",IC.chat]);out.nodes.review=()=>[v.querySelector(":scope > .suppreview")];out.titles.review="Do you need them?"}
-  out.head=`<div class="sheet nesthead"><span class="label">Today</span><h3>${got} of ${tot} taken</h3><div class="v2meter"><i style="width:${tot?Math.round(100*got/tot):0}%;background:var(--wd-green)"></i></div></div>`;
+  if(!ck)out.head=`<div class="sheet nesthead"><span class="label">Today</span><h3>${got} of ${tot} taken</h3><div class="v2meter"><i style="width:${tot?Math.round(100*got/tot):0}%;background:var(--wd-green)"></i></div></div>`;
   return out},
  meals(v){const out={rows:[],nodes:{},titles:{}};const tl=v.querySelector(":scope > .timeline");if(!tl)return null;
-  [...tl.querySelectorAll(":scope > .tcard")].forEach((c,i)=>{const time=(c.querySelector(".ttime")||{}).textContent||"",name=(c.querySelector("h4")||{}).textContent||"Meal",m=(c.querySelector(".tbody > .muted.small")||{}).textContent||"";
+  (v.querySelector(":scope > .dchk")?[]:[...tl.querySelectorAll(":scope > .tcard")]).forEach((c,i)=>{const time=(c.querySelector(".ttime")||{}).textContent||"",name=(c.querySelector("h4")||{}).textContent||"Meal",m=(c.querySelector(".tbody > .muted.small")||{}).textContent||"";
    const k=(m.match(/([\d,]+)\s*kcal/)||[])[1],p=(m.match(/([\d.]+)\s*g protein/)||[])[1];
    out.rows.push(["m"+i,name,`${time}${k?" · "+k+" kcal":""}${p?" · "+p+" g protein":""}`,IC.food]);out.nodes["m"+i]=()=>{const t=v.querySelector(":scope > .timeline");return [t&&t.querySelectorAll(":scope > .tcard")[i]]};out.titles["m"+i]=name});
   tl.classList.add("nesthide");
