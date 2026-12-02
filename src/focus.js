@@ -57,7 +57,22 @@ window.F2C_ssRest=function(k){const p=String(k||"").split("|");if(p.length<3)ret
 const css=document.createElement("style");css.textContent=`
 body:has(#v-workouts.wkfocus:not([hidden])) .appbar,body:has(#v-workouts.wkfocus:not([hidden])) #roster,body:has(#v-workouts.wkfocus:not([hidden])) #foot,
 #v-workouts.wkfocus>.wkbar,#v-workouts.wkfocus .sheethead,#v-workouts.wkfocus .wkdone,#v-workouts.wkfocus>.daychips{display:none!important}
-#v-workouts.wkfocus .wkstep{margin-top:0}#v-workouts.wkfocus .vidset,#v-workouts.wkfocus .lasttime.nohist{display:none}
+#v-workouts.wkfocus .wkstep{margin-top:0}
+/* v2.30.5: tighter exercise cards: name and notes on one line, small photo and video button, less padding */
+#v-workouts .excard{padding:10px 12px;margin:8px 0}
+#v-workouts .excard .exhead{gap:8px;align-items:flex-start;margin:0}
+#v-workouts .excard .exhead>div{min-width:0;line-height:1.3}
+#v-workouts .excard .exhead h4{display:inline;font-size:1rem;margin:0}
+#v-workouts .excard .exhead .exnote,#v-workouts .excard .exhead .swapped{display:inline;margin:0;font-size:.85rem;color:var(--muted)}
+#v-workouts .excard .exhead h4+.exnote::before,#v-workouts .excard .exhead h4+.swapped::before,#v-workouts .excard .exhead .swapped+.exnote::before{content:" · "}
+#v-workouts .excard .exhead .libthumb{width:44px;height:44px;margin-right:0;border-radius:10px}
+#v-workouts .excard .exhead .demo{font-size:.78rem;padding:5px 9px;white-space:nowrap;flex:none}
+#v-workouts .excard .rx{margin:6px 0 4px}#v-workouts .excard .lastwrap{margin:2px 0}
+#v-workouts .excard{row-gap:4px;gap:4px}#v-workouts .excard .swapset{margin:0}#v-workouts.wkfocus>.sheet{gap:6px}#v-workouts.wkfocus>.sheet>.wkstep{margin:0 0 4px}
+#v-workouts.wkfocus>.sheet{padding:6px 8px;margin-top:0}
+body:has(#v-workouts.wkfocus:not([hidden])) #planPanel{padding-top:4px}
+#v-workouts.wkfocus .wkstep{padding:6px 10px}#v-workouts.wkfocus .wksteplabel{display:none}#v-workouts.wkfocus .wkprog{margin:4px 0 0}
+#v-workouts.wkfocus .excard.wkcur>.histbtn,#v-workouts.wkfocus .excard.wkcur>.hist{display:none}#v-workouts.wkfocus .vidset,#v-workouts.wkfocus .lasttime.nohist{display:none}
 #v-workouts.wkfocus .wknav{position:sticky;bottom:calc(var(--f2cbars,160px));z-index:5;background:var(--bg,#0f172a);border-radius:16px;padding:8px 0 4px;box-shadow:0 -6px 16px rgba(0,0,0,.18)}
 #v-workouts .excard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 22px rgba(0,0,0,.10);margin:14px 0;position:relative}
 html.dark #v-workouts .excard{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 26px rgba(0,0,0,.38)}
