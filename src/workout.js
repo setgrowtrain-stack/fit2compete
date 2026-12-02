@@ -277,6 +277,18 @@ const st=document.createElement("style");st.textContent=`.setrow.warmset .sn{col
 .eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}.workgo{margin-top:6px}`;document.head.appendChild(st);
 })();
 
+/* ===== v2.32 Rowing machine: minutes and total strokes per session (log fields "min" and "strokes"); strokes per minute shown =====
+   The workout timer still records the session time; the minutes box is for what you actually rowed. */
+window.F2C_cardioBoxes=function(ex,key,v){if(!/\b(rower|rowing|row machine|erg)\b/i.test(ex.name||"")||/sprint|\bcable|seated cable|dumbbell|barbell/i.test(ex.name||""))return "";
+ const spm=(+v.min&&+v.strokes)?Math.round(v.strokes/v.min):0;
+ const W=whoopFor(key,/row|erg/i),wl=W?`<div class="whoopline"><b>WHOOP</b> ${esc(W.sp||"workout")} ${Math.round((new Date(W.e)-new Date(W.s))/6e4)} min${W.av?` · avg ${W.av} / max ${W.mx} bpm`:""}${W.st!=null?` · strain ${W.st}`:""}${W.kc?` · ${W.kc} cal`:""}${W.z?` · ${W.z.map((m,j)=>m&&j>=1?`Z${j} ${m}m`:"").filter(Boolean).join(", ")}`:""}</div>`:"";
+ return `<span class="rowbox"><label><span class="sr">Minutes rowed</span><input class="warmwt" type="number" inputmode="decimal" min="0" step="0.5" data-k="${key}" data-f="min" value="${esc(v.min||"")}" placeholder="min"></label><label><span class="sr">Total strokes</span><input class="warmwt" type="number" inputmode="numeric" min="0" step="1" data-k="${key}" data-f="strokes" value="${esc(v.strokes||"")}" placeholder="strokes"></label>${spm?`<small class="spm">${spm} spm</small>`:""}</span>${wl}`};
+/* WHOOP workout on the same day as this logged session (sport match first) */
+function whoopFor(key,re){try{const W=((window.F2C_X||{}).whoop||{}).workouts||[];if(!W.length)return null;const p=key.split("|"),w=+p[0].slice(1),di=F2C_T.DAYS7.indexOf(p[1]);
+ const d=new Date(F2C_T.weekDate(w));d.setDate(d.getDate()+di);const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ const same=W.filter(x=>x.d===ds);return same.find(x=>re.test(x.sp||""))||null}catch(e){return null}}
+window.F2C_whoopFor=whoopFor;
+(function(){const st=document.createElement("style");st.textContent=`.setrow.simple:has(.whoopline){flex-wrap:wrap}.whoopline{flex-basis:100%;order:9;font-size:.8rem;color:var(--muted);margin:6px 0 0 34px}.whoopline b{color:var(--ink)}.setrow.simple .rowbox{display:flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px}.rowbox .warmwt{width:70px}.rowbox .spm{color:var(--muted);font-weight:700}`;document.head.appendChild(st)})();
 /* ===== v2.28 How hard to push on cardio (NASM CPT zones + ACSM heart-rate math) =====
    Any rower, bike, run, ski erg, elliptical or interval item gets a box with this athlete's heart-rate targets
    (max HR = 208 - 0.7 x age; resting HR from the last 7 days of WHOOP or other wearable data), stroke rate or cadence,

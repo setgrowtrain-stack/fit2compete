@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796223109";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796252769";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -2068,7 +2068,7 @@ function rWorkouts(){const p=rec().plan,v=$("v-workouts"),W=weekCount();
  $("wPrev").onclick=()=>{ui.week--;saveUI();rWorkouts()};$("wNext").onclick=()=>{ui.week++;saveUI();rWorkouts()};
  v.querySelectorAll(".dchip").forEach(b=>b.onclick=()=>{ui.day=b.dataset.day;saveUI();rWorkouts()});
  v.querySelectorAll("[data-k]").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{const L=LOG(),k=el.dataset.k,f=el.dataset.f;L[k]=L[k]||{};L[k][f]=el.type==="checkbox"?el.checked:el.value.trim();
-  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done&&!L[k].rir&&!L[k].min&&!L[k].trips)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);window.F2C_setChanged&&F2C_setChanged(k);
+  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done&&!L[k].rir&&!L[k].min&&!L[k].trips&&!L[k].strokes)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);window.F2C_setChanged&&F2C_setChanged(k);
   const row=el.closest(".setrow");if(row&&f==="done")row.classList.toggle("isdone",el.checked);touch();if(f==="done"&&window.F2C_setDone)F2C_setDone(k,el.checked)}));
  v.querySelectorAll("[data-vid]").forEach(b=>b.onclick=()=>{const box=b.nextElementSibling;box.hidden=!box.hidden;if(!box.hidden)box.querySelector("input").focus()});
  v.querySelectorAll("[data-vidsave],[data-vidclear]").forEach(b=>b.onclick=async()=>{const i=+(b.dataset.vidsave??b.dataset.vidclear),ex=XS[i],box=b.closest(".vidbox"),st=box.querySelector(".status");
@@ -2088,7 +2088,7 @@ function swapBox(ex,i){if(!window.F2C_swaps)return "";const base=ex.orig?{name:e
   <div class="swapopts">${ex.orig?`<button type="button" class="btn small primary" data-swapto="" data-i="${i}">Switch back to ${e_(ex.orig)}</button>`:""}${opts.map(o=>`<button type="button" class="btn small" data-swapto="${e_(o.name)}" data-i="${i}">${e_(o.name)}</button>`).join("")}</div></div></div>`}
 function exCard(ex,i,w,L){const s=slug(ex.name),n=setsFor(ex.sets,w)+(window.F2C_extra?F2C_extra(w,ui.day,s):0);for(let k=1;k<=n;k++)window.F2C_KI[`w${w}|${ui.day}|${s}|${k}`]={ex:ex.name,range:ex.reps||"",sets:n,rest:ex.rest||""};const K=window.F2C_exKind?F2C_exKind(ex):"load";const P=window.F2C_per?F2C_per(ex):{};const SV=window.F2C_swaps?F2C_swaps.videoOf(ex.name):undefined;const V=SV?{url:SV,exact:true}:SV===null?{url:"https://www.youtube.com/results?search_query="+encodeURIComponent(String(ex.name).split(/[(]/)[0]+" form shorts"),exact:false}:window.F2C_videos?F2C_videos.videoFor(ex.name):{url:"https://www.youtube.com/results?search_query="+encodeURIComponent((ex.name||"")+" form shorts"),exact:false};
  const WR=K==="stretch"&&window.F2C_warmRows?F2C_warmRows(ex,w,ui.day,s,n,L):null;let rows=WR||(K!=="timed"&&K!=="stretch"&&window.F2C_warmSets?F2C_warmSets(w,ui.day,s,L):"");for(let k=1;k<=n&&!WR;k++){const key=`w${w}|${ui.day}|${s}|${k}`,v=L[key]||{};let prev=null;for(let pw=w-1;pw>=1&&!prev;pw--){const pv=L[`w${pw}|${ui.day}|${s}|${k}`];if(pv&&(pv.wt||pv.reps))prev=pv}
-  rows+=K==="stretch"?`<div class="setrow simple${v.done?" isdone":""}"><span class="sn">${k}</span><span class="simplelbl">${e_(ex.reps||"")}${ex.tempo?" · "+e_(ex.tempo):""}</span><label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">Set ${k} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label></div>`:`<div class="setrow${v.done?" isdone":""}"><span class="sn">${k}</span>
+  rows+=K==="stretch"?`<div class="setrow simple${v.done?" isdone":""}"><span class="sn">${k}</span><span class="simplelbl">${e_(ex.reps||"")}${ex.tempo?" · "+e_(ex.tempo):""}</span>${window.F2C_cardioBoxes?F2C_cardioBoxes(ex,key,v):""}<label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">Set ${k} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label></div>`:`<div class="setrow${v.done?" isdone":""}"><span class="sn">${k}</span>
    <label><span class="sr">Weight, set ${k}</span><input inputmode="decimal" data-k="${key}" data-f="wt" value="${e_(v.wt||"")}" placeholder="${prev&&prev.wt?e_(prev.wt):(K==="bw"?"BW":P.hand?"lb ea":"lb")}"></label>
    <label><span class="sr">Reps, set ${k}</span><input inputmode="numeric" data-k="${key}" data-f="reps" value="${e_(v.reps||"")}" placeholder="${prev&&prev.reps?e_(prev.reps):(K==="timed"?"sec":"reps")}"></label>
    <label><span class="sr">Reps in reserve, set ${k}</span><select data-k="${key}" data-f="rir" class="${v.rir?"on":""}">${RIRS.map(o=>`<option value="${o[0]}"${o[0]===(v.rir||"")?" selected":""}>${o[1]}</option>`).join("")}</select></label>
@@ -3719,6 +3719,18 @@ const st=document.createElement("style");st.textContent=`.setrow.warmset .sn{col
 .eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin:8px 0}.workgo{margin-top:6px}`;document.head.appendChild(st);
 })();
 
+/* ===== v2.32 Rowing machine: minutes and total strokes per session (log fields "min" and "strokes"); strokes per minute shown =====
+   The workout timer still records the session time; the minutes box is for what you actually rowed. */
+window.F2C_cardioBoxes=function(ex,key,v){if(!/\b(rower|rowing|row machine|erg)\b/i.test(ex.name||"")||/sprint|\bcable|seated cable|dumbbell|barbell/i.test(ex.name||""))return "";
+ const spm=(+v.min&&+v.strokes)?Math.round(v.strokes/v.min):0;
+ const W=whoopFor(key,/row|erg/i),wl=W?`<div class="whoopline"><b>WHOOP</b> ${esc(W.sp||"workout")} ${Math.round((new Date(W.e)-new Date(W.s))/6e4)} min${W.av?` · avg ${W.av} / max ${W.mx} bpm`:""}${W.st!=null?` · strain ${W.st}`:""}${W.kc?` · ${W.kc} cal`:""}${W.z?` · ${W.z.map((m,j)=>m&&j>=1?`Z${j} ${m}m`:"").filter(Boolean).join(", ")}`:""}</div>`:"";
+ return `<span class="rowbox"><label><span class="sr">Minutes rowed</span><input class="warmwt" type="number" inputmode="decimal" min="0" step="0.5" data-k="${key}" data-f="min" value="${esc(v.min||"")}" placeholder="min"></label><label><span class="sr">Total strokes</span><input class="warmwt" type="number" inputmode="numeric" min="0" step="1" data-k="${key}" data-f="strokes" value="${esc(v.strokes||"")}" placeholder="strokes"></label>${spm?`<small class="spm">${spm} spm</small>`:""}</span>${wl}`};
+/* WHOOP workout on the same day as this logged session (sport match first) */
+function whoopFor(key,re){try{const W=((window.F2C_X||{}).whoop||{}).workouts||[];if(!W.length)return null;const p=key.split("|"),w=+p[0].slice(1),di=F2C_T.DAYS7.indexOf(p[1]);
+ const d=new Date(F2C_T.weekDate(w));d.setDate(d.getDate()+di);const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ const same=W.filter(x=>x.d===ds);return same.find(x=>re.test(x.sp||""))||null}catch(e){return null}}
+window.F2C_whoopFor=whoopFor;
+(function(){const st=document.createElement("style");st.textContent=`.setrow.simple:has(.whoopline){flex-wrap:wrap}.whoopline{flex-basis:100%;order:9;font-size:.8rem;color:var(--muted);margin:6px 0 0 34px}.whoopline b{color:var(--ink)}.setrow.simple .rowbox{display:flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px}.rowbox .warmwt{width:70px}.rowbox .spm{color:var(--muted);font-weight:700}`;document.head.appendChild(st)})();
 /* ===== v2.28 How hard to push on cardio (NASM CPT zones + ACSM heart-rate math) =====
    Any rower, bike, run, ski erg, elliptical or interval item gets a box with this athlete's heart-rate targets
    (max HR = 208 - 0.7 x age; resting HR from the last 7 days of WHOOP or other wearable data), stroke rate or cadence,
@@ -4267,7 +4279,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  if(how){how.innerHTML=`<p class="small"><b>${esc((DEVS.find(x=>x[0]===d)||[])[1]||"")}</b> doesn't offer a sign-in other apps can use yet, so it comes in by file. ${esc(HOW[d]||"")}</p><div class="row"><button type="button" class="btn small" onclick="document.getElementById('wearFile').click()">Upload export</button><button type="button" class="btn small" onclick="document.getElementById('wearShot').click()">Upload screenshots</button></div>`}},true);
 document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-whoop]");if(!t)return;const m=t.dataset.whoop,st=$("wearSt");
  try{if(m==="on"){t.disabled=true;const r=await F2C_call("whoopStart");location.href=r.url;return}
-  if(m==="sync"){t.disabled=true;t.textContent="Syncing…";const r=await F2C_call("whoopSync");X().wear=r.wear;X().whoop=Object.assign({},X().whoop,{last:Date.now()});render();return}
+  if(m==="sync"){t.disabled=true;t.textContent="Syncing…";const r=await F2C_call("whoopSync");X().wear=r.wear;X().whoop=Object.assign({},X().whoop,{last:Date.now()},r.workouts?{workouts:r.workouts}:{});render();return}
   if(m==="off"){if(!confirm("Disconnect WHOOP? Data already saved stays."))return;await F2C_call("whoopDisconnect");X().whoop=Object.assign({},X().whoop,{connected:false});render()}}
  catch(err){t.disabled=false;if(st)st.textContent=err&&err.message?err.message:"Couldn't reach WHOOP. Try again."}},true);
 const st=document.createElement("style");st.textContent=`.wearcard{background:var(--card)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);border-color:var(--wd-tile)!important;display:grid;gap:10px}.whead{display:flex;justify-content:space-between;font-weight:800;letter-spacing:.12em;font-size:.78rem;color:var(--ink)}.wt{background:var(--wd-tile);border-radius:18px;padding:12px;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.wt b{font-size:1.6rem;line-height:1.1;white-space:nowrap}.wt span{font-size:.7rem;font-weight:800;letter-spacing:.08em;margin-top:4px;color:var(--muted)}.wtop{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px}.wrec{position:relative;aspect-ratio:1}.wring{width:100%;max-width:170px}.wrecv{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.wrecv b{font-size:2.2rem}.wcol{display:grid;gap:10px}.wmid b{font-size:1.9rem}.wsmall{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}.wsm{padding:10px 4px}.wsm b{font-size:1.15rem;color:var(--ink)}.wsm span{font-size:.6rem}.wic{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}.wch{font-style:normal;font-size:.72rem;font-weight:800;margin-top:3px;color:var(--muted)}.wt b small{font-size:.55em;margin-left:2px;opacity:.85}.scancard .wrecv .wch{margin-top:2px}.wadv{margin:0;font-size:.95rem;line-height:1.4;color:var(--ink)}.z-green{color:#16a34a}.z-yellow{color:#ca8a04}.z-red{color:#dc2626}.wgood{color:#16a34a}.wbad{color:#dc2626}.wearup{display:grid;gap:8px;margin-top:8px}.wearup .btn{justify-self:start;cursor:pointer}.devlist{display:flex;flex-wrap:wrap;gap:6px}.devpick{margin-top:8px;display:grid;gap:8px}`;document.head.appendChild(st);
@@ -4928,23 +4940,29 @@ function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w
  v.classList.toggle("wkfocus",on);v.querySelectorAll(".wkstep,.wknav").forEach(x=>x.remove());S.cards.forEach(c=>c.classList.remove("wkhide","wkcur"));
  if(!mine)return;const n=S.U.length,i=Math.max(0,Math.min(n-1,A.step||0)),u=S.U[i];
  const names=u.map(ix=>SW(S.XS[ix]).name),label=u.length>1?`${NAMES[u.length]}: ${names.join(" + ")}`:names[0];
- const top=`<div class="wkstep"><div class="wkstepTop"><b>${on?`Exercise ${i+1} of ${n}`:"All exercises"}</b><button type="button" class="linkbtn small" data-wkall>${on?"See all":"One at a time"}</button></div>${on?`<div class="wkprog"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="wksteplabel">${e_(label)}</span>`:""}</div>`;
+ const top=`<div class="wkstep"><div class="wkstepTop"><b>${on?`Exercise ${i+1} of ${n}${(()=>{const c=u.length===1&&S.cards[u[0]].querySelectorAll(".warmrow").length;return c>1?` · Move ${Math.min(c,((A.subs||{})[i]||0)+1)} of ${c}`:""})()}`:"All exercises"}</b><button type="button" class="linkbtn small" data-wkall>${on?"See all":"One at a time"}</button></div>${on?`<div class="wkprog"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="wksteplabel">${e_(label)}</span>`:""}</div>`;
  if(!on){S.cards[0].insertAdjacentHTML("beforebegin",top);return}
  S.cards.forEach((c,ix)=>c.classList.add(u.includes(ix)?"wkcur":"wkhide"));
+ /* v2.32: a warm-up made of separate moves (KOT) shows one move per screen; Next walks through the moves, then the next exercise */
+ v.querySelectorAll(".warmrow.wmhide").forEach(x=>x.classList.remove("wmhide"));
+ const mv=u.length===1?[...S.cards[u[0]].querySelectorAll(".warmrow")]:[];let sub=0;
+ if(mv.length>1){A.subs=A.subs||{};sub=Math.max(0,Math.min(mv.length-1,A.subs[i]||0));mv.forEach((m,j)=>{if(j!==sub)m.classList.add("wmhide")});}
+ v._sub={i,sub,m:mv.length};
  /* v2.30.4: a new step opens at the top of the screen (the page header, week bar and day notes are hidden while a workout runs) */
  {const wb=document.getElementById("wkbar"),tb=document.getElementById("ptabs");const hb=(wb?wb.offsetHeight:0)+(tb&&getComputedStyle(tb).position==="fixed"?tb.offsetHeight:0);if(hb)document.documentElement.style.setProperty("--f2cbars",(hb+8)+"px")}
- if(v._lastStep!==A.k+"|"+i){v._lastStep=A.k+"|"+i;requestAnimationFrame(()=>window.scrollTo(0,0))}
+ if(v._lastStep!==A.k+"|"+i+"|"+sub){v._lastStep=A.k+"|"+i+"|"+sub;requestAnimationFrame(()=>window.scrollTo(0,0))}
  S.cards[u[0]].insertAdjacentHTML("beforebegin",top);
  const nx=i<n-1?SW(S.XS[S.U[i+1][0]]).name:"";
- S.cards[u[u.length-1]].insertAdjacentHTML("afterend",`<div class="wknav"><button type="button" class="btn" data-wkprev ${i===0?"disabled":""}>‹ Back</button><button type="button" class="btn primary" data-wknext>${i===n-1?"Finish workout":"Next ›"}</button>${nx?`<small>Up next: ${e_(nx)}</small>`:""}</div>`);
+ S.cards[u[u.length-1]].insertAdjacentHTML("afterend",`<div class="wknav"><button type="button" class="btn" data-wkprev ${i===0&&!sub?"disabled":""}>‹ Back</button><button type="button" class="btn primary" data-wknext>${i===n-1&&sub>=mv.length-1?"Finish workout":"Next ›"}</button>${mv.length>1&&sub<mv.length-1?`<small>Up next: ${e_((mv[sub+1].querySelector(":scope > div > b")||{}).textContent||"")}</small>`:nx?`<small>Up next: ${e_(nx)}</small>`:""}</div>`);
  ready(v)}
-function ready(v){const S=v._ws;if(!S||!v.classList.contains("wkfocus"))return;const boxes=[...v.querySelectorAll(".excard.wkcur [data-f='done']")],b=v.querySelector("[data-wknext]");
+function ready(v){const S=v._ws;if(!S||!v.classList.contains("wkfocus"))return;const boxes=[...v.querySelectorAll(".excard.wkcur [data-f='done']")].filter(x=>!x.closest(".wmhide")),b=v.querySelector("[data-wknext]");
  if(!b)return;const done=boxes.length&&boxes.every(x=>x.checked);b.classList.toggle("ready",!!done);
  const last=b.textContent.indexOf("Finish")>=0;b.textContent=done?(last?"All sets done · Finish workout":"All sets done · Next ›"):(last?"Finish workout":"Next ›")}
-function go(v,d){const A=act();if(!A)return;const n=v._ws.U.length;A.step=Math.max(0,Math.min(n-1,(A.step||0)+d));window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);
+function go(v,d){const A=act();if(!A)return;const n=v._ws.U.length,sb=v._sub||{};
+ if(sb.m>1&&sb.i===(A.step||0)){const ns=sb.sub+d;if(ns>=0&&ns<sb.m){A.subs=A.subs||{};A.subs[sb.i]=ns;window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);window.scrollTo(0,0);return}}A.step=Math.max(0,Math.min(n-1,(A.step||0)+d));window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);
  window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wknext],[data-wkprev],[data-wkall],[data-sslink],[data-ssun]");if(!t)return;const v=document.getElementById("v-workouts");if(!v||!v._ws)return;const S=v._ws;
- if(t.dataset.wknext!=null){const A=act();if(A&&(A.step||0)>=S.U.length-1){window.F2C_wkFinish&&F2C_wkFinish();return}go(v,1);return}
+ if(t.dataset.wknext!=null){const A=act(),sb=v._sub||{};if(A&&(A.step||0)>=S.U.length-1&&!(sb.m>1&&sb.sub<sb.m-1)){window.F2C_wkFinish&&F2C_wkFinish();return}go(v,1);return}
  if(t.dataset.wkprev!=null){go(v,-1);return}
  if(t.dataset.wkall!=null){const A=act();if(!A)return;A.showAll=!A.showAll;window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);return}
  if(t.dataset.sslink!=null){const ix=+t.dataset.sslink,a=S.U.find(u=>u.includes(ix)),b=S.U.find(u=>u.includes(ix+1));if(!a||!b)return;
@@ -4957,7 +4975,7 @@ window.F2C_ssRest=function(k){const p=String(k||"").split("|");if(p.length<3)ret
 const css=document.createElement("style");css.textContent=`
 body:has(#v-workouts.wkfocus:not([hidden])) .appbar,body:has(#v-workouts.wkfocus:not([hidden])) #roster,body:has(#v-workouts.wkfocus:not([hidden])) #foot,
 #v-workouts.wkfocus>.wkbar,#v-workouts.wkfocus .sheethead,#v-workouts.wkfocus .wkdone,#v-workouts.wkfocus>.daychips{display:none!important}
-#v-workouts.wkfocus .wkstep{margin-top:0}
+#v-workouts.wkfocus .wkstep{margin-top:0}#v-workouts.wkfocus .warmrow.wmhide{display:none}
 /* v2.30.5: tighter exercise cards: name and notes on one line, small photo and video button, less padding */
 #v-workouts .excard{padding:10px 12px;margin:8px 0}
 #v-workouts .excard .exhead{gap:8px;align-items:flex-start;margin:0}

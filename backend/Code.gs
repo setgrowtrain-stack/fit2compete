@@ -19,7 +19,7 @@ var APP_URL = 'https://setgrowtrain-stack.github.io/fit2compete/';
 var SESSION_DAYS = 90;
 var CODE_MINUTES = 10;
 var SCAN_DAYS = 28;            // InBody every 4 weeks
-var VERSION = '2.10.0';
+var VERSION = '2.11.0';
 
 var TABS = {
   Users:       ['Email', 'Name', 'Role', 'Active', 'Added'],
@@ -605,7 +605,7 @@ function getExtras(token, athleteId) {
   }
   return {
     rec: rec, requests: reqs, prog: progressionFor_(at.id), notes: notesFor_(at.id), body: bodyFor_(at.id),
-    targets: targetsFor_(at.id), meals: mealsFor_(at.id, 7), wear: (function () { try { whoopAuto_(at.id); } catch (e) {} return wearFor_(at.id, 90); })(), whoop: (function () { var t = whoopTok_(at.id); return { ready: !!prop_('WHOOP_CLIENT_SECRET'), connected: !!(t && t.refresh), last: t && t.last || null }; })()
+    targets: targetsFor_(at.id), meals: mealsFor_(at.id, 7), wear: (function () { try { whoopAuto_(at.id); } catch (e) {} return wearFor_(at.id, 90); })(), whoop: (function () { var t = whoopTok_(at.id); return { ready: !!prop_('WHOOP_CLIENT_SECRET'), connected: !!(t && t.refresh), last: t && t.last || null, workouts: whoopWorkouts_(at.id) }; })()
   };
 }
 
@@ -1035,8 +1035,15 @@ function whoopPull_(id, days) {
     if (st.disturbance_count != null) r.dist = st.disturbance_count;
     if (x.score.sleep_efficiency_percentage != null) r.eff = x.score.sleep_efficiency_percentage; if (x.score.sleep_consistency_percentage != null) r.cons = x.score.sleep_consistency_percentage;
     var sn = x.score.sleep_needed; if (sn && sn.baseline_milli != null) r.need = Math.round(((sn.baseline_milli || 0) + (sn.need_from_sleep_debt_milli || 0) + (sn.need_from_recent_strain_milli || 0) - (sn.need_from_recent_nap_milli || 0)) / 6e4); });
+  var wks = [];
   try { whoopGet_(access, '/v2/activity/workout', start).forEach(function (x) { if (!x.start || !x.end) return; var d = day(x.end); var r = by[d] = by[d] || { date: d };
-    r.wkn = (r.wkn || 0) + 1; r.wkmin = (r.wkmin || 0) + Math.round((new Date(x.end) - new Date(x.start)) / 6e4); }); } catch (e) {}
+    r.wkn = (r.wkn || 0) + 1; r.wkmin = (r.wkmin || 0) + Math.round((new Date(x.end) - new Date(x.start)) / 6e4);
+    // v2.11.0: keep each workout's details (sport, strain, heart rate, zones, calories) so the app can show them next to the logged session
+    var sc = x.score || {}, z = sc.zone_durations || {}, zm = function (k) { return Math.round((z[k] || 0) / 6e4); };
+    wks.push({ id: String(x.id || x.start), d: d, s: x.start, e: x.end, sp: String(x.sport_name || ''), st: sc.strain != null ? Math.round(sc.strain * 10) / 10 : null,
+      av: sc.average_heart_rate || null, mx: sc.max_heart_rate || null, kc: sc.kilojoule != null ? Math.round(sc.kilojoule / 4.184) : null,
+      z: [zm('zone_zero_milli'), zm('zone_one_milli'), zm('zone_two_milli'), zm('zone_three_milli'), zm('zone_four_milli'), zm('zone_five_milli')], dm: sc.distance_meter != null ? Math.round(sc.distance_meter) : null }); }); } catch (e) {}
+  if (wks.length) whoopSaveWorkouts_(id, wks);
   var rows = Object.keys(by).map(function (k) { return by[k]; });
   if (rows.length) saveWearRows_(id, rows, 'whoop api');
   try { var bm = UrlFetchApp.fetch('https://api.prod.whoop.com/developer/v2/user/measurement/body', { headers: { Authorization: 'Bearer ' + access }, muteHttpExceptions: true });
@@ -1046,7 +1053,7 @@ function whoopPull_(id, days) {
 }
 function whoopSync(token, athleteId) {
   var u = auth_(token), at = athlete_(u, athleteId, true);
-  try { var n = whoopPull_(at.id, 14); return { saved: n, wear: wearFor_(at.id, 90) }; }
+  try { var n = whoopPull_(at.id, 14); return { saved: n, wear: wearFor_(at.id, 90), workouts: whoopWorkouts_(at.id) }; }
   catch (e) { var t = whoopTok_(at.id); if (t) { t.err = String(e.message || e).slice(0, 200); PropertiesService.getScriptProperties().setProperty('WHOOP_TOK_' + at.id, JSON.stringify(t)); } throw err_('whoop', 'WHOOP sync failed. Try again, or reconnect.'); }
 }
 function whoopDisconnect(token, athleteId) {
@@ -1056,10 +1063,21 @@ function whoopDisconnect(token, athleteId) {
 /** Called daily and when the app loads: refresh anyone connected whose last pull is over 4 hours old. */
 function whoopAuto_(id) { var t = whoopTok_(id); if (!t || !t.refresh) return;
   if (!t.v210) { try { whoopPull_(id, 90); t = whoopTok_(id); t.v26 = 1; t.v210 = 1; PropertiesService.getScriptProperties().setProperty('WHOOP_TOK_' + id, JSON.stringify(t)); } catch (e) {} return; }
+  if (!t.v211) { try { whoopPull_(id, 35); t = whoopTok_(id); t.v211 = 1; PropertiesService.getScriptProperties().setProperty('WHOOP_TOK_' + id, JSON.stringify(t)); } catch (e) {} return; }
   // Re-pull at most every 30 minutes, so a morning recovery shows up soon after WHOOP scores it.
   if (t.last && Date.now() - t.last < 30 * 6e4) return; try { whoopPull_(id, 4); } catch (e) {} }
 function whoopSyncAll() { var v = sheet_('Athletes').getDataRange().getValues(); for (var i = 1; i < v.length; i++) whoopAuto_(v[i][0]); }
 
+/** v2.11.0: WHOOP workouts with details, kept in a script property per athlete (last 35 days, newest 40). */
+function whoopSaveWorkouts_(id, wks) {
+  var key = 'WHOOP_WK_' + id, old = []; try { old = JSON.parse(PropertiesService.getScriptProperties().getProperty(key) || '[]'); } catch (e) {}
+  var by = {}; old.concat(wks).forEach(function (w) { by[w.id] = w; });
+  var from = dateStr_(new Date(Date.now() - 35 * 864e5));
+  var all = Object.keys(by).map(function (k) { return by[k]; }).filter(function (w) { return w.d >= from; }).sort(function (a, b) { return a.s < b.s ? 1 : -1; }).slice(0, 40);
+  var txt = JSON.stringify(all); while (txt.length > 8500 && all.length) { all.pop(); txt = JSON.stringify(all); }
+  PropertiesService.getScriptProperties().setProperty(key, txt);
+}
+function whoopWorkouts_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('WHOOP_WK_' + id) || '[]'); } catch (e) { return []; } }
 function wearFor_(id, days) {
   if (!SS_) sheet_('Users');
   var sh = SS_.getSheetByName('Wearables'); if (!sh) return [];

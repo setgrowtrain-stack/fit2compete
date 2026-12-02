@@ -28,23 +28,29 @@ function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w
  v.classList.toggle("wkfocus",on);v.querySelectorAll(".wkstep,.wknav").forEach(x=>x.remove());S.cards.forEach(c=>c.classList.remove("wkhide","wkcur"));
  if(!mine)return;const n=S.U.length,i=Math.max(0,Math.min(n-1,A.step||0)),u=S.U[i];
  const names=u.map(ix=>SW(S.XS[ix]).name),label=u.length>1?`${NAMES[u.length]}: ${names.join(" + ")}`:names[0];
- const top=`<div class="wkstep"><div class="wkstepTop"><b>${on?`Exercise ${i+1} of ${n}`:"All exercises"}</b><button type="button" class="linkbtn small" data-wkall>${on?"See all":"One at a time"}</button></div>${on?`<div class="wkprog"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="wksteplabel">${e_(label)}</span>`:""}</div>`;
+ const top=`<div class="wkstep"><div class="wkstepTop"><b>${on?`Exercise ${i+1} of ${n}${(()=>{const c=u.length===1&&S.cards[u[0]].querySelectorAll(".warmrow").length;return c>1?` · Move ${Math.min(c,((A.subs||{})[i]||0)+1)} of ${c}`:""})()}`:"All exercises"}</b><button type="button" class="linkbtn small" data-wkall>${on?"See all":"One at a time"}</button></div>${on?`<div class="wkprog"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="wksteplabel">${e_(label)}</span>`:""}</div>`;
  if(!on){S.cards[0].insertAdjacentHTML("beforebegin",top);return}
  S.cards.forEach((c,ix)=>c.classList.add(u.includes(ix)?"wkcur":"wkhide"));
+ /* v2.32: a warm-up made of separate moves (KOT) shows one move per screen; Next walks through the moves, then the next exercise */
+ v.querySelectorAll(".warmrow.wmhide").forEach(x=>x.classList.remove("wmhide"));
+ const mv=u.length===1?[...S.cards[u[0]].querySelectorAll(".warmrow")]:[];let sub=0;
+ if(mv.length>1){A.subs=A.subs||{};sub=Math.max(0,Math.min(mv.length-1,A.subs[i]||0));mv.forEach((m,j)=>{if(j!==sub)m.classList.add("wmhide")});}
+ v._sub={i,sub,m:mv.length};
  /* v2.30.4: a new step opens at the top of the screen (the page header, week bar and day notes are hidden while a workout runs) */
  {const wb=document.getElementById("wkbar"),tb=document.getElementById("ptabs");const hb=(wb?wb.offsetHeight:0)+(tb&&getComputedStyle(tb).position==="fixed"?tb.offsetHeight:0);if(hb)document.documentElement.style.setProperty("--f2cbars",(hb+8)+"px")}
- if(v._lastStep!==A.k+"|"+i){v._lastStep=A.k+"|"+i;requestAnimationFrame(()=>window.scrollTo(0,0))}
+ if(v._lastStep!==A.k+"|"+i+"|"+sub){v._lastStep=A.k+"|"+i+"|"+sub;requestAnimationFrame(()=>window.scrollTo(0,0))}
  S.cards[u[0]].insertAdjacentHTML("beforebegin",top);
  const nx=i<n-1?SW(S.XS[S.U[i+1][0]]).name:"";
- S.cards[u[u.length-1]].insertAdjacentHTML("afterend",`<div class="wknav"><button type="button" class="btn" data-wkprev ${i===0?"disabled":""}>‹ Back</button><button type="button" class="btn primary" data-wknext>${i===n-1?"Finish workout":"Next ›"}</button>${nx?`<small>Up next: ${e_(nx)}</small>`:""}</div>`);
+ S.cards[u[u.length-1]].insertAdjacentHTML("afterend",`<div class="wknav"><button type="button" class="btn" data-wkprev ${i===0&&!sub?"disabled":""}>‹ Back</button><button type="button" class="btn primary" data-wknext>${i===n-1&&sub>=mv.length-1?"Finish workout":"Next ›"}</button>${mv.length>1&&sub<mv.length-1?`<small>Up next: ${e_((mv[sub+1].querySelector(":scope > div > b")||{}).textContent||"")}</small>`:nx?`<small>Up next: ${e_(nx)}</small>`:""}</div>`);
  ready(v)}
-function ready(v){const S=v._ws;if(!S||!v.classList.contains("wkfocus"))return;const boxes=[...v.querySelectorAll(".excard.wkcur [data-f='done']")],b=v.querySelector("[data-wknext]");
+function ready(v){const S=v._ws;if(!S||!v.classList.contains("wkfocus"))return;const boxes=[...v.querySelectorAll(".excard.wkcur [data-f='done']")].filter(x=>!x.closest(".wmhide")),b=v.querySelector("[data-wknext]");
  if(!b)return;const done=boxes.length&&boxes.every(x=>x.checked);b.classList.toggle("ready",!!done);
  const last=b.textContent.indexOf("Finish")>=0;b.textContent=done?(last?"All sets done · Finish workout":"All sets done · Next ›"):(last?"Finish workout":"Next ›")}
-function go(v,d){const A=act();if(!A)return;const n=v._ws.U.length;A.step=Math.max(0,Math.min(n-1,(A.step||0)+d));window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);
+function go(v,d){const A=act();if(!A)return;const n=v._ws.U.length,sb=v._sub||{};
+ if(sb.m>1&&sb.i===(A.step||0)){const ns=sb.sub+d;if(ns>=0&&ns<sb.m){A.subs=A.subs||{};A.subs[sb.i]=ns;window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);window.scrollTo(0,0);return}}A.step=Math.max(0,Math.min(n-1,(A.step||0)+d));window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);
  window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wknext],[data-wkprev],[data-wkall],[data-sslink],[data-ssun]");if(!t)return;const v=document.getElementById("v-workouts");if(!v||!v._ws)return;const S=v._ws;
- if(t.dataset.wknext!=null){const A=act();if(A&&(A.step||0)>=S.U.length-1){window.F2C_wkFinish&&F2C_wkFinish();return}go(v,1);return}
+ if(t.dataset.wknext!=null){const A=act(),sb=v._sub||{};if(A&&(A.step||0)>=S.U.length-1&&!(sb.m>1&&sb.sub<sb.m-1)){window.F2C_wkFinish&&F2C_wkFinish();return}go(v,1);return}
  if(t.dataset.wkprev!=null){go(v,-1);return}
  if(t.dataset.wkall!=null){const A=act();if(!A)return;A.showAll=!A.showAll;window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);return}
  if(t.dataset.sslink!=null){const ix=+t.dataset.sslink,a=S.U.find(u=>u.includes(ix)),b=S.U.find(u=>u.includes(ix+1));if(!a||!b)return;
@@ -57,7 +63,7 @@ window.F2C_ssRest=function(k){const p=String(k||"").split("|");if(p.length<3)ret
 const css=document.createElement("style");css.textContent=`
 body:has(#v-workouts.wkfocus:not([hidden])) .appbar,body:has(#v-workouts.wkfocus:not([hidden])) #roster,body:has(#v-workouts.wkfocus:not([hidden])) #foot,
 #v-workouts.wkfocus>.wkbar,#v-workouts.wkfocus .sheethead,#v-workouts.wkfocus .wkdone,#v-workouts.wkfocus>.daychips{display:none!important}
-#v-workouts.wkfocus .wkstep{margin-top:0}
+#v-workouts.wkfocus .wkstep{margin-top:0}#v-workouts.wkfocus .warmrow.wmhide{display:none}
 /* v2.30.5: tighter exercise cards: name and notes on one line, small photo and video button, less padding */
 #v-workouts .excard{padding:10px 12px;margin:8px 0}
 #v-workouts .excard .exhead{gap:8px;align-items:flex-start;margin:0}
