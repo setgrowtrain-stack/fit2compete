@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796170333";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796170783";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -2062,7 +2062,7 @@ function rWorkouts(){const p=rec().plan,v=$("v-workouts"),W=weekCount();
  $("wPrev").onclick=()=>{ui.week--;saveUI();rWorkouts()};$("wNext").onclick=()=>{ui.week++;saveUI();rWorkouts()};
  v.querySelectorAll(".dchip").forEach(b=>b.onclick=()=>{ui.day=b.dataset.day;saveUI();rWorkouts()});
  v.querySelectorAll("[data-k]").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{const L=LOG(),k=el.dataset.k,f=el.dataset.f;L[k]=L[k]||{};L[k][f]=el.type==="checkbox"?el.checked:el.value.trim();
-  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done&&!L[k].rir)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);window.F2C_setChanged&&F2C_setChanged(k);
+  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done&&!L[k].rir&&!L[k].min)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);window.F2C_setChanged&&F2C_setChanged(k);
   const row=el.closest(".setrow");if(row&&f==="done")row.classList.toggle("isdone",el.checked);touch();if(f==="done"&&window.F2C_setDone)F2C_setDone(k,el.checked)}));
  v.querySelectorAll("[data-vid]").forEach(b=>b.onclick=()=>{const box=b.nextElementSibling;box.hidden=!box.hidden;if(!box.hidden)box.querySelector("input").focus()});
  v.querySelectorAll("[data-vidsave],[data-vidclear]").forEach(b=>b.onclick=async()=>{const i=+(b.dataset.vidsave??b.dataset.vidclear),ex=XS[i],box=b.closest(".vidbox"),st=box.querySelector(".status");
@@ -3602,9 +3602,9 @@ const KOT={
  shoulder:[["External rotation (band or light dumbbell)","Elbow at your side or propped on your knee. Rotate out, take 4 seconds back in.","ATG external rotation"],
   ["Powell raise","Lie on your side on an incline bench, raise a light dumbbell out and up. Rear shoulder.","Powell raise"],
   ["Trap-3 raise","Chest on an incline bench, thumbs up, raise both arms at a 45° angle in a Y. Lower traps.","trap 3 raise"]],
- knee:[["Backward walk (or backward sled)","3 to 5 min, or about 100 m. A hallway, driveway or treadmill at a slow walk works.","backward sled drag"],
+ knee:[["Backward walk (or backward sled)","3 to 5 min. No sled: walk backward up the stairs holding the rail, walk down facing forward.","backward sled drag"],
   ["Tibialis raise","Back against a wall, heels 1 to 2 ft out, lift your toes. 15 to 25 reps.","tibialis raise"],
-  ["Calf raise on a step or slant","Full stretch at the bottom, 2-second pause. 15 to 20 reps.","slant calf raise"],
+  ["Calf raise on a step or slant","Lower to a full stretch and hold 2 seconds at the bottom, then rise all the way up onto your toes. 15 to 20 reps. Bodyweight is fine; add weight when 20 gets easy.","slant calf raise"],
   ["ATG split squat (bodyweight)","Front foot up on a step, knee travels past the toes, back knee to the floor. 8 each leg.","ATG split squat"],
   ["Back extension, 2-sec hold","Squeeze glutes at the top. 8 reps. No rounding with weight.","back extension 2 second hold"]]};
 function items(ex){const n=String(ex.name||""),l=n.toLowerCase();
@@ -3613,14 +3613,28 @@ function items(ex){const n=String(ex.name||""),l=n.toLowerCase();
  if(!/warm.?up|cool.?down|mobility/.test(l)||n.indexOf(":")<0)return null;
  const parts=n.slice(n.indexOf(":")+1).split(/,|;|\band then\b|\bthen\b/i).map(s=>s.trim()).filter(Boolean);
  return parts.length>1?parts.map(p=>({name:p.charAt(0).toUpperCase()+p.slice(1),how:"",q:p})):null}
+/* v2.30.2: stopwatch for timed warm-up moves (backward walk). Beeps at 3 and 5 minutes; Stop fills the next empty round's minutes and checks it off. */
+let BWT=null,BAC=null;const bmm=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const bbeep=(f,d)=>{try{BAC=BAC||new (window.AudioContext||window.webkitAudioContext)();if(BAC.state==="suspended")BAC.resume();const o=BAC.createOscillator(),g=BAC.createGain(),t=BAC.currentTime;o.type="square";o.frequency.value=f;o.connect(g);g.connect(BAC.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d+0.02)}catch(x){}};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bwt]");if(!b)return;
+ if(BWT&&BWT.keys===b.dataset.bwt){const sec=(Date.now()-BWT.start)/1000;clearInterval(BWT.iv);BWT=null;
+  const mins=Math.max(0.5,Math.round(sec/30)/2),keys=b.dataset.bwt.split(","),inps=keys.map(k=>document.querySelector(`input[data-k="${CSS.escape(k)}"][data-f="min"]`)).filter(Boolean);
+  const inp=inps.find(i=>!i.value)||inps[inps.length-1];
+  if(inp){inp.value=String(mins);inp.dispatchEvent(new Event("input",{bubbles:true}));const c=document.querySelector(`input[data-k="${CSS.escape(inp.dataset.k)}"][data-f="done"]`);if(c&&!c.checked){c.checked=true;c.dispatchEvent(new Event("change",{bubbles:true}))}}
+  b.textContent="▶ Start timer";return}
+ if(BWT)clearInterval(BWT.iv);bbeep(660,0.15);
+ BWT={keys:b.dataset.bwt,start:Date.now(),beeped:{}};
+ BWT.iv=setInterval(()=>{if(!BWT)return;const sec=(Date.now()-BWT.start)/1000,el=document.querySelector(`[data-bwt="${CSS.escape(BWT.keys)}"]`);if(el)el.textContent="■ Stop · "+bmm(sec);
+  [180,300].forEach(t=>{if(sec>=t&&!BWT.beeped[t]){BWT.beeped[t]=1;bbeep(880,0.25);setTimeout(()=>bbeep(880,0.25),350)}})},500);
+ b.textContent="■ Stop · 0:00"});
 window.F2C_warmRows=function(ex,w,day,s,n,L){const it=items(ex);if(!it)return null;
  const rounds=Math.max(1,Math.min(6,n));let h=`<p class="muted small warmhint">${rounds>1?rounds+" rounds. Put in the weight and check off each move as you do it.":"Check off each move as you do it."}${ex.reps?" "+esc(ex.reps):""}${ex.tempo?" · "+esc(ex.tempo):""}</p>`;
- const lastWt=(k)=>{for(let pw=w;pw>=1;pw--)for(const dd of ["Sun","Sat","Fri","Thu","Wed","Tue","Mon"]){if(pw===w&&dd===day)continue;const pv=L[`w${pw}|${dd}|${s}|${k}`];if(pv&&pv.wt)return pv.wt}return ""};
- it.forEach((m,i)=>{const arm=/rotation|raise|dumbbell|curl|press|row/i.test(m.name)&&!/tibialis|calf/i.test(m.name),noWt=/backward walk|tibialis/i.test(m.name);let boxes="";
+ const lastWt=(k,f)=>{f=f||"wt";for(let pw=w;pw>=1;pw--)for(const dd of ["Sun","Sat","Fri","Thu","Wed","Tue","Mon"]){if(pw===w&&dd===day)continue;const pv=L[`w${pw}|${dd}|${s}|${k}`];if(pv&&pv[f])return pv[f]}return ""};
+ it.forEach((m,i)=>{const arm=/rotation|raise|dumbbell|curl|press|row/i.test(m.name)&&!/tibialis|calf/i.test(m.name),noWt=/backward walk|tibialis/i.test(m.name),timed=/backward walk/i.test(m.name);let boxes="";const rk=[];
   for(let r=1;r<=rounds;r++){const k=i*rounds+r,key=`w${w}|${day}|${s}|${k}`,v=L[key]||{};(window.F2C_KI=window.F2C_KI||{})[key]={ex:m.name,range:ex.reps||"",sets:rounds,rest:"20 s"};
-   const prev=noWt?"":lastWt(k);
-   boxes+=`<div class="warmcol">${noWt?"":`<input class="warmwt" type="number" inputmode="decimal" min="0" step="2.5" data-k="${key}" data-f="wt" value="${esc(v.wt||"")}" placeholder="${esc(prev||"lb")}" aria-label="${esc(m.name)} round ${r} weight in pounds${arm?" each arm":""}">`}<label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">${esc(m.name)}, round ${r} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label></div>`}
-  h+=`<div class="warmrow"><div><b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}${noWt?"":`<p class="muted small warmunit">Weight is lb${arm?" in each hand":""}</p>`}</div><div class="warmchk">${boxes}</div></div>`});
+   const prev=noWt?"":lastWt(k);rk.push(key);
+   boxes+=`<div class="warmcol">${timed?`<input class="warmwt warmmin" type="number" inputmode="decimal" min="0" step="0.5" data-k="${key}" data-f="min" value="${esc(v.min||"")}" placeholder="${esc(lastWt(k,"min")||"min")}" aria-label="${esc(m.name)} round ${r} minutes">`:noWt?"":`<input class="warmwt" type="number" inputmode="decimal" min="0" step="2.5" data-k="${key}" data-f="wt" value="${esc(v.wt||"")}" placeholder="${esc(prev||"BW")}" aria-label="${esc(m.name)} round ${r} weight in pounds${arm?" each arm":""}, blank for bodyweight">`}<label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">${esc(m.name)}, round ${r} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label></div>`}
+  h+=`<div class="warmrow"><div><b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}${timed?`<p class="muted small warmunit">Minutes per round</p><button type="button" class="btn small bwtimer" data-bwt="${esc(rk.join(","))}">${BWT&&BWT.keys===rk.join(",")?"■ Stop · "+bmm((Date.now()-BWT.start)/1000):"▶ Start timer"}</button>`:noWt?"":`<p class="muted small warmunit">Weight is lb${arm?" in each hand":""}. Leave it blank for bodyweight.</p>`}</div><div class="warmchk">${boxes}</div></div>`});
  return h};
 
 /* ---------- where you're training today ---------- */
