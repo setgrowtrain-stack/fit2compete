@@ -47,7 +47,7 @@ try:
   bw=pg.locator('.warmrow',has_text='Backward walk').first
   cf=pg.locator('.warmrow',has_text='Calf raise').first
   chk('hold 2 seconds at the bottom' in cf.inner_text(),"calf raise says the pause is at the bottom")
-  chk('blank for bodyweight' in cf.inner_text() and cf.locator('input[data-f="wt"]').first.get_attribute('placeholder') in ('BW',) ,"blank weight means bodyweight (placeholder BW)")
+  chk('blank = bodyweight' in cf.inner_text() and cf.locator('input[data-f="wt"]').first.get_attribute('placeholder') in ('BW',) ,"blank weight means bodyweight (placeholder BW)")
   bw.screenshot(path='shots/bw.png')
   chk(not errs,"no page errors "+str(errs[:2]))
 finally:

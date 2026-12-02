@@ -66,7 +66,28 @@ function addPicked(){const add=window.F2C_addEx;if(!add||!LIB)return;const n=L.s
  L.sel=[];L.detail=null;close();
  const t=document.createElement("div");t.className="libtoast";t.textContent=`Added ${n} exercise${n===1?"":"s"}${L.scope==="all"?" to every "+day():" for this week"}.`;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 window.F2C_libOpen=()=>{L.detail=null;L.shown=60;draw()};
-window.F2C_libThumb=function(ex){if(!ex||!ex.lib)return "";return `<button type="button" class="libthumb" data-libshow="${e_(ex.lib)}" aria-label="Photos and steps for ${e_(ex.name)}"><img src="${IMG(ex.lib,0)}" alt="" loading="lazy" width="56" height="56"></button>`};
+/* v2.30.4: photos for plan exercises that didn't come from the library. A hand-checked list of name patterns -> library photo
+   (first match wins). No guessing beyond this list: a wrong photo is worse than none. */
+const MATCH=[[/single.?leg.*(romanian|rdl|deadlift)|one.?leg.*deadlift/,"Kettlebell_One-Legged_Deadlift"],[/romanian deadlift|\brdl\b/,"Romanian_Deadlift"],
+ [/close.?grip.*bench/,"Close-Grip_Barbell_Bench_Press"],[/incline.*(barbell|bench) press|incline barbell/,"Barbell_Incline_Bench_Press_-_Medium_Grip"],[/incline.*dumbbell press|dumbbell.*incline press/,"Incline_Dumbbell_Press"],
+ [/dumbbell bench press/,"Dumbbell_Bench_Press"],[/bench press/,"Barbell_Bench_Press_-_Medium_Grip"],
+ [/box squat/,"Box_Squat"],[/goblet squat/,"Goblet_Squat"],[/split squat|bulgarian|rear.?foot/,"__split"],[/back squat|barbell squat|^squat/,"Barbell_Squat"],
+ [/chin.?up/,"Chin-Up"],[/band.*pull.?up|pull.?up.*band/,"Band_Assisted_Pull-Up"],[/pull.?up/,"Pullups"],[/straight.?arm.*pulldown/,"Straight-Arm_Pulldown"],[/lat pulldown|pulldown/,"Wide-Grip_Lat_Pulldown"],
+ [/\bdips?\b/,"Dips_-_Triceps_Version"],[/leg press/,"Leg_Press"],[/hip thrust/,"Barbell_Hip_Thrust"],[/single.?leg glute bridge/,"Single_Leg_Glute_Bridge"],[/barbell glute bridge/,"Barbell_Glute_Bridge"],[/glute bridge/,"Butt_Lift_Bridge"],
+ [/seated calf raise/,"Seated_Calf_Raise"],[/smith.*calf|calf.*smith/,"Smith_Machine_Calf_Raise"],[/dumbbell.*calf raise|calf raise.*dumbbell/,"Standing_Dumbbell_Calf_Raise"],[/calf raise/,"Standing_Barbell_Calf_Raise"],
+ [/step.?up/,"Dumbbell_Step_Ups"],[/side plank/,"Side_Bridge"],[/^plank|forearm plank/,"Plank"],[/dead bug/,"Dead_Bug"],[/pallof/,"Pallof_Press"],[/face pull/,"Face_Pull"],[/rear.?delt fly/,"Cable_Rear_Delt_Fly"],
+ [/cable lateral raise/,"Cable_Seated_Lateral_Raise"],[/lateral raise/,"Side_Lateral_Raise"],[/triceps? (press|push)down/,"Triceps_Pushdown"],[/overhead.*triceps extension/,"Cable_Rope_Overhead_Triceps_Extension"],
+ [/hammer curl/,"Hammer_Curls"],[/incline dumbbell curl/,"Incline_Dumbbell_Curl"],[/cable.*curl/,"Standing_Biceps_Cable_Curl"],[/barbell curl/,"Barbell_Curl"],[/dumbbell.*curl/,"Dumbbell_Bicep_Curl"],
+ [/shrug/,"Barbell_Shrug"],[/seated cable row/,"Seated_Cable_Rows"],[/chest.?supported.*row|incline.*row/,"Dumbbell_Incline_Row"],[/bent.?over.*row|barbell row/,"Bent_Over_Barbell_Row"],
+ [/single.?arm.*(shoulder|overhead) press|one.?arm.*(shoulder|overhead) press/,"Dumbbell_One-Arm_Shoulder_Press"],[/seated dumbbell (overhead|shoulder) press/,"Seated_Dumbbell_Press"],[/standing dumbbell (overhead|shoulder) press/,"Standing_Dumbbell_Press"],[/barbell (overhead|shoulder) press|military press/,"Barbell_Shoulder_Press"],
+ [/low.?to.?high.*fly|low cable/,"Low_Cable_Crossover"],[/cable fly|crossover/,"Cable_Crossover"],[/chop/,"Standing_Cable_Wood_Chop"],[/hip flexor stretch/,"Kneeling_Hip_Flexor"],
+ [/box jump/,"Front_Box_Jump"],[/broad jump/,"Standing_Long_Jump"],[/leg extension/,"Leg_Extensions"],[/leg curl/,"Lying_Leg_Curls"],[/nordic/,"Natural_Glute_Ham_Raise"],
+ [/back extension|hyperextension/,"Hyperextensions_Back_Extensions"],[/lateral (band )?walk|band(ed)? lateral walk/,"Monster_Walk"],[/rowing machine|\brower\b|easy row/,"Rowing_Stationary"],[/\bbike\b/,"Bicycling_Stationary"],
+ [/sled push/,"Sled_Push"],[/farmer/,"Farmers_Walk"],[/hanging leg raise/,"Hanging_Leg_Raise"]];
+window.F2C_libFind=function(name){const n=String(name||"").toLowerCase();if(!n||/warm.?up|cool.?down|kot|knees over toes|:/.test(n))return null;
+ for(const [re,id] of MATCH)if(re.test(n))return id==="__split"?(/dumbbell/.test(n)?"Split_Squat_with_Dumbbells":"Split_Squats"):id;return null};
+window.F2C_libImgBtn=function(id,label){if(!id)return "";return `<button type="button" class="libthumb" data-libshow="${e_(id)}" aria-label="Photos and steps for ${e_(label||"")}"><img src="${IMG(id,0)}" alt="" loading="lazy" width="56" height="56"></button>`};
+window.F2C_libThumb=function(ex){if(!ex)return "";if(!ex.lib){const id=F2C_libFind(ex.name);return id?F2C_libImgBtn(id,ex.name):""}return `<button type="button" class="libthumb" data-libshow="${e_(ex.lib)}" aria-label="Photos and steps for ${e_(ex.name)}"><img src="${IMG(ex.lib,0)}" alt="" loading="lazy" width="56" height="56"></button>`};
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-libopen],[data-libshow],[data-libclose],[data-libback],[data-libpick],[data-libdetail],[data-libmore],[data-libadd],[data-libclear]");if(!t)return;
  if(t.dataset.libopen!=null){e.preventDefault();window.F2C_libOpen();return}
  if(t.dataset.libshow){e.preventDefault();L.detail=t.dataset.libshow;L.fromCard=true;draw();return}

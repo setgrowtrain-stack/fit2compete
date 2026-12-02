@@ -31,6 +31,9 @@ function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w
  const top=`<div class="wkstep"><div class="wkstepTop"><b>${on?`Exercise ${i+1} of ${n}`:"All exercises"}</b><button type="button" class="linkbtn small" data-wkall>${on?"See all":"One at a time"}</button></div>${on?`<div class="wkprog"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="wksteplabel">${e_(label)}</span>`:""}</div>`;
  if(!on){S.cards[0].insertAdjacentHTML("beforebegin",top);return}
  S.cards.forEach((c,ix)=>c.classList.add(u.includes(ix)?"wkcur":"wkhide"));
+ /* v2.30.4: a new step opens at the top of the screen (the page header, week bar and day notes are hidden while a workout runs) */
+ {const wb=document.getElementById("wkbar"),tb=document.getElementById("ptabs");const hb=(wb?wb.offsetHeight:0)+(tb&&getComputedStyle(tb).position==="fixed"?tb.offsetHeight:0);if(hb)document.documentElement.style.setProperty("--f2cbars",(hb+8)+"px")}
+ if(v._lastStep!==A.k+"|"+i){v._lastStep=A.k+"|"+i;requestAnimationFrame(()=>window.scrollTo(0,0))}
  S.cards[u[0]].insertAdjacentHTML("beforebegin",top);
  const nx=i<n-1?SW(S.XS[S.U[i+1][0]]).name:"";
  S.cards[u[u.length-1]].insertAdjacentHTML("afterend",`<div class="wknav"><button type="button" class="btn" data-wkprev ${i===0?"disabled":""}>‹ Back</button><button type="button" class="btn primary" data-wknext>${i===n-1?"Finish workout":"Next ›"}</button>${nx?`<small>Up next: ${e_(nx)}</small>`:""}</div>`);
@@ -39,7 +42,7 @@ function ready(v){const S=v._ws;if(!S||!v.classList.contains("wkfocus"))return;c
  if(!b)return;const done=boxes.length&&boxes.every(x=>x.checked);b.classList.toggle("ready",!!done);
  const last=b.textContent.indexOf("Finish")>=0;b.textContent=done?(last?"All sets done · Finish workout":"All sets done · Next ›"):(last?"Finish workout":"Next ›")}
 function go(v,d){const A=act();if(!A)return;const n=v._ws.U.length;A.step=Math.max(0,Math.min(n-1,(A.step||0)+d));window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);
- const t=v.querySelector(".wkstep");if(t)window.scrollTo({top:t.getBoundingClientRect().top+window.scrollY-70,behavior:"smooth"})}
+ window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wknext],[data-wkprev],[data-wkall],[data-sslink],[data-ssun]");if(!t)return;const v=document.getElementById("v-workouts");if(!v||!v._ws)return;const S=v._ws;
  if(t.dataset.wknext!=null){const A=act();if(A&&(A.step||0)>=S.U.length-1){window.F2C_wkFinish&&F2C_wkFinish();return}go(v,1);return}
  if(t.dataset.wkprev!=null){go(v,-1);return}
@@ -52,6 +55,10 @@ window.F2C_wkFocusCard=function(s){const v=document.getElementById("v-workouts")
  A.step=Math.max(0,v._ws.U.findIndex(u=>u.includes(ix)));window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v)};
 window.F2C_ssRest=function(k){const p=String(k||"").split("|");if(p.length<3)return null;const g=groups(p[1]).find(g=>g.includes(p[2]));if(!g)return null;return g.indexOf(p[2])<g.length-1?10:null};
 const css=document.createElement("style");css.textContent=`
+body:has(#v-workouts.wkfocus:not([hidden])) .appbar,body:has(#v-workouts.wkfocus:not([hidden])) #roster,body:has(#v-workouts.wkfocus:not([hidden])) #foot,
+#v-workouts.wkfocus>.wkbar,#v-workouts.wkfocus .sheethead,#v-workouts.wkfocus .wkdone,#v-workouts.wkfocus>.daychips{display:none!important}
+#v-workouts.wkfocus .wkstep{margin-top:0}#v-workouts.wkfocus .vidset,#v-workouts.wkfocus .lasttime.nohist{display:none}
+#v-workouts.wkfocus .wknav{position:sticky;bottom:calc(var(--f2cbars,160px));z-index:5;background:var(--bg,#0f172a);border-radius:16px;padding:8px 0 4px;box-shadow:0 -6px 16px rgba(0,0,0,.18)}
 #v-workouts .excard{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 8px 22px rgba(0,0,0,.10);margin:14px 0;position:relative}
 html.dark #v-workouts .excard{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 26px rgba(0,0,0,.38)}
 #v-workouts .excard:not(.ssg)::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:4px;border-radius:0 4px 4px 0;background:var(--accent);opacity:.85}
