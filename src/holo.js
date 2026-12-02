@@ -12,6 +12,21 @@ const MUSCLES=[["chest","Chest"],["shoulders","Shoulders"],["biceps","Biceps"],[
 // exercise name -> muscles worked (1 = main target, less = helping)
 const MAP=[
  [/warm.?up|stretch|foam|mobility|cool.?down|ankle rock|hip switch|90\/90|walkover|activation|breath/,{}],
+ /* v2.30.6: Knees Over Toes moves (counted one by one, see volume) */
+ [/backward (walk|drag)|backward sled|sled drag|reverse sled/,{quads:1,calves:.4,glutes:.3}],
+ [/tibialis/,{calves:.6}],
+ [/external rotation|internal rotation|rotator/,{shoulders:.8,upperback:.5}],
+ [/powell|rear raise|side.?lying rear/,{shoulders:.8,upperback:.6}],
+ [/trap.?3|\by raise\b/,{traps:1,upperback:.6,shoulders:.3}],
+ /* v2.30.6: names that used to land on the wrong rule (Pallof "press" as chest, "fly sprints" as chest, cable "chop" as hops, "easy row" as a cable row, Copenhagen plank "on bench" as bench press) */
+ [/copenhagen/,{obliques:1,abs:.3}],
+ [/pallof|wood.?chop|cable chop|\bchop\b/,{obliques:1,abs:.5}],
+ [/dead bug/,{abs:1,obliques:.4}],
+ [/easy row|row(ing)?,? zone|zone \d.*\brow/,{lats:1,upperback:.8,traps:.5,quads:.7,hamstrings:.6,glutes:.6,shoulders:.4,biceps:.3}],
+ [/sprint|stride|tempo run|\b\d{2,3}\s?m\b|ladder|\b[ab].?skips?\b|event rehearsal/,{quads:.4,hamstrings:.5,glutes:.4,calves:.5}],
+ [/lateral (band )?walk|band(ed)? lateral walk|monster walk|band walk/,{glutes:1}],
+ [/wall sit/,{quads:1,calves:.5}],
+ [/stick (the )?landing|step.?off/,{quads:.5,glutes:.3,calves:.3}],
  [/face pull|rear.?delt|reverse fly|band pull.?apart/,{upperback:1,shoulders:.4}],
  [/lateral raise|side raise|upright row/,{shoulders:1,traps:.3}],
  [/overhead press|shoulder press|military|arnold|\bohp\b|push press|landmine press/,{shoulders:1,triceps:.5}],
@@ -35,7 +50,7 @@ const MAP=[
  [/pallof|side plank|oblique|russian|woodchop|suitcase/,{obliques:1,abs:.5}],
  [/crunch|sit.?up|plank|dead bug|leg raise|hollow|rollout|\bab\b|abs|core|v.?up|mountain climber/,{abs:1,obliques:.4}],
  [/carry|farmer|dead hang|hang\b|grip/,{forearms:1,traps:.5}],
- [/sprint|stride|run|jump|bound|hop|skip/,{quads:.4,hamstrings:.5,glutes:.4,calves:.5}]
+ [/sprint|stride|\brun|jump|bound|\bhops?\b|skip/,{quads:.4,hamstrings:.5,glutes:.4,calves:.5}]
 ];
 function musclesOf(name){const n=String(name||"").toLowerCase();for(const [re,m] of MAP)if(re.test(n))return m;return {}}
 
@@ -52,15 +67,18 @@ function setLoad(name,v,bw,range){const reps=parseFloat(v.reps)||0;if(!reps)retu
  const P=window.F2C_per?F2C_per({name,reps:range||""}):{mult:1};
  if(kind==="bw"){const n=String(name).toLowerCase(),f=(BWF.find(([re])=>re.test(n))||[0,0])[1];return Math.round((bw*f+add)*reps*(P.side?2:1))}
  return Math.round(add*reps*P.mult)}
-window.F2C_setLoad=(name,v,range)=>setLoad(name,v,shape().wt,range);
+window.F2C_setLoad=(name,v,range)=>setLoad(name,v,shape().wt,range);window.F2C_volume=p=>volume(p||"day");
 function volume(period){const t=T(),r=t.rec(),L=r.log||{},names={},bw=shape().wt;
- const ranges={};((r.plan||{}).days||[]).forEach(d=>(d.exercises||[]).forEach(x=>{names[t.slug(x.name)]=x.name;ranges[t.slug(x.name)]=x.reps||""}));
+ const ranges={},setsN={};((r.plan||{}).days||[]).forEach(d=>(d.exercises||[]).forEach(x=>{names[t.slug(x.name)]=x.name;ranges[t.slug(x.name)]=x.reps||"";setsN[t.slug(x.name)]=x.sets;setsN[String(d.day||"").slice(0,3)+"|"+t.slug(x.name)]=x.sets}));
  Object.values(r.swaps||{}).forEach(n=>names[t.slug(n)]=n);
  const [a,b]=range(period),vol={},sets={},lbs={};MUSCLES.forEach(([k])=>{vol[k]=0;sets[k]=0;lbs[k]=0});let total=0,lbTotal=0,days=new Set();
  for(const key in L){const p=key.split("|"),v=L[key]||{};if(p.length!==4||!(v.wt||v.reps||v.done))continue;
   const w=+String(p[0]).slice(1),di=t.DAYS7.indexOf(p[1]);if(!w||di<0)continue;
   const d=new Date(t.weekDate(w));d.setDate(d.getDate()+di);if(d<a||d>b)continue;
-  const nm=names[p[2]]||p[2].replace(/-/g," "),m=musclesOf(nm),ld=setLoad(nm,v,bw,ranges[p[2]]);lbTotal+=ld;if(!Object.keys(m).length)continue;
+  let nm=names[p[2]]||p[2].replace(/-/g," ");
+  /* a warm-up made of separate moves (KOT) logs each move under the warm-up's name; count the move itself */
+  if(/kot|knees over toes|\batg\b/i.test(nm)){const mv=v.mv||(window.F2C_warmMove&&/^\d+$/.test(p[3])?F2C_warmMove(nm,setsN[p[1]+"|"+p[2]]||setsN[p[2]],+p[3]):null);if(mv)nm=mv}
+  const m=musclesOf(nm),ld=setLoad(nm,v,bw,ranges[p[2]]);lbTotal+=ld;if(!Object.keys(m).length)continue;
   total++;days.add(d.toDateString());for(const k in m){vol[k]+=m[k];if(m[k]>=.5){sets[k]++;lbs[k]+=ld}}}
  const max=Math.max(0,...Object.values(vol));
  return {vol,sets,lbs,lbTotal,max,total,days:days.size}}

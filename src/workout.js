@@ -224,6 +224,12 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  BWT.iv=setInterval(()=>{if(!BWT)return;const sec=(Date.now()-BWT.start)/1000,el=document.querySelector(`[data-bwt="${CSS.escape(BWT.keys)}"]`);if(el)el.textContent="■ Stop · "+bmm(sec);
   [180,300].forEach(t=>{if(sec>=t&&!BWT.beeped[t]){BWT.beeped[t]=1;bbeep(880,0.25);setTimeout(()=>bbeep(880,0.25),350)}})},500);
  b.textContent="■ Stop · 0:00"});
+/* v2.30.6: which move a warm-up log key belongs to (key k = move index x rounds + round), and the move name saved on each entry,
+   so the 3D body counts the muscles of each KOT move */
+window.F2C_warmMove=function(exName,sets,k){const it=items({name:exName});if(!it||!k)return null;const rounds=Math.max(1,Math.min(6,parseInt(sets)||1)),i=Math.floor((k-1)/rounds);return it[i]?it[i].name:null};
+const saveMv=e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.k)return;const row=t.closest(".warmrow");if(!row)return;const b=row.querySelector(":scope > div > b");if(!b)return;
+ try{const L=window.F2C_T.LOG(),v=L[t.dataset.k];if(v&&v.mv!==b.textContent){v.mv=b.textContent;window.F2C_T.touch()}}catch(x){}};
+document.addEventListener("input",saveMv);document.addEventListener("change",saveMv);
 window.F2C_warmRows=function(ex,w,day,s,n,L){const it=items(ex);if(!it)return null;
  const rounds=Math.max(1,Math.min(6,n));let h=`<p class="muted small warmhint">${rounds>1?rounds+" rounds. Put in weight and reps, then check off each move.":"Check off each move as you do it."}${ex.reps?" "+esc(ex.reps):""}${ex.tempo?" · "+esc(ex.tempo):""}</p>`;
  const lastWt=(k,f)=>{f=f||"wt";for(let pw=w;pw>=1;pw--)for(const dd of ["Sun","Sat","Fri","Thu","Wed","Tue","Mon"]){if(pw===w&&dd===day)continue;const pv=L[`w${pw}|${dd}|${s}|${k}`];if(pv&&pv[f])return pv[f]}return ""};
