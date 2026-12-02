@@ -67,7 +67,7 @@ function setLoad(name,v,bw,range){const reps=parseFloat(v.reps)||0;if(!reps)retu
  const P=window.F2C_per?F2C_per({name,reps:range||""}):{mult:1};
  if(kind==="bw"){const n=String(name).toLowerCase(),f=(BWF.find(([re])=>re.test(n))||[0,0])[1];return Math.round((bw*f+add)*reps*(P.side?2:1))}
  return Math.round(add*reps*P.mult)}
-window.F2C_setLoad=(name,v,range)=>setLoad(name,v,shape().wt,range);window.F2C_volume=p=>volume(p||"day");
+window.F2C_setLoad=(name,v,range)=>setLoad(name,v,shape().wt,range);window.F2C_volume=p=>volume(p||"day");window.F2C_musclesOf=musclesOf;
 function volume(period){const t=T(),r=t.rec(),L=r.log||{},names={},bw=shape().wt;
  const ranges={},setsN={};((r.plan||{}).days||[]).forEach(d=>(d.exercises||[]).forEach(x=>{names[t.slug(x.name)]=x.name;ranges[t.slug(x.name)]=x.reps||"";setsN[t.slug(x.name)]=x.sets;setsN[String(d.day||"").slice(0,3)+"|"+t.slug(x.name)]=x.sets}));
  Object.values(r.swaps||{}).forEach(n=>names[t.slug(n)]=n);

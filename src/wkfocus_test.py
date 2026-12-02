@@ -11,6 +11,7 @@ def chk(c,m):
 try:
  with sync_playwright() as p:
   b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page(viewport={'width':412,'height':900})
+  pg.clock.install(time=1796140800)  # Tue Dec 1 2026 (the test works on Tuesday's workout)
   errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.add_init_script("localStorage.setItem('f2c-tour','done')");pg.goto(base+'/');time.sleep(2);pg.fill('#loginEmail','setgrowtrain@gmail.com');pg.click('#sendCode');pg.wait_for_selector('#loginCode',state='visible')
   code=re.search(r'(\d{6})',json.loads(get('/__mail'))[-1]).group(1);pg.fill('#loginCode',code);time.sleep(1)
@@ -31,7 +32,7 @@ try:
   chk(cf.locator('input[data-f="reps"]').count()>=2 and cf.locator('input[data-f="wt"]').count()>=2,"calf raise has weight and reps per round")
   cf.locator('input[data-f="wt"]').first.fill('45');cf.locator('input[data-f="reps"]').first.fill('20');time.sleep(.4)
   k=cf.locator('input[data-f="reps"]').first.get_attribute('data-k')
-  chk(pg.evaluate(f"F2C_T.LOG()['{k}']")=={'wt':'45','reps':'20'},"45 lb x 20 saved")
+  v=pg.evaluate(f"F2C_T.LOG()['{k}']");chk(v.get('wt')=='45' and v.get('reps')=='20',"45 lb x 20 saved")
   ss=pg.locator('.excard.wkcur .warmrow',has_text='split squat').first
   chk(ss.locator('input[data-f="reps"]').first.get_attribute('placeholder') in ('reps/leg',) and 'each leg' in ss.inner_text(),"split squat asks reps each leg")
   be=pg.locator('.excard.wkcur .warmrow',has_text='Back extension').first

@@ -108,6 +108,12 @@ between('document.getElementById("reviseBtn").onclick=async()=>{', 'function lis
   await F2C_submit("revise",prompt,{fileIds:F2C_planFiles().ids.slice(0,10),meta:{kind:"revise"}});
   document.getElementById("reviseText").value="";st.textContent=errCopy({code:"queued"});
  }catch(e){st.textContent=errCopy(e)}finally{b.disabled=false}};
+/* v2.31: plan updates the app starts on its own (adapt.js), with the same prompt as "Ask for a change" */
+window.F2C_autoRevise=async function(change,kind){if(BUSY)return;const old=athletes[cur].plan;if(!old)return;
+ const prog=window.F2C_progressText?F2C_progressText():"";
+ const prompt=METHOD+"\n\nATHLETE INTAKE\n"+intakeText(A())+"\n\nCURRENT PLAN (JSON, with workouts)\n"+JSON.stringify(old)+(prog?"\n\nPROGRESS FROM THE APP\n"+prog:"")+"\n\nREQUESTED CHANGE\n"+change+
+  "\n\nApply the change if it is safe and sensible; if it conflicts with the rules or the evidence, keep the plan sound and explain why in summary.\n\n"+ADJUST_RULES;
+ return F2C_submit("revise",prompt,{fileIds:F2C_planFiles().ids.slice(0,10),meta:{kind:"auto-"+(kind||"update")}})};
 
 ''')
 
@@ -199,7 +205,7 @@ exec(open('/home/claude/v2/patch_extra.py',encoding='utf-8').read())
 exec(open('/home/claude/v2/patch_fast.py',encoding='utf-8').read())
 
 # ---------- v2 module, loaded before the service worker line ----------
-mod = open(module, encoding='utf-8').read() + '\n' + open('/home/claude/v2/holo.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/workout.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/water.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/prep.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/sport.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/wear.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/supp.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/pain.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/setup.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/cards.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/library.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/focus.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/family.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/coachplan.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/nest.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/tour.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/voice.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/daily.js', encoding='utf-8').read()
+mod = open(module, encoding='utf-8').read() + '\n' + open('/home/claude/v2/holo.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/workout.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/water.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/prep.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/sport.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/wear.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/supp.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/pain.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/setup.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/cards.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/library.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/focus.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/family.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/coachplan.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/nest.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/tour.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/voice.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/daily.js', encoding='utf-8').read() + '\n' + open('/home/claude/v2/adapt.js', encoding='utf-8').read()
 rep('<script>if("serviceWorker" in navigator)', '<script>\n' + mod + '\n</script>\n<script>if("serviceWorker" in navigator)')
 
 open(dst, 'w', encoding='utf-8').write(s)
