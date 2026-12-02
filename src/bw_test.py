@@ -35,6 +35,16 @@ try:
   chk(v=='0.5' and L and L.get('min')=='0.5' and L.get('done') is True,f"Stop fills minutes and checks the round ({v}, {L})")
   bw.locator('input[data-f="min"]').first.fill('5');time.sleep(.4)
   chk(pg.evaluate(f"F2C_T.LOG()['{k}'].min")=='5',"typed 5 minutes saved")
+  # stairs: 14 steps, 15 trips in each of 2 rounds = 840 steps
+  bw=pg.locator('.warmrow',has_text='Backward walk').first
+  bw.locator('[data-stairs]').fill('14');tr=bw.locator('input[data-f="trips"]')
+  chk(tr.count()>=2,"each round has a trips box")
+  tr.nth(0).fill('15');tr.nth(1).fill('15');time.sleep(.5)
+  tot=bw.locator('[data-stairtot]').inner_text();print('   ',tot)
+  chk('840 steps' in tot and pg.evaluate("F2C_T.rec().stairSteps")==14,"30 trips x 14 steps x 2 = 840 steps, stair count saved")
+  pg.evaluate("()=>{F2C_T.show('today');F2C_T.show('workouts')}");time.sleep(.8)
+  chk('840 steps' in pg.locator('.warmrow',has_text='Backward walk').first.inner_text(),"total still there after leaving and coming back")
+  bw=pg.locator('.warmrow',has_text='Backward walk').first
   cf=pg.locator('.warmrow',has_text='Calf raise').first
   chk('hold 2 seconds at the bottom' in cf.inner_text(),"calf raise says the pause is at the bottom")
   chk('blank for bodyweight' in cf.inner_text() and cf.locator('input[data-f="wt"]').first.get_attribute('placeholder') in ('BW',) ,"blank weight means bodyweight (placeholder BW)")
