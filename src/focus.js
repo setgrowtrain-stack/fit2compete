@@ -23,10 +23,13 @@ window.F2C_wkDecorate=function(v,XS,w,day){const cards=[...v.querySelectorAll(":
    c.insertAdjacentHTML("afterbegin",`<div class="sstag"><span class="sschip">${L}${j+1}</span><div><b>${nm} ${L} · ${j+1} of ${u.length}</b><small>${j<u.length-1?`Do a set, then go straight to ${L}${j+2}`:`Then rest and start the next round at ${L}1`}</small></div>${j===0&&!ro?`<button type="button" class="linkbtn small" data-ssun="${ix}">Unlink</button>`:""}</div>`)})});
  if(!ro)cards.forEach((c,ix)=>{if(ix===cards.length-1)return;const a=U.find(u=>u.includes(ix)),b=U.find(u=>u.includes(ix+1));if(a===b||a[a.length-1]!==ix||a.length+b.length>4)return;
   c.insertAdjacentHTML("beforeend",`<button type="button" class="sslink" data-sslink="${ix}"><svg viewBox="0 0 24 24" class="wic"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>${a.length===1?"Superset":"Add to "+NAMES[a.length].toLowerCase()} with ${e_(SW(XS[ix+1]).name)}</button>`)});
- v._ws={XS,slugs,U,w,day,cards};focus(v)};
+ v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}focus(v)};
 function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w}|${S.day}`,on=!!(mine&&!A.showAll);
  v.classList.toggle("wkfocus",on);v.querySelectorAll(".wkstep,.wknav").forEach(x=>x.remove());S.cards.forEach(c=>c.classList.remove("wkhide","wkcur"));
- if(!mine)return;const n=S.U.length,i=Math.max(0,Math.min(n-1,A.step||0)),u=S.U[i];
+ if(!mine)return;const n=S.U.length;
+ /* v2.33: a workout (or a later part of the day) opens on the first exercise not checked off yet, so morning work is skipped */
+ if(on&&!A.sk){A.sk=1;let j=Math.max(0,A.step||0);while(j<n-1&&unitDone(S,S.U[j]))j++;A.step=j;window.F2C_wkSaveActive&&F2C_wkSaveActive()}
+ const i=Math.max(0,Math.min(n-1,A.step||0)),u=S.U[i];
  const names=u.map(ix=>SW(S.XS[ix]).name),label=u.length>1?`${NAMES[u.length]}: ${names.join(" + ")}`:names[0];
  const top=`<div class="wkstep"><div class="wkstepTop"><b>${on?`Exercise ${i+1} of ${n}${(()=>{const c=u.length===1&&S.cards[u[0]].querySelectorAll(".warmrow").length;return c>1?` · Move ${Math.min(c,((A.subs||{})[i]||0)+1)} of ${c}`:""})()}`:"All exercises"}</b><button type="button" class="linkbtn small" data-wkall>${on?"See all":"One at a time"}</button></div>${on?`<div class="wkprog"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="wksteplabel">${e_(label)}</span>`:""}</div>`;
  if(!on){S.cards[0].insertAdjacentHTML("beforebegin",top);return}
@@ -43,6 +46,19 @@ function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w
  const nx=i<n-1?SW(S.XS[S.U[i+1][0]]).name:"";
  S.cards[u[u.length-1]].insertAdjacentHTML("afterend",`<div class="wknav"><button type="button" class="btn" data-wkprev ${i===0&&!sub?"disabled":""}>‹ Back</button><button type="button" class="btn primary" data-wknext>${i===n-1&&sub>=mv.length-1?"Finish workout":"Next ›"}</button>${mv.length>1&&sub<mv.length-1?`<small>Up next: ${e_((mv[sub+1].querySelector(":scope > div > b")||{}).textContent||"")}</small>`:nx?`<small>Up next: ${e_(nx)}</small>`:""}</div>`);
  ready(v)}
+function unitDone(S,u){const b=u.flatMap(ix=>[...S.cards[ix].querySelectorAll("[data-f='done']")]);return b.length>0&&b.every(x=>x.checked)}
+/* v2.33: checking off the last set of an exercise (or KOT move) moves on to the next one by itself after a moment */
+let autoT=null;
+function autoNext(v){clearTimeout(autoT);const A=act();if(!A||!v.classList.contains("wkfocus"))return;const S=v._ws,sb=v._sub||{},i=A.step||0,tag=i+"|"+(sb.sub||0);
+ const vis=[...v.querySelectorAll(".excard.wkcur [data-f='done']")].filter(x=>!x.closest(".wmhide"));if(!vis.length||!vis.every(x=>x.checked))return;
+ const moreSub=sb.m>1&&sb.i===i&&sb.sub<sb.m-1;let j=i+1;while(j<S.U.length&&unitDone(S,S.U[j]))j++;
+ if(!moreSub&&j>=S.U.length)return; /* last one: Finish stays pulsing, nothing finishes on its own */
+ const nm=moreSub?((v.querySelectorAll(".excard.wkcur .warmrow")[sb.sub+1]||{}).querySelector?.(":scope > div > b")||{}).textContent:SW(S.XS[S.U[j][0]]).name;
+ toast(`Done. Next: ${nm||"next exercise"}`);
+ autoT=setTimeout(()=>{const B=act(),sb2=v._sub||{};if(!B||(B.step||0)+"|"+(sb2.sub||0)!==tag)return;
+  const vis2=[...v.querySelectorAll(".excard.wkcur [data-f='done']")].filter(x=>!x.closest(".wmhide"));if(!vis2.every(x=>x.checked))return;
+  if(moreSub){go(v,1);return}B.step=j;window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);window.scrollTo(0,0)},1500)}
+function toast(t){let el=document.getElementById("wktoast");if(!el){el=document.createElement("div");el.id="wktoast";document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),1700)}
 function ready(v){const S=v._ws;if(!S||!v.classList.contains("wkfocus"))return;const boxes=[...v.querySelectorAll(".excard.wkcur [data-f='done']")].filter(x=>!x.closest(".wmhide")),b=v.querySelector("[data-wknext]");
  if(!b)return;const done=boxes.length&&boxes.every(x=>x.checked);b.classList.toggle("ready",!!done);
  const last=b.textContent.indexOf("Finish")>=0;b.textContent=done?(last?"All sets done · Finish workout":"All sets done · Next ›"):(last?"Finish workout":"Next ›")}
@@ -56,7 +72,7 @@ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest
  if(t.dataset.sslink!=null){const ix=+t.dataset.sslink,a=S.U.find(u=>u.includes(ix)),b=S.U.find(u=>u.includes(ix+1));if(!a||!b)return;
   const mine=new Set(a.concat(b).map(k=>S.slugs[k]));const G=groups(S.day).filter(g=>!g.some(s=>mine.has(s)));G.push(a.concat(b).map(k=>S.slugs[k]));setGroups(S.day,G);redraw();return}
  if(t.dataset.ssun!=null){const s=S.slugs[+t.dataset.ssun];setGroups(S.day,groups(S.day).filter(g=>!g.includes(s)));redraw();return}});
-document.addEventListener("change",e=>{if(e.target&&e.target.dataset&&e.target.dataset.f==="done"){const v=document.getElementById("v-workouts");if(v)setTimeout(()=>ready(v),0)}});
+document.addEventListener("change",e=>{if(e.target&&e.target.dataset&&e.target.dataset.f==="done"){const v=document.getElementById("v-workouts");if(v)setTimeout(()=>{ready(v);if(e.target.checked)autoNext(v);else clearTimeout(autoT)},0)}});
 window.F2C_wkFocusCard=function(s){const v=document.getElementById("v-workouts"),A=act();if(!v||!v._ws||!A||!s)return;const ix=v._ws.slugs.indexOf(s);if(ix<0)return;
  A.step=Math.max(0,v._ws.U.findIndex(u=>u.includes(ix)));window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v)};
 window.F2C_ssRest=function(k){const p=String(k||"").split("|");if(p.length<3)return null;const g=groups(p[1]).find(g=>g.includes(p[2]));if(!g)return null;return g.indexOf(p[2])<g.length-1?10:null};
@@ -92,6 +108,8 @@ html.dark #v-workouts .excard{box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 1
 .wkstepTop{display:flex;justify-content:space-between;align-items:center}.wkstepTop b{font-size:.95rem}.wksteplabel{font-size:.8rem;color:var(--muted)}
 .wkprog{height:6px;border-radius:6px;background:var(--wd-tile2,rgba(127,127,127,.2));overflow:hidden}.wkprog i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
 .wknav{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin:12px 0 90px}.wknav .btn{padding:14px;font-size:1rem;border-radius:14px;justify-content:center}.wknav small{grid-column:1/-1;text-align:center;color:var(--muted)}
+#wktoast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-10px);background:#0f172a;color:#fff;padding:9px 14px;border-radius:999px;font-weight:600;font-size:.9rem;opacity:0;pointer-events:none;transition:.2s;z-index:1000;max-width:90vw;text-align:center}#wktoast.on{opacity:1;transform:translate(-50%,0)}
+.wkdone.part{border-color:var(--accent)}
 .wknav .ready{animation:wkpulse 1.4s ease-in-out infinite}@keyframes wkpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}50%{box-shadow:0 0 0 8px transparent}}`;
 document.head.appendChild(css);
 })();
