@@ -156,7 +156,7 @@ rep('function exCard(ex,i,w,L){const s=slug(ex.name),n=setsFor(ex.sets,w);',
 rep('''  <div class="rx"><span><b>${n}</b> × ${e_(ex.reps||"")}</span>''',
     '''  ${window.F2C_chip?F2C_chip(s):""}<div class="rx"><span><b>${n}</b> × ${e_(ex.reps||"")}</span>''')
 rep('''  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);''',
-    '''  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done&&!L[k].rir&&!L[k].min&&!L[k].trips&&!L[k].strokes)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);window.F2C_setChanged&&F2C_setChanged(k);''')
+    '''  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done&&!L[k].rir&&!L[k].min&&!L[k].trips&&!L[k].strokes&&!L[k].ft)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);window.F2C_setChanged&&F2C_setChanged(k);''')
 rep('const TEMPOS=[', 'const RIRS=[["","RIR"],["0","0"],["1","1"],["2","2"],["3","3"],["4","4+"]];\nconst TEMPOS=[')
 rep('''sets.push(`${e_(v.wt||"–")}×${e_(v.reps||"–")}''', '''sets.push(`${e_(v.wt||"–")}×${e_(v.reps||"–")}${v.rir?` <em>RIR ${e_(v.rir)}</em>`:""}''')
 

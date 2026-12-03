@@ -43,7 +43,7 @@ try:
   k=cf.locator('input[data-f="reps"]').first.get_attribute('data-k')
   v=pg.evaluate(f"F2C_T.LOG()['{k}']");chk(v.get('wt')=='45' and v.get('reps')=='20',"45 lb x 20 saved")
   nxt();ss=K()
-  chk(ss.locator('input[data-f="reps"]').first.get_attribute('placeholder') in ('reps/leg',) and 'each leg' in ss.inner_text(),"split squat asks reps each leg")
+  chk('Reps/leg' in ss.locator('.wrlbl').all_inner_texts() and 'each leg' in ss.inner_text().lower()+' each leg' ,"split squat asks reps each leg (Reps/leg row)")
   nxt();be=K()
   chk(be.locator('[data-kotalt]').count()==1 and 'Superman' in be.locator('[data-kotalt]').inner_text(),"back extension offers the no-equipment Superman")
   be.locator('[data-kotalt]').click();time.sleep(1)

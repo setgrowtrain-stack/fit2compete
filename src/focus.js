@@ -79,7 +79,13 @@ window.F2C_ssRest=function(k){const p=String(k||"").split("|");if(p.length<3)ret
 const css=document.createElement("style");css.textContent=`
 body:has(#v-workouts.wkfocus:not([hidden])) .appbar,body:has(#v-workouts.wkfocus:not([hidden])) #roster,body:has(#v-workouts.wkfocus:not([hidden])) #foot,
 #v-workouts.wkfocus>.wkbar,#v-workouts.wkfocus .sheethead,#v-workouts.wkfocus .wkdone,#v-workouts.wkfocus>.daychips{display:none!important}
-#v-workouts.wkfocus .wkstep{margin-top:0}#v-workouts.wkfocus .warmrow.wmhide{display:none}
+#v-workouts.wkfocus .wkstep{margin-top:0}
+#v-workouts .excard{min-width:0;max-width:100%;overflow:hidden}#v-workouts .excard>*{min-width:0}#v-workouts .excard .exhead>div:not(.libthumb){flex:1;min-width:0}
+/* v2.34: less space in a running workout: a warm-up card shows only the current move; long names and the last-time line take one line */
+#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .warmhint,#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .rx,#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .exhead .exnote,#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .exhead .libthumb{display:none}
+#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .exhead h4{display:block;font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-workouts.wkfocus .lastwrap{align-items:center;margin:2px 0}#v-workouts.wkfocus .lasttime{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .warmrow.wr2{border-top:0;padding-top:0}#v-workouts.wkfocus .warmrow.wmhide{display:none}
 /* v2.30.5: tighter exercise cards: name and notes on one line, small photo and video button, less padding */
 #v-workouts .excard{padding:10px 12px;margin:8px 0}
 #v-workouts .excard .exhead{gap:8px;align-items:flex-start;margin:0}

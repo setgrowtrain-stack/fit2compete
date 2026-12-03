@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796256202";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796341608";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -2068,7 +2068,7 @@ function rWorkouts(){const p=rec().plan,v=$("v-workouts"),W=weekCount();
  $("wPrev").onclick=()=>{ui.week--;saveUI();rWorkouts()};$("wNext").onclick=()=>{ui.week++;saveUI();rWorkouts()};
  v.querySelectorAll(".dchip").forEach(b=>b.onclick=()=>{ui.day=b.dataset.day;saveUI();rWorkouts()});
  v.querySelectorAll("[data-k]").forEach(el=>el.addEventListener(el.type==="checkbox"?"change":"input",()=>{const L=LOG(),k=el.dataset.k,f=el.dataset.f;L[k]=L[k]||{};L[k][f]=el.type==="checkbox"?el.checked:el.value.trim();
-  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done&&!L[k].rir&&!L[k].min&&!L[k].trips&&!L[k].strokes)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);window.F2C_setChanged&&F2C_setChanged(k);
+  if(!L[k].wt&&!L[k].reps&&!L[k].t&&!L[k].done&&!L[k].rir&&!L[k].min&&!L[k].trips&&!L[k].strokes&&!L[k].ft)delete L[k];if(el.tagName==="SELECT")el.classList.toggle("on",!!el.value);window.F2C_setChanged&&F2C_setChanged(k);
   const row=el.closest(".setrow");if(row&&f==="done")row.classList.toggle("isdone",el.checked);touch();if(f==="done"&&window.F2C_setDone)F2C_setDone(k,el.checked)}));
  v.querySelectorAll("[data-vid]").forEach(b=>b.onclick=()=>{const box=b.nextElementSibling;box.hidden=!box.hidden;if(!box.hidden)box.querySelector("input").focus()});
  v.querySelectorAll("[data-vidsave],[data-vidclear]").forEach(b=>b.onclick=async()=>{const i=+(b.dataset.vidsave??b.dataset.vidclear),ex=XS[i],box=b.closest(".vidbox"),st=box.querySelector(".status");
@@ -3615,7 +3615,7 @@ const st=document.createElement("style");st.textContent=`.setbtns{display:flex;f
 .wkbar2{position:fixed;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:900;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:#0f172a;color:#f8fafc;border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:720px;margin:0 auto}
 .wkbar2 .label{color:#94a3b8;font-size:11px;display:block}.wkbar2 b{font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1}
 .wkbar2 .rest{display:grid;grid-template-columns:auto auto auto auto;grid-template-areas:"l t t t" "b b b b" "m p s s";gap:4px 6px;align-items:center}.wkbar2 .rest .label{grid-area:l}.wkbar2 .rest b{grid-area:t;font-size:28px}.wkbar2 .rest b.last{color:#fbbf24}
-.wkbar2 .rest.idle{display:grid;grid-template-columns:1fr;grid-template-areas:none}.wkbar2 .rest.idle b{font-size:22px}.wkbar2 .rest.idle .muted{color:#94a3b8}
+.wkbar2 .rest.idle{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.wkbar2 .rest.idle>*{grid-area:auto}.wkbar2 .rest.idle .muted{flex-basis:100%;font-size:.8rem}.wkbar2 .rest.idle b{font-size:22px}.wkbar2 .rest.idle .muted{color:#94a3b8}
 .restbar{grid-area:b;height:6px;border-radius:3px;background:#334155;overflow:hidden}.restbar i{display:block;height:100%;background:#22d3ee;transition:width .2s linear}.rest.work .restbar i{background:#f97316}.rest.work [data-r=wstop]{grid-area:s;background:#1e293b;color:#fff;border:0;border-radius:8px;padding:6px 8px;font-weight:600}
 .wkbar2 .rest button{background:#1e293b;color:#f8fafc;border:0;border-radius:8px;padding:6px 8px;font-weight:600}.wkbar2 .rest [data-r=skip]{grid-area:s}
 .wkbar2 .fin{background:#22c55e;color:#04210f;border:0}.wkbar2.go{animation:wkgo 1.5s}@keyframes wkgo{0%,40%{background:#16a34a}100%{background:#0f172a}}
@@ -3656,12 +3656,17 @@ function items(ex){const n=String(ex.name||""),l=n.toLowerCase();
 const stairN=()=>{try{return +(window.F2C_T.rec().stairSteps)||0}catch(e){return 0}};
 function stairTot(keys,L){const n=stairN();let trips=0,rounds=0;keys.forEach(k=>{const t=+((L[k]||{}).trips)||0;if(t){trips+=t;rounds++}});return {n,trips,rounds,steps:trips*n*2}}
 function stairTxt(keys,L){const x=stairTot(keys,L);return x.n&&x.trips?`${x.trips} trip${x.trips>1?"s":""} × ${x.n} steps × 2 (up and down) = <b>${x.steps.toLocaleString("en-US")} steps</b>`:x.trips?"Put in your stair count to see total steps.":""}
-function stairLine(keys,L){return `<div class="stairs"><label class="small">Steps on your stairs <input class="warmwt" type="number" inputmode="numeric" min="1" step="1" data-stairs="1" value="${stairN()||""}" placeholder="14" aria-label="Steps on your staircase"></label><p class="small stairtot" data-stairtot="${esc(keys.join(","))}">${stairTxt(keys,L)}</p></div>`}
+function stairLine(keys,L){return `<label class="small stairs">Stair count <input class="warmwt" type="number" inputmode="numeric" min="1" step="1" data-stairs="1" value="${stairN()||""}" placeholder="14" aria-label="Steps on your staircase"></label><span class="small stairtot" data-stairtot="${esc(keys.join(","))}">${stairTxt(keys,L)}</span>`}
 const stairUpd=()=>{try{const L=window.F2C_T.LOG();document.querySelectorAll("[data-stairtot]").forEach(p=>p.innerHTML=stairTxt(p.dataset.stairtot.split(","),L))}catch(e){}};
 document.addEventListener("input",e=>{const t=e.target;if(!t||!t.matches)return;
  if(t.matches("[data-stairs]")){const r=window.F2C_T.rec();if(t.value)r.stairSteps=+t.value;else delete r.stairSteps;window.F2C_T.touch();stairUpd()}
  else if(t.matches('[data-f="trips"]'))setTimeout(stairUpd,0)});
-(function(){const st=document.createElement("style");st.textContent=`.warmtrips,.warmreps{margin-top:4px}.kotalt{display:block;margin-top:6px;text-align:left}.warmrow .libthumb{float:left;width:48px;height:48px;margin:0 8px 4px 0}.stairs{margin-top:8px}.stairs label{display:flex;align-items:center;gap:6px}.stairs .warmwt{width:64px}.stairtot{margin:6px 0 0}`;document.head.appendChild(st)})();
+(function(){const st=document.createElement("style");st.textContent=`.warmtrips,.warmreps{margin-top:4px}.kotalt{display:block;margin-top:6px;text-align:left}.warmrow .libthumb{float:left;width:48px;height:48px;margin:0 8px 4px 0}.stairs{display:inline-flex;align-items:center;gap:6px}.stairs .warmwt{width:58px}.stairtot{flex-basis:100%;color:var(--muted)}
+.warmrow.wr2{display:block;padding:8px 0}.wrhead{display:grid;grid-template-columns:56px 1fr;column-gap:10px;align-items:start;line-height:1.25;margin-bottom:8px}.wrhead>*{grid-column:2}.wrhead>.libthumb{grid-column:1;grid-row:1 / span 3}.wrhead:not(:has(.libthumb)){display:block}.wrhead b{font-size:1rem}.wrhead>a{justify-self:start}.warmrow.wr2 .libthumb{float:none;width:56px;height:56px;margin:0;flex:none}
+.wrhow{margin:2px 0 0;font-size:.84rem;color:var(--muted);line-height:1.35}
+.wrgrid{display:grid;grid-template-columns:auto repeat(var(--r),minmax(54px,1fr));gap:6px 8px;align-items:center}.wrgrid .warmwt{width:100%;margin:0;min-width:0;height:40px}.wrlbl{font-size:.8rem;font-weight:600;color:var(--muted);white-space:nowrap}.wrcolh{font-size:.72rem;color:var(--muted);text-align:center}.wrgrid .chk{justify-self:center}
+.wrfoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px}.wrfoot .bwtimer{flex:none}`;document.head.appendChild(st)})();
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-bwmode]");if(!b)return;const T=window.F2C_T,r=T.rec();if(r.bwMode==="sled")delete r.bwMode;else r.bwMode="sled";T.touch();const y=scrollY;T.show("workouts");requestAnimationFrame(()=>scrollTo(0,y))});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-kotalt]");if(!b)return;const T=window.F2C_T,r=T.rec(),k=T.slug(b.dataset.kotalt);r.kotAlt=r.kotAlt||{};if(r.kotAlt[k])delete r.kotAlt[k];else r.kotAlt[k]=1;T.touch();const y=scrollY;T.show("workouts");requestAnimationFrame(()=>scrollTo(0,y))});
 let BWT=null,BAC=null;const bmm=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const bbeep=(f,d)=>{try{BAC=BAC||new (window.AudioContext||window.webkitAudioContext)();if(BAC.state==="suspended")BAC.resume();const o=BAC.createOscillator(),g=BAC.createGain(),t=BAC.currentTime;o.type="square";o.frequency.value=f;o.connect(g);g.connect(BAC.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.4,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d+0.02)}catch(x){}};
@@ -3685,12 +3690,22 @@ document.addEventListener("input",saveMv);document.addEventListener("change",sav
 window.F2C_warmRows=function(ex,w,day,s,n,L){const it=items(ex);if(!it)return null;
  const rounds=Math.max(1,Math.min(6,n));let h=`<p class="muted small warmhint">${rounds>1?rounds+" rounds. Put in weight and reps, then check off each move.":"Check off each move as you do it."}${ex.reps?" "+esc(ex.reps):""}${ex.tempo?" · "+esc(ex.tempo):""}</p>`;
  const lastWt=(k,f)=>{f=f||"wt";for(let pw=w;pw>=1;pw--)for(const dd of ["Sun","Sat","Fri","Thu","Wed","Tue","Mon"]){if(pw===w&&dd===day)continue;const pv=L[`w${pw}|${dd}|${s}|${k}`];if(pv&&pv[f])return pv[f]}return ""};
- it.forEach((m,i)=>{const arm=/rotation|raise|dumbbell|curl|press|row/i.test(m.name)&&!/tibialis|calf/i.test(m.name),noWt=/backward walk|tibialis|superman/i.test(m.name),timed=/backward walk/i.test(m.name),reps=m.kot&&!timed,leg=/split squat|lunge|single.?leg/i.test(m.name);let boxes="";const rk=[];
-  for(let r=1;r<=rounds;r++){const k=i*rounds+r,key=`w${w}|${day}|${s}|${k}`,v=L[key]||{};(window.F2C_KI=window.F2C_KI||{})[key]={ex:m.name,range:ex.reps||"",sets:rounds,rest:"20 s"};
-   const prev=noWt?"":lastWt(k);rk.push(key);
-   boxes+=`<div class="warmcol">${timed?`<input class="warmwt warmmin" type="number" inputmode="decimal" min="0" step="0.5" data-k="${key}" data-f="min" value="${esc(v.min||"")}" placeholder="${esc(lastWt(k,"min")||"min")}" aria-label="${esc(m.name)} round ${r} minutes"><input class="warmwt warmtrips" type="number" inputmode="numeric" min="0" step="1" data-k="${key}" data-f="trips" value="${esc(v.trips||"")}" placeholder="trips" aria-label="${esc(m.name)} round ${r} trips up and down the stairs">`:noWt?"":`<input class="warmwt" type="number" inputmode="decimal" min="0" step="2.5" data-k="${key}" data-f="wt" value="${esc(v.wt||"")}" placeholder="${esc(prev||"BW")}" aria-label="${esc(m.name)} round ${r} weight in pounds${arm?" each arm":""}, blank for bodyweight">`}${reps?`<input class="warmwt warmreps" type="number" inputmode="numeric" min="0" step="1" data-k="${key}" data-f="reps" value="${esc(v.reps||"")}" placeholder="${esc(lastWt(k,"reps")||(leg?"reps/leg":"reps"))}" aria-label="${esc(m.name)} round ${r} reps${leg?" each leg":""}">`:""}<label class="chk"><input type="checkbox" data-k="${key}" data-f="done" ${v.done?"checked":""}><span class="sr">${esc(m.name)}, round ${r} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label></div>`}
+ const sled=(()=>{try{return window.F2C_T.rec().bwMode==="sled"}catch(e){return false}})();
+ it.forEach((m,i)=>{const arm=/rotation|raise|dumbbell|curl|press|row/i.test(m.name)&&!/tibialis|calf/i.test(m.name),noWt=/backward walk|tibialis|superman/i.test(m.name),timed=/backward walk/i.test(m.name),reps=m.kot&&!timed,leg=/split squat|lunge|single.?leg/i.test(m.name);const rk=[];
+  /* v2.34: one compact grid per move. Left column says what goes in the boxes; one column per round. */
+  const rows=[];const cell=(f,key,v,ph,lbl,step,mode)=>`<input class="warmwt" type="number" inputmode="${mode||"numeric"}" min="0" step="${step||1}" data-k="${key}" data-f="${f}" value="${esc(v[f]||"")}" placeholder="${esc(ph)}" aria-label="${esc(m.name)} ${lbl}">`;
+  const R=[];for(let r=1;r<=rounds;r++){const k=i*rounds+r,key=`w${w}|${day}|${s}|${k}`,v=L[key]||{};(window.F2C_KI=window.F2C_KI||{})[key]={ex:m.name,range:ex.reps||"",sets:rounds,rest:"20 s"};rk.push(key);R.push({r,k,key,v})}
+  const rr=rounds>1?` round `:"";
+  if(timed){rows.push(["Minutes",R.map(x=>cell("min",x.key,x.v,lastWt(x.k,"min")||"min",rr+x.r+" minutes",0.5,"decimal"))]);
+   rows.push(sled?["Feet",R.map(x=>cell("ft",x.key,x.v,lastWt(x.k,"ft")||"ft",rr+x.r+" feet pulled",5))]:["Trips",R.map(x=>cell("trips",x.key,x.v,lastWt(x.k,"trips")||"trips",rr+x.r+" trips up and down the stairs"))])}
+  else if(!noWt)rows.push([arm?"lb each":"lb",R.map(x=>cell("wt",x.key,x.v,lastWt(x.k)||"BW",rr+x.r+" weight in pounds, blank for bodyweight",2.5,"decimal"))]);
+  if(reps)rows.push([leg?"Reps/leg":"Reps",R.map(x=>cell("reps",x.key,x.v,lastWt(x.k,"reps")||"reps",rr+x.r+" reps"))]);
+  rows.push(["Done",R.map(x=>`<label class="chk"><input type="checkbox" data-k="${x.key}" data-f="done" ${x.v.done?"checked":""}><span class="sr">${esc(m.name)}, round ${x.r} done</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></label>`)]);
+  const grid=`<div class="wrgrid" style="--r:${rounds}">${rounds>1?`<span></span>${R.map(x=>`<span class="wrcolh">Round ${x.r}</span>`).join("")}`:""}${rows.map(([l,c])=>`<span class="wrlbl">${l}</span>${c.join("")}`).join("")}</div>`;
   const ph=m.lib&&window.F2C_libImgBtn?F2C_libImgBtn(m.lib,m.name):"";
-  h+=`<div class="warmrow"><div>${ph}<b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="muted small">${esc(m.how)}</p>`:""}${timed?`<p class="muted small warmunit">Top: minutes. Bottom: trips up and down (optional).</p>${stairLine(rk,L)}<button type="button" class="btn small bwtimer" data-bwt="${esc(rk.join(","))}">${BWT&&BWT.keys===rk.join(",")?"■ Stop · "+bmm((Date.now()-BWT.start)/1000):"▶ Start timer"}</button>`:noWt?"":`<p class="muted small warmunit">Top: lb${arm?" in each hand":""} (blank = bodyweight). Bottom: reps${leg?" each leg":""}.</p>`}${!noWt&&!reps?"":noWt&&reps?`<p class="muted small warmunit">Reps${leg?" each leg":""} per round.</p>`:""}${m.alt?`<button type="button" class="linkbtn small kotalt" data-kotalt="${esc(m.main)}">${m.altOn?"⇄ Back to "+esc(m.main):"⇄ No equipment? Use "+esc(m.alt)}</button>`:""}</div><div class="warmchk">${boxes}</div></div>`});
+  const tbtn=timed?`<button type="button" class="btn small bwtimer" data-bwt="${esc(rk.join(","))}">${BWT&&BWT.keys===rk.join(",")?"■ Stop · "+bmm((Date.now()-BWT.start)/1000):"▶ Timer"}</button>`:"";
+  const extra=timed?`<div class="wrfoot">${tbtn}${sled?`<span class="small muted">Sled: feet per round.</span>`:stairLine(rk,L)}<button type="button" class="linkbtn small" data-bwmode>${sled?"Using stairs?":"Using a sled?"}</button></div>`:"";
+  h+=`<div class="warmrow wr2"><div class="wrhead">${ph}<b>${esc(m.name)}</b> <a class="small" href="${esc(yt(m.q))}" target="_blank" rel="noopener">▶ How</a>${m.how?`<p class="wrhow">${esc(m.how)}</p>`:""}</div>${grid}${extra}${m.alt?`<button type="button" class="linkbtn small kotalt" data-kotalt="${esc(m.main)}">${m.altOn?"⇄ Back to "+esc(m.main):"⇄ No equipment? Use "+esc(m.alt)}</button>`:""}</div>`});
  return h};
 
 /* ---------- where you're training today ---------- */
@@ -5001,7 +5016,13 @@ window.F2C_ssRest=function(k){const p=String(k||"").split("|");if(p.length<3)ret
 const css=document.createElement("style");css.textContent=`
 body:has(#v-workouts.wkfocus:not([hidden])) .appbar,body:has(#v-workouts.wkfocus:not([hidden])) #roster,body:has(#v-workouts.wkfocus:not([hidden])) #foot,
 #v-workouts.wkfocus>.wkbar,#v-workouts.wkfocus .sheethead,#v-workouts.wkfocus .wkdone,#v-workouts.wkfocus>.daychips{display:none!important}
-#v-workouts.wkfocus .wkstep{margin-top:0}#v-workouts.wkfocus .warmrow.wmhide{display:none}
+#v-workouts.wkfocus .wkstep{margin-top:0}
+#v-workouts .excard{min-width:0;max-width:100%;overflow:hidden}#v-workouts .excard>*{min-width:0}#v-workouts .excard .exhead>div:not(.libthumb){flex:1;min-width:0}
+/* v2.34: less space in a running workout: a warm-up card shows only the current move; long names and the last-time line take one line */
+#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .warmhint,#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .rx,#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .exhead .exnote,#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .exhead .libthumb{display:none}
+#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .exhead h4{display:block;font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-workouts.wkfocus .lastwrap{align-items:center;margin:2px 0}#v-workouts.wkfocus .lasttime{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#v-workouts.wkfocus .excard.wkcur:has(.warmrow) .warmrow.wr2{border-top:0;padding-top:0}#v-workouts.wkfocus .warmrow.wmhide{display:none}
 /* v2.30.5: tighter exercise cards: name and notes on one line, small photo and video button, less padding */
 #v-workouts .excard{padding:10px 12px;margin:8px 0}
 #v-workouts .excard .exhead{gap:8px;align-items:flex-start;margin:0}

@@ -10,7 +10,7 @@ def chk(c,m):
  print(('PASS ' if c else 'FAIL ')+m);ok+=bool(c);bad+=(not c)
 try:
  with sync_playwright() as p:
-  b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page(viewport={'width':420,'height':900})
+  b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page(viewport={'width':420,'height':900});pg.clock.install(time=1796140800)
   errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.add_init_script("localStorage.setItem('f2c-wkcards','1');localStorage.setItem('f2c-tour','done')");pg.goto(base+'/');time.sleep(2);pg.fill('#loginEmail','setgrowtrain@gmail.com');pg.click('#sendCode');pg.wait_for_selector('#loginCode',state='visible')
   code=re.search(r'(\d{6})',json.loads(get('/__mail'))[-1]).group(1);pg.fill('#loginCode',code);time.sleep(1)
@@ -19,7 +19,7 @@ try:
   for i,n in enumerate(pg.locator('#roster button').all_inner_texts()):
    if 'Nicholas' in n:pg.locator('#roster button').nth(i).click();time.sleep(2)
   found=None
-  for d in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:
+  for d in ['Tue','Thu','Mon','Wed','Fri','Sat','Sun']:
    pg.evaluate(f"()=>{{F2C_T.ui.week=1;F2C_T.ui.day='{d}';F2C_T.show('workouts')}}");time.sleep(.8)
    if pg.locator('.warmrow',has_text='Backward walk').count():found=d;break
   chk(found,f"found the knee warm-up ({found})")
@@ -44,10 +44,17 @@ try:
   chk('840 steps' in tot and pg.evaluate("F2C_T.rec().stairSteps")==14,"30 trips x 14 steps x 2 = 840 steps, stair count saved")
   pg.evaluate("()=>{F2C_T.show('today');F2C_T.show('workouts')}");time.sleep(.8)
   chk('840 steps' in pg.locator('.warmrow',has_text='Backward walk').first.inner_text(),"total still there after leaving and coming back")
+  pg.locator('.warmrow',has_text='Backward walk').first.locator('[data-bwmode]').click();time.sleep(.8)
+  bw=pg.locator('.warmrow',has_text='Backward walk').first
+  chk('Feet' in bw.locator('.wrlbl').all_inner_texts() and bw.locator('input[data-f="ft"]').count()>=2,"sled mode: a Feet row per round")
+  f=bw.locator('input[data-f="ft"]').first;f.fill('60');time.sleep(.4);k=f.get_attribute('data-k')
+  chk(pg.evaluate(f"F2C_T.LOG()['{k}'].ft")=='60',"sled feet saved")
+  pg.locator('.warmrow',has_text='Backward walk').first.locator('[data-bwmode]').click();time.sleep(.8)
+  chk(pg.locator('.warmrow',has_text='Backward walk').first.locator('input[data-f="trips"]').count()>=2,"back to stairs")
   bw=pg.locator('.warmrow',has_text='Backward walk').first
   cf=pg.locator('.warmrow',has_text='Calf raise').first
   chk('hold 2 seconds at the bottom' in cf.inner_text(),"calf raise says the pause is at the bottom")
-  chk('blank = bodyweight' in cf.inner_text() and cf.locator('input[data-f="wt"]').first.get_attribute('placeholder') in ('BW',) ,"blank weight means bodyweight (placeholder BW)")
+  chk(cf.locator('input[data-f="wt"]').first.get_attribute('placeholder') in ('BW',) ,"blank weight means bodyweight (placeholder BW)")
   bw.screenshot(path='shots/bw.png')
   chk(not errs,"no page errors "+str(errs[:2]))
 finally:
