@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796341608";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796428316";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -3755,7 +3755,14 @@ function whoopFor(key,re){try{const W=((window.F2C_X||{}).whoop||{}).workouts||[
  const d=new Date(F2C_T.weekDate(w));d.setDate(d.getDate()+di);const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
  const same=W.filter(x=>x.d===ds);return same.find(x=>re.test(x.sp||""))||null}catch(e){return null}}
 window.F2C_whoopFor=whoopFor;
-(function(){const st=document.createElement("style");st.textContent=`.setrow.simple:has(.whoopline){flex-wrap:wrap}.whoopline{flex-basis:100%;order:9;font-size:.8rem;color:var(--muted);margin:6px 0 0 34px}.whoopline b{color:var(--ink)}.setrow.simple .rowbox{display:flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px}.rowbox .warmwt{width:70px}.rowbox .spm{color:var(--muted);font-weight:700}`;document.head.appendChild(st)})();
+/* v2.35: every WHOOP workout on a plan day (track, sprints, lifting, anything), shown once above the exercises. Rowing also shows on its own row. */
+const wfmt=W=>{const mn=Math.round((new Date(W.e)-new Date(W.s))/6e4),z=W.z||[],hard=(z[3]||0)+(z[4]||0)+(z[5]||0),t=new Date(W.s).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+ return `<div class="wdrow"><b>${esc(W.sp||"Workout")}</b> ${t} · ${mn} min${W.av?` · avg ${W.av} / max ${W.mx} bpm`:""}${W.st!=null?` · strain ${W.st}`:""}${W.kc?` · ${W.kc} cal`:""}${z.length?`<div class="wdz">${z.map((m,j)=>`<span class="z${j}">Z${j} ${m||0}m</span>`).join("")}</div><div class="small muted">${hard} min in zones 3 to 5, ${(z[1]||0)+(z[2]||0)} min easy (zones 1 and 2).</div>`:""}</div>`};
+window.F2C_whoopDay=function(w,day){try{const W=((window.F2C_X||{}).whoop||{}).workouts||[];if(!W.length)return "";const d=new Date(F2C_T.weekDate(w));d.setDate(d.getDate()+F2C_T.DAYS7.indexOf(day));
+ const ds=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),same=W.filter(x=>x.d===ds).sort((a,b)=>String(a.s).localeCompare(String(b.s)));
+ return same.length?`<div class="wdwhoop"><span class="label">WHOOP today</span>${same.map(wfmt).join("")}</div>`:""}catch(e){return ""}};
+(function(){const st=document.createElement("style");st.textContent=`.setrow.simple:has(.whoopline){flex-wrap:wrap}.whoopline{flex-basis:100%;order:9;font-size:.8rem;color:var(--muted);margin:6px 0 0 34px}.whoopline b{color:var(--ink)}.setrow.simple .rowbox{display:flex;gap:6px;align-items:center;margin-left:auto;margin-right:8px}.rowbox .warmwt{width:70px}.rowbox .spm{color:var(--muted);font-weight:700}
+.wdwhoop{border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:grid;gap:6px;font-size:.88rem}.wdrow+.wdrow{border-top:1px solid var(--line);padding-top:6px}.wdz{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}.wdz span{font-size:.72rem;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(148,163,184,.18)}.wdz .z2{background:rgba(59,130,246,.25)}.wdz .z3{background:rgba(52,211,153,.25)}.wdz .z4{background:rgba(251,146,60,.3)}.wdz .z5{background:rgba(239,68,68,.35)}#v-workouts.wkfocus .wdwhoop{display:none}`;document.head.appendChild(st)})();
 /* ===== v2.28 How hard to push on cardio (NASM CPT zones + ACSM heart-rate math) =====
    Any rower, bike, run, ski erg, elliptical or interval item gets a box with this athlete's heart-rate targets
    (max HR = 208 - 0.7 x age; resting HR from the last 7 days of WHOOP or other wearable data), stroke rate or cadence,
@@ -4960,7 +4967,7 @@ window.F2C_wkDecorate=function(v,XS,w,day){const cards=[...v.querySelectorAll(":
    c.insertAdjacentHTML("afterbegin",`<div class="sstag"><span class="sschip">${L}${j+1}</span><div><b>${nm} ${L} · ${j+1} of ${u.length}</b><small>${j<u.length-1?`Do a set, then go straight to ${L}${j+2}`:`Then rest and start the next round at ${L}1`}</small></div>${j===0&&!ro?`<button type="button" class="linkbtn small" data-ssun="${ix}">Unlink</button>`:""}</div>`)})});
  if(!ro)cards.forEach((c,ix)=>{if(ix===cards.length-1)return;const a=U.find(u=>u.includes(ix)),b=U.find(u=>u.includes(ix+1));if(a===b||a[a.length-1]!==ix||a.length+b.length>4)return;
   c.insertAdjacentHTML("beforeend",`<button type="button" class="sslink" data-sslink="${ix}"><svg viewBox="0 0 24 24" class="wic"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>${a.length===1?"Superset":"Add to "+NAMES[a.length].toLowerCase()} with ${e_(SW(XS[ix+1]).name)}</button>`)});
- v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}focus(v)};
+ v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}try{v.querySelectorAll(".wdwhoop").forEach(x=>x.remove());const wh=window.F2C_whoopDay&&F2C_whoopDay(w,day);if(wh&&cards[0])(v.querySelector(".amban")||cards[0]).insertAdjacentHTML("beforebegin",wh)}catch(e){}focus(v)};
 function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w}|${S.day}`,on=!!(mine&&!A.showAll);
  v.classList.toggle("wkfocus",on);v.querySelectorAll(".wkstep,.wknav").forEach(x=>x.remove());S.cards.forEach(c=>c.classList.remove("wkhide","wkcur"));
  if(!mine)return;const n=S.U.length;
