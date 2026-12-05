@@ -19,7 +19,7 @@ var APP_URL = 'https://setgrowtrain-stack.github.io/fit2compete/';
 var SESSION_DAYS = 90;
 var CODE_MINUTES = 10;
 var SCAN_DAYS = 28;            // InBody every 4 weeks
-var VERSION = '2.11.0';
+var VERSION = '2.12.0';
 
 var TABS = {
   Users:       ['Email', 'Name', 'Role', 'Active', 'Added'],
@@ -605,7 +605,8 @@ function getExtras(token, athleteId) {
   }
   return {
     rec: rec, requests: reqs, prog: progressionFor_(at.id), notes: notesFor_(at.id), body: bodyFor_(at.id),
-    targets: targetsFor_(at.id), meals: mealsFor_(at.id, 7), wear: (function () { try { whoopAuto_(at.id); } catch (e) {} return wearFor_(at.id, 90); })(), whoop: (function () { var t = whoopTok_(at.id); return { ready: !!prop_('WHOOP_CLIENT_SECRET'), connected: !!(t && t.refresh), last: t && t.last || null, workouts: whoopWorkouts_(at.id) }; })()
+    targets: targetsFor_(at.id), meals: mealsFor_(at.id, 7), wear: (function () { try { whoopAuto_(at.id); } catch (e) {} return wearFor_(at.id, 90); })(), whoop: (function () { var t = whoopTok_(at.id); return { ready: !!prop_('WHOOP_CLIENT_SECRET'), connected: !!(t && t.refresh), last: t && t.last || null, workouts: whoopWorkouts_(at.id) }; })(),
+    track: (function () { try { return trackFor_(at); } catch (e) { return []; } })()
   };
 }
 
@@ -1335,4 +1336,46 @@ function err_(code, msg) { return new Error('F2C:' + code + ':' + msg); }
 
 function log_(email, action, detail) {
   try { sheet_('Log').appendRow([new Date(), email, action, String(detail || '').slice(0, 500)]); } catch (e) {}
+}
+
+
+/* ===== 2.12.0: sessions from the Fit 2 Compete Track Training app =====
+   Reads the track app's Sheet (shared with this script's account) and returns the last 35 days of track
+   workouts this athlete was marked present for or has results in, with their own results per item.
+   The main app shows that session in place of the planned workout for the day. Matching is by email:
+   the athlete's owner email, or TRACK_LINKS (script property, JSON {athleteId: trackEmail}) when the
+   track app uses a different email. */
+var TRACK_SHEET_DEFAULT = '1w3HamgjaaAtQPx4Je7Qwvt69h14p9Cy0hkYXC1h3eN4';
+var TRACK_LINK_DEFAULT = { amw7jxsct43ruw: 'nruffin@theruffingroup.com' };
+function trackFor_(at) {
+  var cache = CacheService.getScriptCache(), ck = 'trk:' + at.id, hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var links = TRACK_LINK_DEFAULT;
+  try { var lp = prop_('TRACK_LINKS'); if (lp) links = JSON.parse(lp); } catch (e) {}
+  var email = String(links[at.id] || at.owner || '').trim().toLowerCase(), out = [];
+  if (!email) return out;
+  var ss = SpreadsheetApp.openById(prop_('TRACK_SHEET_ID') || TRACK_SHEET_DEFAULT), tz = Session.getScriptTimeZone();
+  var ds = function (v) { return v instanceof Date ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v || '').slice(0, 10); };
+  var since = Utilities.formatDate(new Date(Date.now() - 35 * 864e5), tz, 'yyyy-MM-dd');
+  var yes = function (v) { return v === true || String(v).toUpperCase() === 'TRUE'; };
+  var tab = function (n) { var sh = ss.getSheetByName(n); return sh ? sh.getDataRange().getValues() : []; };
+  var group = '', U = tab('Users');
+  for (var i = 1; i < U.length; i++) if (String(U[i][0]).toLowerCase() === email) group = String(U[i][3] || '');
+  var res = {}, att = {}, Rv = tab('Results'), Av = tab('Attendance');
+  for (i = 1; i < Rv.length; i++) if (String(Rv[i][2]).toLowerCase() === email) {
+    var wid = String(Rv[i][1]); (res[wid] = res[wid] || {})[String(Rv[i][3])] = { v: String(Rv[i][4] == null ? '' : Rv[i][4]), done: yes(Rv[i][5]), note: String(Rv[i][6] || '') };
+  }
+  for (i = 1; i < Av.length; i++) if (String(Av[i][1]).toLowerCase() === email && yes(Av[i][2])) att[ds(Av[i][0])] = 1;
+  var W = tab('Workouts');
+  for (i = 1; i < W.length; i++) {
+    var id = String(W[i][0]), d = ds(W[i][1]), g = String(W[i][2] || 'All');
+    if (!id || d < since) continue;
+    if (!res[id] && !(att[d] && (g === 'All' || !group || g === group))) continue;
+    var items = []; try { items = JSON.parse(W[i][4] || '[]'); } catch (e) {}
+    out.push({ id: id, d: d, title: String(W[i][3] || 'Track session'), g: g, present: !!att[d],
+      items: items.map(function (it, j) { var r = (res[id] || {})[String(j)]; return { n: String(it.name || ''), reps: it.reps || '', t: String(it.target || ''), r: String(it.rest || ''), v: r ? r.v : '', done: r ? r.done : false, note: r ? r.note : '' }; }) });
+  }
+  out.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+  var js = JSON.stringify(out); if (js.length < 90000) cache.put(ck, js, 600);
+  return out;
 }

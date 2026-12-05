@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796428316";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796430462";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -3484,7 +3484,10 @@ window.F2C_setBtns=function(w,day,s,ex){const n=F2C_extra(w,day,s);
 const key=(w,day)=>`w${w}|${day}`;
 function S(){const r=R();r.wk=r.wk||{};return r.wk}
 let ACTIVE=null; // {k, start} mirrored in rec.wk[k]
-function load(){try{const a=JSON.parse(localStorage.getItem("f2c_active")||"null");if(a&&R()&&S()[a.k]&&!S()[a.k].end)ACTIVE=a;else ACTIVE=null}catch(e){ACTIVE=null}}
+function load(){try{const a=JSON.parse(localStorage.getItem("f2c_active")||"null");if(a&&R()&&S()[a.k]&&!S()[a.k].end)ACTIVE=a;else ACTIVE=null}catch(e){ACTIVE=null}
+ /* v2.36: a workout left running closes itself: after 3 hours with nothing checked off, or once the day it started has passed. It ends at the last thing done, not now. */
+ if(ACTIVE&&!load.busy){const last=Math.max(ACTIVE.setStart||0,ACTIVE.start||0,ACTIVE.last||0),sd=new Date(ACTIVE.start).toDateString();
+  if(Date.now()-last>3*36e5||sd!==new Date().toDateString()){load.busy=1;try{const k=ACTIVE.k;finish(Math.min(Date.now(),last+60e3));window.F2C_wkClosedNote={k,at:last}}finally{load.busy=0}}}}
 window.F2C_wkActive=()=>{load();return ACTIVE};window.F2C_wkSaveActive=()=>saveActive();window.F2C_wkFinish=()=>finish();
 function saveActive(){try{ACTIVE?localStorage.setItem("f2c_active",JSON.stringify(ACTIVE)):localStorage.removeItem("f2c_active")}catch(e){}}
 /* v2.33: how many of the day's exercises have no set checked off yet (swaps followed) */
@@ -3493,11 +3496,11 @@ window.F2C_wkLeft=function(w,day){try{const t=T(),p=t.rec().plan,d=p&&(p.days||[
 window.F2C_wkStart=function(w,day){if(!R())return "";load();const k=key(w,day),s=S()[k];
  if(s&&s.end){const left=window.F2C_wkLeft?F2C_wkLeft(w,day):0,np=(s.parts||[]).length+2;
   /* v2.33: a day can be done in parts (rowing in the morning, lifting at night). Finishing part 1 no longer locks the day. */
-  if(!ACTIVE&&left>0)return `<div class="wkdone part"><b>Part ${np-1} done · ${mmss(s.sec)}</b><span class="muted small">${left} exercise${left>1?"s":""} not checked off yet. Start part ${np} when you're ready; it opens on the first one you haven't done, with the timer and rest countdown on.</span><button type="button" class="btn primary wkgo" data-wkpart="${k}">▶ Start part ${np}</button></div>`;
-  return `<div class="wkdone"><b>Workout time ${mmss(s.sec)}${(s.parts||[]).length?` · ${(s.parts||[]).length+1} parts`:""}</b><span class="muted small">${s.sets||0} sets${s.lb?" · "+Math.round(s.lb).toLocaleString("en-US")+" lb lifted":""}${s.avgRest?" · average rest "+mmss(s.avgRest):""}</span>${!ACTIVE?`<button type="button" class="linkbtn small" data-wkpart="${k}">Do more (start another part)</button>`:""}<button type="button" class="linkbtn small" data-wkreset="${k}">Start over</button></div>`}
+  if(!ACTIVE&&left>0)return `<div class="wkdone part"><b>Part ${np-1} done · ${mmss(s.sec)}${s.autoClosed?" (closed on its own after your last set)":""}</b><span class="muted small">${left} exercise${left>1?"s":""} not checked off yet. Start part ${np} when you're ready; it opens on the first one you haven't done, with the timer and rest countdown on.</span><button type="button" class="btn primary wkgo" data-wkpart="${k}">▶ Start part ${np}</button></div>`;
+  return `<div class="wkdone"><b>Workout time ${mmss(s.sec)}${(s.parts||[]).length?` · ${(s.parts||[]).length+1} parts`:""}${s.autoClosed?" · closed on its own after your last set":""}</b><span class="muted small">${s.sets||0} sets${s.lb?" · "+Math.round(s.lb).toLocaleString("en-US")+" lb lifted":""}${s.avgRest?" · average rest "+mmss(s.avgRest):""}</span>${!ACTIVE?`<button type="button" class="linkbtn small" data-wkpart="${k}">Do more (start another part)</button>`:""}<button type="button" class="linkbtn small" data-wkreset="${k}">Start over</button></div>`}
  if(ACTIVE&&ACTIVE.k===k)return `<div class="wkdone run"><b>Workout running</b><span class="muted small">The timer is at the bottom of the screen. Check off each set when you finish it and your rest starts on its own.</span></div>`;
- if(ACTIVE)return `<p class="muted small">Another workout is running (${esc(ACTIVE.k.replace("|"," · ").replace(/^w/,"Week "))}). Finish it first.</p>`;
- return `<button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start workout</button><p class="muted small">Times the whole workout and each set, and counts down your rest after every set you check off.</p>`};
+ if(ACTIVE)return `<p class="muted small">Another workout is still running (${esc(ACTIVE.k.replace("|"," · ").replace(/^w/,"Week "))}).</p><button type="button" class="btn primary wkgo" data-wkendother="${k}">End that one and start today's</button>`;
+ return `<button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start session</button><p class="muted small">Times the whole workout and each set, and counts down your rest after every set you check off.</p>`};
 
 /* ---------- sound ---------- */
 let AC=null;function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume()}catch(e){}return AC}
@@ -3536,7 +3539,7 @@ function tick(){const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=
   if(left<=0){WORK.beeped[0]=1;beep(1320,0.6,0.9);navigator.vibrate&&navigator.vibrate([200,80,200]);const k=WORK.el;WORK=null;
    const box=k&&document.querySelector(`[data-k="${CSS.escape(k)}"][data-f="done"]`);if(box&&!box.checked){box.checked=true;box.dispatchEvent(new Event("change",{bubbles:true}))}else tick();return}
   const pct=Math.max(0,Math.min(100,100*left/WORK.total));
-  const html=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b></div><div class="rest work"><span class="label">Hard interval</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="wstop">Stop</button></div><button type="button" class="btn small fin" data-r="finish">Finish</button>`;
+  const html=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b></div><div class="rest work"><span class="label">Hard interval</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="wstop">Stop</button></div><button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;
   if(b._h!==html){b.innerHTML=html;b._h=html}return}
  if(REST){const left=(REST.end-Date.now())/1000,whole=Math.ceil(left);
   for(const n of [3,2,1])if(whole===n&&!REST.beeped[n]){REST.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80)}
@@ -3544,21 +3547,22 @@ function tick(){const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=
   const pct=Math.max(0,Math.min(100,100*left/REST.total));
   rest=`<div class="rest"><span class="label">Rest</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="minus" aria-label="15 seconds less">−15</button><button type="button" data-r="plus" aria-label="15 seconds more">+15</button><button type="button" data-r="skip">Skip</button></div>`}
  else{const setT=Math.round((Date.now()-(ACTIVE.setStart||ACTIVE.start))/1000);rest=`<div class="rest idle"><span class="label">This set</span><b>${mmss(setT)}</b><span class="muted small">Check off the set when you finish it.</span></div>`}
- const html=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b></div>${rest}<button type="button" class="btn small fin" data-r="finish">Finish</button>`;
+ const html=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b></div>${rest}<button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;
  if(b._h!==html){b.innerHTML=html;b._h=html}}
 function start(k){audio();beep(660,0.08,0.2);const now=Date.now();S()[k]={start:now};ACTIVE={k,start:now,setStart:now,step:0};saveActive();T().touch();keepAwake(true);tick();redraw()}
 function resume(k){const s=S()[k];if(!s||!s.end)return start(k);audio();beep(660,0.08,0.2);const now=Date.now();
  const ps=s.prevSec||0;s.parts=(s.parts||[]).concat([{end:s.end,sec:s.sec-ps}]);s.prevSec=s.sec;delete s.end;
  ACTIVE={k,start:now,setStart:now,step:0,part:s.parts.length+1};saveActive();T().touch();keepAwake(true);tick();redraw()}
-function finish(){if(!ACTIVE)return;if(!confirm("Finish this workout?"))return;const s=S()[ACTIVE.k]||{},now=Date.now(),L=T().LOG();
+function finish(at){if(!ACTIVE)return;if(!at&&!confirm("Done with this workout?"))return;const s=S()[ACTIVE.k]||{},now=at||Date.now(),L=T().LOG();if(at)s.autoClosed=1;
  const keys=Object.keys(L).filter(k=>k.startsWith(ACTIVE.k+"|")&&L[k].done&&!/\|w\d+$/.test(k));let lb=0;
  keys.forEach(k=>{const info=(window.F2C_KI||{})[k]||{};lb+=window.F2C_setLoad?F2C_setLoad(info.ex||k.split("|")[2],L[k],info.range):0});
  const rests=s.rests||[];Object.assign(s,{start:s.parts&&s.parts.length?s.start:ACTIVE.start,end:now,sec:(s.prevSec||0)+Math.round((now-ACTIVE.start)/1000),sets:keys.length,lb:Math.round(lb),avgRest:rests.length?Math.round(rests.reduce((a,b)=>a+b,0)/rests.length):0});
  S()[ACTIVE.k]=s;ACTIVE=null;REST=null;saveActive();keepAwake(false);T().touch();tick();redraw()}
-document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wkstart],[data-wkpart],[data-wkreset],[data-addset],[data-rmset],[data-addwarm],[data-rmwarm],[data-rmex],[data-addex],[data-addsug],[data-sugdone],[data-asksug]");if(!t)return;
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wkstart],[data-wkpart],[data-wkendother],[data-wkreset],[data-addset],[data-rmset],[data-addwarm],[data-rmwarm],[data-rmex],[data-addex],[data-addsug],[data-sugdone],[data-asksug]");if(!t)return;
  const r=R(),w=T().ui.week,day=T().ui.day;
  if(t.dataset.wkstart){start(t.dataset.wkstart);return}
  if(t.dataset.wkpart){resume(t.dataset.wkpart);return}
+ if(t.dataset.wkendother){if(ACTIVE)finish(Math.min(Date.now(),Math.max(ACTIVE.setStart||0,ACTIVE.start)+60e3));const s0=S()[t.dataset.wkendother];s0&&s0.end?resume(t.dataset.wkendother):start(t.dataset.wkendother);return}
  if(t.dataset.wkreset){if(confirm("Clear the time for this workout and start over?")){delete S()[t.dataset.wkreset];T().touch();redraw()}return}
  if(t.dataset.addwarm){r.warmSets=r.warmSets||{};const k=`w${w}|${day}|${t.dataset.addwarm}`;r.warmSets[k]=Math.min(3,(r.warmSets[k]||0)+1);T().touch();redraw();return}
  if(t.dataset.rmwarm){r.warmSets=r.warmSets||{};const k=`w${w}|${day}|${t.dataset.rmwarm}`,L=T().LOG();delete L[`${k}|w${r.warmSets[k]||1}`];r.warmSets[k]=Math.max(0,(r.warmSets[k]||0)-1);if(!r.warmSets[k])delete r.warmSets[k];T().touch();redraw();return}
@@ -4967,7 +4971,7 @@ window.F2C_wkDecorate=function(v,XS,w,day){const cards=[...v.querySelectorAll(":
    c.insertAdjacentHTML("afterbegin",`<div class="sstag"><span class="sschip">${L}${j+1}</span><div><b>${nm} ${L} · ${j+1} of ${u.length}</b><small>${j<u.length-1?`Do a set, then go straight to ${L}${j+2}`:`Then rest and start the next round at ${L}1`}</small></div>${j===0&&!ro?`<button type="button" class="linkbtn small" data-ssun="${ix}">Unlink</button>`:""}</div>`)})});
  if(!ro)cards.forEach((c,ix)=>{if(ix===cards.length-1)return;const a=U.find(u=>u.includes(ix)),b=U.find(u=>u.includes(ix+1));if(a===b||a[a.length-1]!==ix||a.length+b.length>4)return;
   c.insertAdjacentHTML("beforeend",`<button type="button" class="sslink" data-sslink="${ix}"><svg viewBox="0 0 24 24" class="wic"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>${a.length===1?"Superset":"Add to "+NAMES[a.length].toLowerCase()} with ${e_(SW(XS[ix+1]).name)}</button>`)});
- v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}try{v.querySelectorAll(".wdwhoop").forEach(x=>x.remove());const wh=window.F2C_whoopDay&&F2C_whoopDay(w,day);if(wh&&cards[0])(v.querySelector(".amban")||cards[0]).insertAdjacentHTML("beforebegin",wh)}catch(e){}focus(v)};
+ v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}try{v.querySelectorAll(".wdwhoop").forEach(x=>x.remove());const wh=window.F2C_whoopDay&&F2C_whoopDay(w,day);if(wh&&cards[0])(v.querySelector(".amban")||cards[0]).insertAdjacentHTML("beforebegin",wh)}catch(e){}try{window.F2C_trackDecorate&&F2C_trackDecorate(v,cards,w,day)}catch(e){console.warn("[F2C] track",e)}focus(v)};
 function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w}|${S.day}`,on=!!(mine&&!A.showAll);
  v.classList.toggle("wkfocus",on);v.querySelectorAll(".wkstep,.wknav").forEach(x=>x.remove());S.cards.forEach(c=>c.classList.remove("wkhide","wkcur"));
  if(!mine)return;const n=S.U.length;
@@ -4988,7 +4992,7 @@ function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w
  if(v._lastStep!==A.k+"|"+i+"|"+sub){v._lastStep=A.k+"|"+i+"|"+sub;requestAnimationFrame(()=>window.scrollTo(0,0))}
  S.cards[u[0]].insertAdjacentHTML("beforebegin",top);
  const nx=i<n-1?SW(S.XS[S.U[i+1][0]]).name:"";
- S.cards[u[u.length-1]].insertAdjacentHTML("afterend",`<div class="wknav"><button type="button" class="btn" data-wkprev ${i===0&&!sub?"disabled":""}>‹ Back</button><button type="button" class="btn primary" data-wknext>${i===n-1&&sub>=mv.length-1?"Finish workout":"Next ›"}</button>${mv.length>1&&sub<mv.length-1?`<small>Up next: ${e_((mv[sub+1].querySelector(":scope > div > b")||{}).textContent||"")}</small>`:nx?`<small>Up next: ${e_(nx)}</small>`:""}</div>`);
+ S.cards[u[u.length-1]].insertAdjacentHTML("afterend",`<div class="wknav"><button type="button" class="btn" data-wkprev ${i===0&&!sub?"disabled":""}>‹ Back</button><button type="button" class="btn primary" data-wknext>${i===n-1&&sub>=mv.length-1?"Done ✓":"Next ›"}</button>${mv.length>1&&sub<mv.length-1?`<small>Up next: ${e_((mv[sub+1].querySelector(":scope > div > b")||{}).textContent||"")}</small>`:nx?`<small>Up next: ${e_(nx)}</small>`:""}</div>`);
  ready(v)}
 function unitDone(S,u){const b=u.flatMap(ix=>[...S.cards[ix].querySelectorAll("[data-f='done']")]);return b.length>0&&b.every(x=>x.checked)}
 /* v2.33: checking off the last set of an exercise (or KOT move) moves on to the next one by itself after a moment */
@@ -5005,7 +5009,7 @@ function autoNext(v){clearTimeout(autoT);const A=act();if(!A||!v.classList.conta
 function toast(t){let el=document.getElementById("wktoast");if(!el){el=document.createElement("div");el.id="wktoast";document.body.appendChild(el)}el.textContent=t;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("on"),1700)}
 function ready(v){const S=v._ws;if(!S||!v.classList.contains("wkfocus"))return;const boxes=[...v.querySelectorAll(".excard.wkcur [data-f='done']")].filter(x=>!x.closest(".wmhide")),b=v.querySelector("[data-wknext]");
  if(!b)return;const done=boxes.length&&boxes.every(x=>x.checked);b.classList.toggle("ready",!!done);
- const last=b.textContent.indexOf("Finish")>=0;b.textContent=done?(last?"All sets done · Finish workout":"All sets done · Next ›"):(last?"Finish workout":"Next ›")}
+ const last=b.textContent.indexOf("Done")>=0;b.textContent=done?(last?"All sets done · Done ✓":"All sets done · Next ›"):(last?"Done ✓":"Next ›")}
 function go(v,d){const A=act();if(!A)return;const n=v._ws.U.length,sb=v._sub||{};
  if(sb.m>1&&sb.i===(A.step||0)){const ns=sb.sub+d;if(ns>=0&&ns<sb.m){A.subs=A.subs||{};A.subs[sb.i]=ns;window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);window.scrollTo(0,0);return}}A.step=Math.max(0,Math.min(n-1,(A.step||0)+d));window.F2C_wkSaveActive&&F2C_wkSaveActive();focus(v);
  window.scrollTo(0,0)}
@@ -5874,6 +5878,38 @@ const css=document.createElement("style");css.textContent=`
 .amban details{font-size:.82rem}.amban ul{margin:4px 0 0 18px;padding:0}
 #v-workouts.wkfocus .amban{display:none}
 .amtoday p{margin:4px 0 0}`;document.head.appendChild(css);
+})();
+
+/* ===== v2.36: sessions done in the Fit 2 Compete Track Training app =====
+   The backend (2.12.0) returns X().track: [{id,d,title,g,present,items:[{n,reps,t,r,v,done,note}]}] for the athlete.
+   On a plan day that has a track session, that session replaces the plan: the planned exercises fold away
+   (one tap shows them), the day counts as trained, and its time comes from WHOOP when a workout matches. */
+(function(){
+const e_=s=>esc(s==null?"":String(s));
+function dstr(w,day){const d=new Date(F2C_T.weekDate(w));d.setDate(d.getDate()+F2C_T.DAYS7.indexOf(day));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+window.F2C_trackFor=function(w,day){try{const T=((window.F2C_X||{}).track)||[];if(!T.length)return null;const ds=dstr(w,day);return T.filter(x=>x.d===ds).pop()||null}catch(e){return null}};
+function whoopMatch(ds){try{const W=((window.F2C_X||{}).whoop||{}).workouts||[];return W.filter(x=>x.d===ds&&/track|run|sprint|field/i.test(x.sp||"")).pop()||null}catch(e){return null}}
+function bank(k,ts,ds){try{const r=F2C_T.rec();r.wk=r.wk||{};const s=r.wk[k],W=whoopMatch(ds);
+ if(s&&!s.end)return; /* a workout running in this app wins */
+ if(s&&s.src!=="track")return; /* already trained here this day: keep that record */
+ if(s&&s.src==="track"&&(s.sec||!W))return; /* already banked */
+ const sec=W?Math.round((new Date(W.e)-new Date(W.s))/1000):0;
+ r.wk[k]=Object.assign({},s||{},{src:"track",title:ts.title,start:W?new Date(W.s).getTime():new Date(ds+"T16:00:00").getTime(),end:W?new Date(W.e).getTime():new Date(ds+"T18:00:00").getTime(),sec,sets:ts.items.filter(i=>i.v||i.done).length});F2C_T.touch()}catch(e){console.warn("[F2C] track bank",e)}}
+window.F2C_trackDecorate=function(v,cards,w,day){v.querySelectorAll(".trkcard").forEach(x=>x.remove());v.classList.remove("trackday","trackshow");
+ const ts=window.F2C_trackFor(w,day);if(!ts||!cards||!cards[0])return;const k=`w${w}|${day}`,ds=dstr(w,day);bank(k,ts,ds);
+ const got=ts.items.filter(i=>i.v),rest=ts.items.filter(i=>!i.v);
+ const unit=v0=>/^\d+(\.\d+)?$/.test(String(v0).trim())?" s":"";
+ const h=`<div class="trkcard"><span class="label">Done in the track app · replaces today's plan</span><b class="trkt">${e_(ts.title)}</b>
+  ${got.length?`<div class="trkres">${got.map(i=>`<div><span>${e_(i.n.replace(/\s*\(\d+:\d+ to \d+:\d+\)/,""))}</span><b>${e_(i.v)}${unit(i.v)}</b></div>`).join("")}</div>`:""}
+  ${rest.length?`<details><summary class="small">Rest of the session (${rest.length})</summary><ul class="small">${rest.map(i=>`<li>${e_(i.n.replace(/\s*\(\d+:\d+ to \d+:\d+\)/,""))}${i.reps>1?` · ${e_(i.reps)} reps`:""}${i.t?` · ${e_(i.t)}`:""}</li>`).join("")}</ul></details>`:""}
+  <button type="button" class="linkbtn small" data-trkplan>Show the plan that was here</button></div>`;
+ const at=v.querySelector(".wdwhoop")||v.querySelector(".wherebox")||v.querySelector("[data-wkstart]")||v.querySelector(".wkdone")||cards[0];at.insertAdjacentHTML("beforebegin",h);v.classList.add("trackday")};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-trkplan]");if(!b)return;const v=document.getElementById("v-workouts");const on=v.classList.toggle("trackshow");b.textContent=on?"Hide the plan":"Show the plan that was here"});
+const css=document.createElement("style");css.textContent=`
+.trkcard{border:1px solid var(--accent,#22d3ee);border-radius:14px;padding:10px 12px;display:grid;gap:6px;background:rgba(34,211,238,.06)}.trkt{font-size:1.05rem}
+.trkres{display:grid;gap:4px}.trkres div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:3px 0}.trkres b{font-variant-numeric:tabular-nums}
+.trkcard ul{margin:4px 0 0 18px;padding:0}.trkcard .linkbtn{justify-self:start}
+#v-workouts.trackday:not(.trackshow) .excard,#v-workouts.trackday:not(.trackshow) .amban,#v-workouts.trackday:not(.trackshow) .wherebox,#v-workouts.trackday:not(.trackshow) [data-wkstart],#v-workouts.trackday:not(.trackshow) [data-wkstart]+p,#v-workouts.trackday:not(.trackshow) .wkdone,#v-workouts.trackday:not(.trackshow) .wknav,#v-workouts.trackday:not(.trackshow) .wkrows,#v-workouts.trackday:not(.trackshow) .wknhead{display:none}`;document.head.appendChild(css);
 })();
 
 </script>
