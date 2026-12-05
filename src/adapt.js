@@ -19,6 +19,7 @@ const SRC={
  food:"Too little energy blunts muscle gain and hormones in lean athletes (Mountjoy et al., 2018, IOC consensus on RED-S; Helms, Aragon and Fitschen, 2014, JISSN). Fix intake before changing the plan.",
  scan:"Off-season and prep decisions follow measured change in fat and lean mass, adjusting calories in small steps of about 150 to 250 kcal (Helms et al., 2014; Iraki et al., 2019, Sports).",
  intake:"A plan has to match the athlete's current goals, health answers, schedule and equipment; it is rewritten when they change.",
+ effort:"Session effort ratings (1 to 10 after each workout) track how hard training is adding up (Foster et al., 2001, J Strength Cond Res); rating-based training holds or lowers the load when effort runs at the top of the scale (Helms et al., 2016, Strength Cond J).",
  show:"Natural bodybuilding prep usually runs about 12 to 16 weeks or more, losing about 0.5 to 1% of body weight a week (Helms et al., 2014; Chappell et al., 2018)."};
 
 /* ---------- training dates (current log plus archived logs) ---------- */
@@ -45,6 +46,9 @@ const BUILD=/rebuild|gain|build|off.?season|base|hypertroph|growth|accumulat/i,N
 const NOTLIFT=/rowing machine|\brower\b|zone ?\d|interval|sprint|\brun\b|jog|walk|stride|warm.?up|stretch|mobility|plank|hold|hang\b/i;
 function volumePlan(r,w){const p=r.plan||{},vol=p.volume||[],t=T();if(!vol.length||!window.F2C_musclesOf)return {extra:{},muscles:[]};
  const ph=t.phaseOf(w)||"";if(!BUILD.test(ph)||NOBUILD.test(ph))return {extra:{},muscles:[]};
+ /* v2.37: hold the build when recent sessions were rated 9+ out of 10 (session RPE) */
+ const rp=Object.values(r.wk||{}).filter(x=>x&&x.rpe&&x.end).sort((a,b)=>b.end-a.end).slice(0,3);
+ if(rp.length>=2){const avg=rp.reduce((a,x)=>a+x.rpe,0)/rp.length;if(avg>=9)return {extra:{},muscles:[],held:Math.round(avg*10)/10}}
  let n=0;for(let k=1;k<=w;k++){const q=t.phaseOf(k)||"";if(BUILD.test(q)&&!NOBUILD.test(q))n++}
  const step=n-1;if(step<=0)return {extra:{},muscles:[]};
  const extra={},muscles=[];
@@ -107,7 +111,7 @@ async function run(){const t=T();if(!t||RUNNING||!mine())return;const r=t.rec();
 /* ---------- Today card: what the plan is doing right now, and why ---------- */
 function card(){const t=T();if(!t)return "";const r=t.rec();if(!r||!r.plan)return "";const rows=[];
  const rp=ramp(r);if(rp)rows.push({t:`Easing back in until ${fmtD(rp.until+"T12:00:00")}`,s:`You were off ${rp.gap} days. Leave 2 to 3 reps in reserve on every set and run sprints at about 85%.`,src:SRC.ramp,c:"y"});
- const w=t.currentWeek(),vp=volumePlan(r,w);if(vp.muscles.length)rows.push({t:"Building volume this week",s:vp.muscles.map(m=>`${m.muscle} +${m.add} set${m.add>1?"s":""}`).join(", ")+". The extra sets are already on your workouts.",src:SRC.volume,c:"g"});
+ const w=t.currentWeek(),vp=volumePlan(r,w);if(vp.held)rows.push({t:"Holding the set increase this week",s:`Your last workouts averaged ${vp.held} out of 10 for effort. Same sets as last week until that comes down.`,src:SRC.effort,c:"y"});if(vp.muscles.length)rows.push({t:"Building volume this week",s:vp.muscles.map(m=>`${m.muscle} +${m.add} set${m.add>1?"s":""}`).join(", ")+". The extra sets are already on your workouts.",src:SRC.volume,c:"g"});
  const e=eating(r);if(e&&e.low)rows.push({t:`Eating about ${e.avg.toLocaleString("en-US")} of ${e.tgt.toLocaleString("en-US")} kcal`,s:`Average of your last ${e.n} logged days. This is the first thing to fix: under-eating stops progress no matter how good the training is.`,src:SRC.food,c:"r"});
  const dc=decision(r);if(dc&&dc.left>=0&&dc.left<=21)rows.push({t:`Show decision by ${fmtD(dc.dec)}`,s:`12 weeks before ${fmtD(dc.show)}. Pick the show or a later one; the plan sets the prep phase from your answer (change the show date in Setup).`,src:SRC.show,c:"y"});
  const A=r.adapt||{},recent=(A.log||[]).filter(x=>/^scan\|/.test(x.id)&&Date.now()-x.at<14*DAY).slice(-1);

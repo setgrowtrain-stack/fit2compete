@@ -38,7 +38,7 @@ try:
   lab=pg.locator('.wkstep').inner_text()+' '+pg.locator('.excard.wkcur h4').first.inner_text();chk('Exercise 4 of' in lab and 'lateral' in lab.lower(),"moved to the next exercise on its own: "+lab.replace(chr(10),' '))
   # unchecking cancels; finishing part 1, then part 2
   pg.on('dialog',lambda d:d.accept())
-  pg.evaluate("F2C_wkFinish()");time.sleep(1.5)
+  pg.evaluate("F2C_wkFinish()");time.sleep(1.5);pg.evaluate("document.getElementById('wksum')&&document.getElementById('wksum').classList.remove('on')")
   part=pg.locator('[data-wkpart]')
   chk(part.count()==1 and 'part 2' in part.inner_text().lower(),"after Finish with work left: Start part 2 button")
   sec1=pg.evaluate("F2C_T.rec().wk[Object.keys(F2C_T.rec().wk).find(k=>k.endsWith('|Wed'))].sec")

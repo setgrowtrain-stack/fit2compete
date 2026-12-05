@@ -87,6 +87,7 @@ function bar(){let b=$("wkbar");if(!ACTIVE){if(b)b.remove();return null}
    else if(t.dataset.r==="minus"&&REST){REST.end-=15000;REST.total-=15;tick()}
    else if(t.dataset.r==="plus"&&REST){REST.end+=15000;REST.total+=15;tick()}
    else if(t.dataset.r==="wstop"){WORK=null;tick()}
+   else if(t.dataset.r==="voice"){window.F2C_voiceToggle&&F2C_voiceToggle();b._h="";tick()}
    else if(t.dataset.r==="finish")finish()})}
  return b}
 let iv=null;
@@ -101,9 +102,10 @@ function tick(){const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=
   if(b._h!==html){b.innerHTML=html;b._h=html}return}
  if(REST){const left=(REST.end-Date.now())/1000,whole=Math.ceil(left);
   for(const n of [3,2,1])if(whole===n&&!REST.beeped[n]){REST.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80)}
-  if(left<=0){if(!REST.beeped[0]){REST.beeped[0]=1;beep(1320,0.6,0.9);navigator.vibrate&&navigator.vibrate([200,80,200])}ACTIVE.lastRest=REST.total;endRest();b.classList.add("go");setTimeout(()=>b.classList.remove("go"),1500);return}
+  if(whole===10&&REST.total>15&&!REST.beeped[10]){REST.beeped[10]=1;window.F2C_say&&F2C_say("10 seconds")}
+  if(left<=0){if(!REST.beeped[0]){REST.beeped[0]=1;window.F2C_say&&F2C_say("Go");beep(1320,0.6,0.9);navigator.vibrate&&navigator.vibrate([200,80,200])}ACTIVE.lastRest=REST.total;endRest();b.classList.add("go");setTimeout(()=>b.classList.remove("go"),1500);return}
   const pct=Math.max(0,Math.min(100,100*left/REST.total));
-  rest=`<div class="rest"><span class="label">Rest</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="minus" aria-label="15 seconds less">−15</button><button type="button" data-r="plus" aria-label="15 seconds more">+15</button><button type="button" data-r="skip">Skip</button></div>`}
+  rest=`<div class="rest"><span class="label">Rest</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="minus" aria-label="15 seconds less">−15</button><button type="button" data-r="plus" aria-label="15 seconds more">+15</button><button type="button" data-r="skip">Skip</button><button type="button" data-r="voice" aria-label="Spoken countdown ${window.F2C_voiceOn&&F2C_voiceOn()?"on":"off"}">${window.F2C_voiceOn&&F2C_voiceOn()?"🔊":"🔇"}</button></div>`}
  else{const setT=Math.round((Date.now()-(ACTIVE.setStart||ACTIVE.start))/1000);rest=`<div class="rest idle"><span class="label">This set</span><b>${mmss(setT)}</b><span class="muted small">Check off the set when you finish it.</span></div>`}
  const html=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b></div>${rest}<button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;
  if(b._h!==html){b.innerHTML=html;b._h=html}}
@@ -115,7 +117,7 @@ function finish(at){if(!ACTIVE)return;if(!at&&!confirm("Done with this workout?"
  const keys=Object.keys(L).filter(k=>k.startsWith(ACTIVE.k+"|")&&L[k].done&&!/\|w\d+$/.test(k));let lb=0;
  keys.forEach(k=>{const info=(window.F2C_KI||{})[k]||{};lb+=window.F2C_setLoad?F2C_setLoad(info.ex||k.split("|")[2],L[k],info.range):0});
  const rests=s.rests||[];Object.assign(s,{start:s.parts&&s.parts.length?s.start:ACTIVE.start,end:now,sec:(s.prevSec||0)+Math.round((now-ACTIVE.start)/1000),sets:keys.length,lb:Math.round(lb),avgRest:rests.length?Math.round(rests.reduce((a,b)=>a+b,0)/rests.length):0});
- S()[ACTIVE.k]=s;ACTIVE=null;REST=null;saveActive();keepAwake(false);T().touch();tick();redraw()}
+ const fk=ACTIVE.k;S()[ACTIVE.k]=s;ACTIVE=null;REST=null;saveActive();keepAwake(false);T().touch();tick();redraw();if(!at&&window.F2C_wkSummary)setTimeout(()=>F2C_wkSummary(fk),150)}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wkstart],[data-wkpart],[data-wkendother],[data-wkreset],[data-addset],[data-rmset],[data-addwarm],[data-rmwarm],[data-rmex],[data-addex],[data-addsug],[data-sugdone],[data-asksug]");if(!t)return;
  const r=R(),w=T().ui.week,day=T().ui.day;
  if(t.dataset.wkstart){start(t.dataset.wkstart);return}

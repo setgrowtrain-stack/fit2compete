@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796430462";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796439822";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -3529,6 +3529,7 @@ function bar(){let b=$("wkbar");if(!ACTIVE){if(b)b.remove();return null}
    else if(t.dataset.r==="minus"&&REST){REST.end-=15000;REST.total-=15;tick()}
    else if(t.dataset.r==="plus"&&REST){REST.end+=15000;REST.total+=15;tick()}
    else if(t.dataset.r==="wstop"){WORK=null;tick()}
+   else if(t.dataset.r==="voice"){window.F2C_voiceToggle&&F2C_voiceToggle();b._h="";tick()}
    else if(t.dataset.r==="finish")finish()})}
  return b}
 let iv=null;
@@ -3543,9 +3544,10 @@ function tick(){const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=
   if(b._h!==html){b.innerHTML=html;b._h=html}return}
  if(REST){const left=(REST.end-Date.now())/1000,whole=Math.ceil(left);
   for(const n of [3,2,1])if(whole===n&&!REST.beeped[n]){REST.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80)}
-  if(left<=0){if(!REST.beeped[0]){REST.beeped[0]=1;beep(1320,0.6,0.9);navigator.vibrate&&navigator.vibrate([200,80,200])}ACTIVE.lastRest=REST.total;endRest();b.classList.add("go");setTimeout(()=>b.classList.remove("go"),1500);return}
+  if(whole===10&&REST.total>15&&!REST.beeped[10]){REST.beeped[10]=1;window.F2C_say&&F2C_say("10 seconds")}
+  if(left<=0){if(!REST.beeped[0]){REST.beeped[0]=1;window.F2C_say&&F2C_say("Go");beep(1320,0.6,0.9);navigator.vibrate&&navigator.vibrate([200,80,200])}ACTIVE.lastRest=REST.total;endRest();b.classList.add("go");setTimeout(()=>b.classList.remove("go"),1500);return}
   const pct=Math.max(0,Math.min(100,100*left/REST.total));
-  rest=`<div class="rest"><span class="label">Rest</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="minus" aria-label="15 seconds less">−15</button><button type="button" data-r="plus" aria-label="15 seconds more">+15</button><button type="button" data-r="skip">Skip</button></div>`}
+  rest=`<div class="rest"><span class="label">Rest</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="minus" aria-label="15 seconds less">−15</button><button type="button" data-r="plus" aria-label="15 seconds more">+15</button><button type="button" data-r="skip">Skip</button><button type="button" data-r="voice" aria-label="Spoken countdown ${window.F2C_voiceOn&&F2C_voiceOn()?"on":"off"}">${window.F2C_voiceOn&&F2C_voiceOn()?"🔊":"🔇"}</button></div>`}
  else{const setT=Math.round((Date.now()-(ACTIVE.setStart||ACTIVE.start))/1000);rest=`<div class="rest idle"><span class="label">This set</span><b>${mmss(setT)}</b><span class="muted small">Check off the set when you finish it.</span></div>`}
  const html=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b></div>${rest}<button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;
  if(b._h!==html){b.innerHTML=html;b._h=html}}
@@ -3557,7 +3559,7 @@ function finish(at){if(!ACTIVE)return;if(!at&&!confirm("Done with this workout?"
  const keys=Object.keys(L).filter(k=>k.startsWith(ACTIVE.k+"|")&&L[k].done&&!/\|w\d+$/.test(k));let lb=0;
  keys.forEach(k=>{const info=(window.F2C_KI||{})[k]||{};lb+=window.F2C_setLoad?F2C_setLoad(info.ex||k.split("|")[2],L[k],info.range):0});
  const rests=s.rests||[];Object.assign(s,{start:s.parts&&s.parts.length?s.start:ACTIVE.start,end:now,sec:(s.prevSec||0)+Math.round((now-ACTIVE.start)/1000),sets:keys.length,lb:Math.round(lb),avgRest:rests.length?Math.round(rests.reduce((a,b)=>a+b,0)/rests.length):0});
- S()[ACTIVE.k]=s;ACTIVE=null;REST=null;saveActive();keepAwake(false);T().touch();tick();redraw()}
+ const fk=ACTIVE.k;S()[ACTIVE.k]=s;ACTIVE=null;REST=null;saveActive();keepAwake(false);T().touch();tick();redraw();if(!at&&window.F2C_wkSummary)setTimeout(()=>F2C_wkSummary(fk),150)}
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wkstart],[data-wkpart],[data-wkendother],[data-wkreset],[data-addset],[data-rmset],[data-addwarm],[data-rmwarm],[data-rmex],[data-addex],[data-addsug],[data-sugdone],[data-asksug]");if(!t)return;
  const r=R(),w=T().ui.week,day=T().ui.day;
  if(t.dataset.wkstart){start(t.dataset.wkstart);return}
@@ -5711,6 +5713,7 @@ const SRC={
  food:"Too little energy blunts muscle gain and hormones in lean athletes (Mountjoy et al., 2018, IOC consensus on RED-S; Helms, Aragon and Fitschen, 2014, JISSN). Fix intake before changing the plan.",
  scan:"Off-season and prep decisions follow measured change in fat and lean mass, adjusting calories in small steps of about 150 to 250 kcal (Helms et al., 2014; Iraki et al., 2019, Sports).",
  intake:"A plan has to match the athlete's current goals, health answers, schedule and equipment; it is rewritten when they change.",
+ effort:"Session effort ratings (1 to 10 after each workout) track how hard training is adding up (Foster et al., 2001, J Strength Cond Res); rating-based training holds or lowers the load when effort runs at the top of the scale (Helms et al., 2016, Strength Cond J).",
  show:"Natural bodybuilding prep usually runs about 12 to 16 weeks or more, losing about 0.5 to 1% of body weight a week (Helms et al., 2014; Chappell et al., 2018)."};
 
 /* ---------- training dates (current log plus archived logs) ---------- */
@@ -5737,6 +5740,9 @@ const BUILD=/rebuild|gain|build|off.?season|base|hypertroph|growth|accumulat/i,N
 const NOTLIFT=/rowing machine|\brower\b|zone ?\d|interval|sprint|\brun\b|jog|walk|stride|warm.?up|stretch|mobility|plank|hold|hang\b/i;
 function volumePlan(r,w){const p=r.plan||{},vol=p.volume||[],t=T();if(!vol.length||!window.F2C_musclesOf)return {extra:{},muscles:[]};
  const ph=t.phaseOf(w)||"";if(!BUILD.test(ph)||NOBUILD.test(ph))return {extra:{},muscles:[]};
+ /* v2.37: hold the build when recent sessions were rated 9+ out of 10 (session RPE) */
+ const rp=Object.values(r.wk||{}).filter(x=>x&&x.rpe&&x.end).sort((a,b)=>b.end-a.end).slice(0,3);
+ if(rp.length>=2){const avg=rp.reduce((a,x)=>a+x.rpe,0)/rp.length;if(avg>=9)return {extra:{},muscles:[],held:Math.round(avg*10)/10}}
  let n=0;for(let k=1;k<=w;k++){const q=t.phaseOf(k)||"";if(BUILD.test(q)&&!NOBUILD.test(q))n++}
  const step=n-1;if(step<=0)return {extra:{},muscles:[]};
  const extra={},muscles=[];
@@ -5799,7 +5805,7 @@ async function run(){const t=T();if(!t||RUNNING||!mine())return;const r=t.rec();
 /* ---------- Today card: what the plan is doing right now, and why ---------- */
 function card(){const t=T();if(!t)return "";const r=t.rec();if(!r||!r.plan)return "";const rows=[];
  const rp=ramp(r);if(rp)rows.push({t:`Easing back in until ${fmtD(rp.until+"T12:00:00")}`,s:`You were off ${rp.gap} days. Leave 2 to 3 reps in reserve on every set and run sprints at about 85%.`,src:SRC.ramp,c:"y"});
- const w=t.currentWeek(),vp=volumePlan(r,w);if(vp.muscles.length)rows.push({t:"Building volume this week",s:vp.muscles.map(m=>`${m.muscle} +${m.add} set${m.add>1?"s":""}`).join(", ")+". The extra sets are already on your workouts.",src:SRC.volume,c:"g"});
+ const w=t.currentWeek(),vp=volumePlan(r,w);if(vp.held)rows.push({t:"Holding the set increase this week",s:`Your last workouts averaged ${vp.held} out of 10 for effort. Same sets as last week until that comes down.`,src:SRC.effort,c:"y"});if(vp.muscles.length)rows.push({t:"Building volume this week",s:vp.muscles.map(m=>`${m.muscle} +${m.add} set${m.add>1?"s":""}`).join(", ")+". The extra sets are already on your workouts.",src:SRC.volume,c:"g"});
  const e=eating(r);if(e&&e.low)rows.push({t:`Eating about ${e.avg.toLocaleString("en-US")} of ${e.tgt.toLocaleString("en-US")} kcal`,s:`Average of your last ${e.n} logged days. This is the first thing to fix: under-eating stops progress no matter how good the training is.`,src:SRC.food,c:"r"});
  const dc=decision(r);if(dc&&dc.left>=0&&dc.left<=21)rows.push({t:`Show decision by ${fmtD(dc.dec)}`,s:`12 weeks before ${fmtD(dc.show)}. Pick the show or a later one; the plan sets the prep phase from your answer (change the show date in Setup).`,src:SRC.show,c:"y"});
  const A=r.adapt||{},recent=(A.log||[]).filter(x=>/^scan\|/.test(x.id)&&Date.now()-x.at<14*DAY).slice(-1);
@@ -5910,6 +5916,62 @@ const css=document.createElement("style");css.textContent=`
 .trkres{display:grid;gap:4px}.trkres div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:3px 0}.trkres b{font-variant-numeric:tabular-nums}
 .trkcard ul{margin:4px 0 0 18px;padding:0}.trkcard .linkbtn{justify-self:start}
 #v-workouts.trackday:not(.trackshow) .excard,#v-workouts.trackday:not(.trackshow) .amban,#v-workouts.trackday:not(.trackshow) .wherebox,#v-workouts.trackday:not(.trackshow) [data-wkstart],#v-workouts.trackday:not(.trackshow) [data-wkstart]+p,#v-workouts.trackday:not(.trackshow) .wkdone,#v-workouts.trackday:not(.trackshow) .wknav,#v-workouts.trackday:not(.trackshow) .wkrows,#v-workouts.trackday:not(.trackshow) .wknhead{display:none}`;document.head.appendChild(css);
+})();
+
+/* ===== v2.37: faster sessions (ideas from JEFIT) =====
+   1. One-tap sets: checking a set off with the weight or reps box left blank saves last time's number
+      (the grey placeholder). Placeholders that aren't numbers (BW, lb, reps) are left alone, so blank still means bodyweight.
+   2. Summary when you tap Done: time, sets, pounds moved, new personal bests, muscles worked, and a 1 to 10
+      effort rating (session RPE, Foster et al. 2001). Ratings feed Adapt: two or more recent sessions averaging 9+
+      hold the weekly set increase (Helms et al. 2016).
+   3. Spoken rest countdown: "10 seconds" and "Go" (Web Speech). Toggle with the speaker button on the rest timer. */
+(function(){
+const e_=s=>esc(s==null?"":String(s));const T=()=>window.F2C_T;
+/* ---- 1. one-tap sets ---- */
+const FILL=["wt","reps","min","trips","ft","strokes"];
+document.addEventListener("change",e=>{const b=e.target;if(!b||b.dataset==null||b.dataset.f!=="done"||!b.checked||!b.dataset.k)return;
+ const k=b.dataset.k;let n=0;
+ document.querySelectorAll(`[data-k="${CSS.escape(k)}"]`).forEach(inp=>{if(inp===b||inp.tagName!=="INPUT"||inp.type==="checkbox"||!FILL.includes(inp.dataset.f))return;
+  const ph=String(inp.placeholder||"").trim();if(inp.value.trim()||!/^\d+(\.\d+)?$/.test(ph))return;inp.value=ph;inp.classList.add("autofill");n++;inp.dispatchEvent(new Event("input",{bubbles:true}))});
+ if(n)setTimeout(()=>document.querySelectorAll(".autofill").forEach(x=>x.classList.remove("autofill")),1200)},false);
+/* ---- 3. voice ---- */
+window.F2C_voiceOn=()=>{try{return !T().rec().voiceOff}catch(e){return true}};
+window.F2C_say=t=>{try{if(!window.F2C_voiceOn()||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;u.volume=1;speechSynthesis.speak(u)}catch(e){}};
+window.F2C_voiceToggle=()=>{const r=T().rec();if(r.voiceOff)delete r.voiceOff;else r.voiceOff=1;T().touch();if(!r.voiceOff)window.F2C_say("Voice on")};
+/* ---- 2. summary ---- */
+const num=v=>{const x=parseFloat(v);return isFinite(x)?x:null};
+function nameOf(key,v){const ki=(window.F2C_KI||{})[key];return (v&&v.mv)||(ki&&ki.ex)||key.split("|")[2]}
+window.F2C_wkSummary=function(k){try{const t=T(),r=t.rec(),s=(r.wk||{})[k];if(!s)return;const L=t.LOG(),pre=k+"|";
+ const mine=Object.keys(L).filter(x=>x.startsWith(pre)&&L[x].done&&!/\|w\d+$/.test(x));
+ /* personal bests: heaviest weight (more reps at the same weight also counts) vs every earlier day */
+ const best={},prev={};
+ mine.forEach(x=>{const v=L[x],w=num(v.wt);if(w==null||w<=0)return;const nm=nameOf(x,v),sl=t.slug(nm),rp=num(v.reps)||0;const b=best[sl];if(!b||w>b.w||(w===b.w&&rp>b.r))best[sl]={w,r:rp,nm}});
+ Object.keys(L).forEach(x=>{if(x.startsWith(pre)||!L[x].done)return;const v=L[x],w=num(v.wt);if(w==null||w<=0)return;const sl=t.slug(nameOf(x,v));if(!best[sl])return;const rp=num(v.reps)||0,p=prev[sl];if(!p||w>p.w||(w===p.w&&rp>p.r))prev[sl]={w,r:rp}});
+ const prs=Object.keys(best).filter(sl=>prev[sl]&&(best[sl].w>prev[sl].w||(best[sl].w===prev[sl].w&&best[sl].r>prev[sl].r))).map(sl=>({nm:best[sl].nm,b:best[sl],p:prev[sl]}));
+ s.prs=prs.length;
+ /* muscles: sets weighted by how much each move works the muscle */
+ const mus={};if(window.F2C_musclesOf)mine.forEach(x=>{const m=F2C_musclesOf(nameOf(x,L[x]))||{};Object.keys(m).forEach(q=>mus[q]=(mus[q]||0)+m[q])});
+ const top=Object.entries(mus).filter(([,v])=>v>=1).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([q,v])=>`${q} ${Math.round(v)}`);
+ const mm=x=>{x=Math.round(x||0);const h=Math.floor(x/3600),m=Math.floor(x%3600/60),sec=x%60;return h?`${h}:${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}`:`${m}:${String(sec).padStart(2,"0")}`};
+ const pretty=n=>String(n).replace(/-/g," ").replace(/^\w/,c=>c.toUpperCase());
+ let o=document.getElementById("wksum");if(!o){o=document.createElement("div");o.id="wksum";document.body.appendChild(o)}
+ o.innerHTML=`<div class="wsbox" role="dialog" aria-label="Workout summary"><b class="wst">Workout done</b>
+  <div class="wsgrid"><div><span>Time</span><b>${mm(s.sec)}</b></div><div><span>Sets</span><b>${s.sets||0}</b></div><div><span>Pounds moved</span><b>${(s.lb||0).toLocaleString("en-US")}</b></div>${s.avgRest?`<div><span>Avg rest</span><b>${mm(s.avgRest)}</b></div>`:""}</div>
+  ${prs.length?`<div class="wspr"><span class="label">New personal best${prs.length>1?"s":""}</span>${prs.map(p=>`<div>🏆 <b>${e_(pretty(p.nm))}</b> ${p.b.w} lb × ${p.b.r||"?"} <span class="muted small">(was ${p.p.w} × ${p.p.r||"?"})</span></div>`).join("")}</div>`:""}
+  ${top.length?`<div class="small"><span class="label">Muscles worked (sets)</span> ${e_(top.join(" · "))}</div>`:""}
+  <div class="wsrpe"><span class="label">How hard was it? 1 = easy, 10 = everything you had</span><div class="wsbtns">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-rpe="${n}" class="${s.rpe===n?"on":""}">${n}</button>`).join("")}</div></div>
+  <button type="button" class="btn primary" data-wsclose>Close</button></div>`;
+ o.dataset.k=k;o.classList.add("on");T().touch()}catch(e){console.warn("[F2C] summary",e)}};
+document.addEventListener("click",e=>{const o=document.getElementById("wksum");if(!o||!o.classList.contains("on"))return;
+ const b=e.target.closest&&e.target.closest("[data-rpe]");if(b){const s=(T().rec().wk||{})[o.dataset.k];if(s){s.rpe=+b.dataset.rpe;T().touch()}o.querySelectorAll("[data-rpe]").forEach(x=>x.classList.toggle("on",x===b));return}
+ if(e.target.closest("[data-wsclose]")||e.target===o)o.classList.remove("on")});
+const css=document.createElement("style");css.textContent=`
+input.autofill{background:rgba(34,211,238,.18)!important;transition:background .6s}
+#wksum{position:fixed;inset:0;background:rgba(2,6,23,.6);display:none;align-items:flex-end;justify-content:center;z-index:1200}#wksum.on{display:flex}
+.wsbox{background:var(--card,#16213a);color:var(--ink,#fff);width:min(560px,100%);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:12px;max-height:92vh;overflow:auto}
+.wst{font-size:1.2rem}.wsgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}.wsgrid div{display:grid;gap:2px;text-align:center;background:rgba(148,163,184,.1);border-radius:10px;padding:8px 4px}.wsgrid span{font-size:.7rem;color:var(--muted)}.wsgrid b{font-size:1.05rem;font-variant-numeric:tabular-nums}
+.wspr{display:grid;gap:4px}.wsbtns{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}.wsbtns button{height:40px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font-weight:700}.wsbtns button.on{background:var(--accent,#22d3ee);color:#0b1220;border-color:transparent}
+.wkbar2 .rest button[data-r="voice"]{min-width:34px}`;document.head.appendChild(css);
 })();
 
 </script>
