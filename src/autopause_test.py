@@ -37,6 +37,19 @@ try:
   # a running rest timer never auto-pauses: resume, check a set, then idle during a long rest
   pg.locator('#wkbar [data-r="resume"]').click();time.sleep(.3)
   chk(not pg.evaluate("!!F2C_wkActive().paused"),"Resume works after an auto-pause")
+  # cardio on screen: waits 1 hour
+  for i in range(14):
+    if 'rowing' in pg.locator('.excard.wkcur h4').first.inner_text().lower():break
+    pg.locator('[data-wknext]').click();time.sleep(.3)
+  chk('rowing' in pg.evaluate("F2C_wkActive().cur").lower(),"rowing is on screen: "+pg.evaluate("F2C_wkActive().cur"))
+  lastB=pg.evaluate("Math.max(F2C_wkActive().last||0,F2C_wkActive().setStart||0)");now=pg.evaluate('Date.now()')
+  pg.clock.fast_forward(int(lastB+40*60*1000-now));pg.clock.run_for(1000);time.sleep(.3)
+  chk(not pg.evaluate("!!F2C_wkActive().paused"),"rowing, 40 minutes untouched: still running")
+  pg.clock.fast_forward(21*60*1000);pg.clock.run_for(1000);time.sleep(.4)
+  a=pg.evaluate("F2C_wkActive()")
+  chk(a.get('paused') and abs(a['paused']-(lastB+60*60*1000))<2000,"rowing, 61 minutes untouched: paused at the 1 hour mark")
+  chk('1 hour' in pg.locator('#wkbar .rest.paused').inner_text(),"bar says 1 hour")
+  pg.locator('#wkbar [data-r="resume"]').click();time.sleep(.3)
   # app closed for an hour, same day
   pg.reload();time.sleep(2);pg.clock.fast_forward(60*60*1000);pg.reload();time.sleep(2.5)
   a=pg.evaluate("F2C_wkActive()");chk(a and a.get('paused') and a.get('autoP'),"reopened an hour later: workout kept, paused at 15 minutes idle")

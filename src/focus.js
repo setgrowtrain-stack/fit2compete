@@ -30,6 +30,8 @@ function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w
  /* v2.33: a workout (or a later part of the day) opens on the first exercise not checked off yet, so morning work is skipped */
  if(on&&!A.sk){A.sk=1;let j=Math.max(0,A.step||0);while(j<n-1&&unitDone(S,S.U[j]))j++;A.step=j;window.F2C_wkSaveActive&&F2C_wkSaveActive()}
  const i=Math.max(0,Math.min(n-1,A.step||0)),u=S.U[i];
+ /* v2.40: remember which exercise is on screen (the auto-pause waits longer during cardio) */
+ {const cn=u.map(ix=>(S.XS[ix]||{}).name||"").join(" + ");if(A.cur!==cn){A.cur=cn;window.F2C_wkSaveActive&&F2C_wkSaveActive()}}
  const names=u.map(ix=>SW(S.XS[ix]).name),label=u.length>1?`${NAMES[u.length]}: ${names.join(" + ")}`:names[0];
  const top=`<div class="wkstep"><div class="wkstepTop"><b>${on?`Exercise ${i+1} of ${n}${(()=>{const c=u.length===1&&S.cards[u[0]].querySelectorAll(".warmrow").length;return c>1?` · Move ${Math.min(c,((A.subs||{})[i]||0)+1)} of ${c}`:""})()}`:"All exercises"}</b><button type="button" class="linkbtn small" data-wkall>${on?"See all":"One at a time"}</button></div>${on?`<div class="wkprog"><i style="width:${Math.round(i/n*100)}%"></i></div><span class="wksteplabel">${e_(label)}</span>`:""}</div>`;
  if(!on){S.cards[0].insertAdjacentHTML("beforebegin",top);return}
