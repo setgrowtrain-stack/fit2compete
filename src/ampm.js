@@ -12,7 +12,7 @@ const NOT=/sprint|track repeat|jump|hop|bound|plyo|box|jefferson|good morning|si
 const RULES=[
  {k:"cardio",re:/rowing|rower|\berg\b|zone ?2|bike|cycl|elliptical|stair ?climb|walk|jump rope|swim|ruck|easy row/i,
   note:"Morning works. Keep it 3+ hours before tonight's lifting so it doesn't cut into your strength.",why:"Schumann 2022: cardio 3+ hours from lifting barely affects strength or muscle gains."},
- {k:"mobility",re:/stretch|mobility|foam roll|yoga|couch|90.?90|hip flexor|cat.?cow|dislocat|thoracic|world.?s greatest|pigeon|band distraction|dead hang/i,
+ {k:"mobility",re:/stretch|mobility|foam roll|yoga|couch|90.?90|hip flexor|cat.?cow|dislocat|thoracic|world.?s greatest|pigeon|band distraction|dead hang|shoulder prep|morning prep|pull.?apart/i,
   note:"Morning works. Wait 30 to 60 minutes after waking for anything that rounds your lower back.",why:"Snook 1998: discs are fullest right after waking; limiting early lower-back rounding cut back pain."},
  {k:"core",re:/plank|dead ?bug|bird ?dog|pallof|suitcase|farmer|carry|side bridge|copenhagen/i,
   note:"Morning works. Holds that keep your back still are fine first thing.",why:"Snook 1998 / McGill: still-spine core work is safe early; skip crunch-style moves the first hour."},
@@ -28,6 +28,9 @@ function mins(ex,r){const t=String(ex.reps||"")+" "+String(ex.name||"");const m=
  if(m)return (m[2]?+m[2]:+m[1])*(r.k==="cardio"&&sets>1&&!/x/i.test(t)?1:sets>3?1:sets);
  return r.k==="cardio"?20:r.k==="mobility"?Math.max(5,sets*2):Math.max(4,sets*2)}
 window.F2C_amTag=tag;
+/* v2.43: morning order: cardio first (it's the warm-up), then the shoulder prep / mobility, then small lifts, then core */
+const RANK={cardio:0,mobility:1,small:2,core:3};
+window.F2C_amRank=ex=>{const r=tag(ex);return r?RANK[r.k]:9};
 /* v2.41: how many of a plan day's exercises can be done in the morning (swaps followed) */
 window.F2C_amCount=function(w,day){try{const T=window.F2C_T,p=T.rec().plan,d=p&&(p.days||[]).find(x=>String(x.day).slice(0,3)===day);if(!d)return 0;const sw=T.rec().swaps||{};
  const xs=(d.exercises||[]).map(ex=>{const a=sw[`${day}|${T.slug(ex.name)}`];return a?Object.assign({},ex,{name:a}):ex});const n=xs.filter(tag).length;return n&&n<xs.length?n:0}catch(e){return 0}};

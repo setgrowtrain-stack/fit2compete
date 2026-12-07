@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796660776";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796660968";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -5008,7 +5008,7 @@ window.F2C_wkDecorate=function(v,XS,w,day){const cards=[...v.querySelectorAll(":
   c.insertAdjacentHTML("beforeend",`<button type="button" class="sslink" data-sslink="${ix}"><svg viewBox="0 0 24 24" class="wic"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>${a.length===1?"Superset":"Add to "+NAMES[a.length].toLowerCase()} with ${e_(SW(XS[ix+1]).name)}</button>`)});
  /* v2.41: a session started as the morning part runs only the morning moves; the main workout runs the rest first, then any morning moves not done yet */
  {const A0=act();const isAm=u=>u.every(ix=>window.F2C_amTag&&F2C_amTag(SW(XS[ix])));
-  if(A0&&A0.k===`w${w}|${day}`){const am=U.filter(isAm),rest=U.filter(u=>!isAm(u));
+  if(A0&&A0.k===`w${w}|${day}`){const rk=u=>window.F2C_amRank?F2C_amRank(SW(XS[u[0]])):0,am=U.filter(isAm).sort((a,b)=>rk(a)-rk(b)),rest=U.filter(u=>!isAm(u));
    if(A0.mode==="am"&&am.length)U.splice(0,U.length,...am);else if(am.length&&rest.length)U.splice(0,U.length,...rest,...am)}}
  v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}try{v.querySelectorAll(".wdwhoop").forEach(x=>x.remove());const wh=window.F2C_whoopDay&&F2C_whoopDay(w,day);if(wh&&cards[0])(v.querySelector(".amban")||cards[0]).insertAdjacentHTML("beforebegin",wh)}catch(e){}try{window.F2C_trackDecorate&&F2C_trackDecorate(v,cards,w,day)}catch(e){console.warn("[F2C] track",e)}focus(v)};
 function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w}|${S.day}`,on=!!(mine&&!A.showAll);
@@ -5416,7 +5416,7 @@ function procWk(force){const v=$("v-workouts");if(!v)return;let old=false;try{ol
  v.querySelectorAll(".nestix,.wknhead").forEach(x=>x.remove());const out=wkLayout(v);if(!out)return;LAST.workouts=out;
  out.cards.forEach(c=>c.classList.add("nesthide"));const ab=v.querySelector(":scope > .addbox");if(ab)ab.classList.add("nesthide");
  /* v2.41: morning moves get their own section above the workout */
- const exRows=out.rows.filter(r=>r[0]!=="add"),isAm=r=>!!(window.F2C_amTag&&F2C_amTag({name:out.titles[r[0]]})),amR=exRows.filter(isAm),mainR=exRows.filter(r=>!isAm(r));
+ const exRows=out.rows.filter(r=>r[0]!=="add"),isAm=r=>!!(window.F2C_amTag&&F2C_amTag({name:out.titles[r[0]]})),amR=exRows.filter(isAm).sort((a,b)=>(window.F2C_amRank?F2C_amRank({name:out.titles[a[0]]})-F2C_amRank({name:out.titles[b[0]]}):0)),mainR=exRows.filter(r=>!isAm(r));
  const split=amR.length&&mainR.length;
  const box=document.createElement("div");box.className="pilist nestix wkrows";box.innerHTML=(split?mainR:exRows).map(r=>row(...r)).join("");
  let amBox=null;if(split){amBox=document.createElement("div");amBox.className="pilist nestix wkrows wkam";amBox.innerHTML=amR.map(r=>row(...r)).join("")}
@@ -5886,7 +5886,7 @@ const NOT=/sprint|track repeat|jump|hop|bound|plyo|box|jefferson|good morning|si
 const RULES=[
  {k:"cardio",re:/rowing|rower|\berg\b|zone ?2|bike|cycl|elliptical|stair ?climb|walk|jump rope|swim|ruck|easy row/i,
   note:"Morning works. Keep it 3+ hours before tonight's lifting so it doesn't cut into your strength.",why:"Schumann 2022: cardio 3+ hours from lifting barely affects strength or muscle gains."},
- {k:"mobility",re:/stretch|mobility|foam roll|yoga|couch|90.?90|hip flexor|cat.?cow|dislocat|thoracic|world.?s greatest|pigeon|band distraction|dead hang/i,
+ {k:"mobility",re:/stretch|mobility|foam roll|yoga|couch|90.?90|hip flexor|cat.?cow|dislocat|thoracic|world.?s greatest|pigeon|band distraction|dead hang|shoulder prep|morning prep|pull.?apart/i,
   note:"Morning works. Wait 30 to 60 minutes after waking for anything that rounds your lower back.",why:"Snook 1998: discs are fullest right after waking; limiting early lower-back rounding cut back pain."},
  {k:"core",re:/plank|dead ?bug|bird ?dog|pallof|suitcase|farmer|carry|side bridge|copenhagen/i,
   note:"Morning works. Holds that keep your back still are fine first thing.",why:"Snook 1998 / McGill: still-spine core work is safe early; skip crunch-style moves the first hour."},
@@ -5902,6 +5902,9 @@ function mins(ex,r){const t=String(ex.reps||"")+" "+String(ex.name||"");const m=
  if(m)return (m[2]?+m[2]:+m[1])*(r.k==="cardio"&&sets>1&&!/x/i.test(t)?1:sets>3?1:sets);
  return r.k==="cardio"?20:r.k==="mobility"?Math.max(5,sets*2):Math.max(4,sets*2)}
 window.F2C_amTag=tag;
+/* v2.43: morning order: cardio first (it's the warm-up), then the shoulder prep / mobility, then small lifts, then core */
+const RANK={cardio:0,mobility:1,small:2,core:3};
+window.F2C_amRank=ex=>{const r=tag(ex);return r?RANK[r.k]:9};
 /* v2.41: how many of a plan day's exercises can be done in the morning (swaps followed) */
 window.F2C_amCount=function(w,day){try{const T=window.F2C_T,p=T.rec().plan,d=p&&(p.days||[]).find(x=>String(x.day).slice(0,3)===day);if(!d)return 0;const sw=T.rec().swaps||{};
  const xs=(d.exercises||[]).map(ex=>{const a=sw[`${day}|${T.slug(ex.name)}`];return a?Object.assign({},ex,{name:a}):ex});const n=xs.filter(tag).length;return n&&n<xs.length?n:0}catch(e){return 0}};

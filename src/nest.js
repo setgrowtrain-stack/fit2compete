@@ -76,7 +76,7 @@ function procWk(force){const v=$("v-workouts");if(!v)return;let old=false;try{ol
  v.querySelectorAll(".nestix,.wknhead").forEach(x=>x.remove());const out=wkLayout(v);if(!out)return;LAST.workouts=out;
  out.cards.forEach(c=>c.classList.add("nesthide"));const ab=v.querySelector(":scope > .addbox");if(ab)ab.classList.add("nesthide");
  /* v2.41: morning moves get their own section above the workout */
- const exRows=out.rows.filter(r=>r[0]!=="add"),isAm=r=>!!(window.F2C_amTag&&F2C_amTag({name:out.titles[r[0]]})),amR=exRows.filter(isAm),mainR=exRows.filter(r=>!isAm(r));
+ const exRows=out.rows.filter(r=>r[0]!=="add"),isAm=r=>!!(window.F2C_amTag&&F2C_amTag({name:out.titles[r[0]]})),amR=exRows.filter(isAm).sort((a,b)=>(window.F2C_amRank?F2C_amRank({name:out.titles[a[0]]})-F2C_amRank({name:out.titles[b[0]]}):0)),mainR=exRows.filter(r=>!isAm(r));
  const split=amR.length&&mainR.length;
  const box=document.createElement("div");box.className="pilist nestix wkrows";box.innerHTML=(split?mainR:exRows).map(r=>row(...r)).join("");
  let amBox=null;if(split){amBox=document.createElement("div");amBox.className="pilist nestix wkrows wkam";amBox.innerHTML=amR.map(r=>row(...r)).join("")}
