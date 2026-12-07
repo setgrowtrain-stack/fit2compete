@@ -23,6 +23,10 @@ window.F2C_wkDecorate=function(v,XS,w,day){const cards=[...v.querySelectorAll(":
    c.insertAdjacentHTML("afterbegin",`<div class="sstag"><span class="sschip">${L}${j+1}</span><div><b>${nm} ${L} · ${j+1} of ${u.length}</b><small>${j<u.length-1?`Do a set, then go straight to ${L}${j+2}`:`Then rest and start the next round at ${L}1`}</small></div>${j===0&&!ro?`<button type="button" class="linkbtn small" data-ssun="${ix}">Unlink</button>`:""}</div>`)})});
  if(!ro)cards.forEach((c,ix)=>{if(ix===cards.length-1)return;const a=U.find(u=>u.includes(ix)),b=U.find(u=>u.includes(ix+1));if(a===b||a[a.length-1]!==ix||a.length+b.length>4)return;
   c.insertAdjacentHTML("beforeend",`<button type="button" class="sslink" data-sslink="${ix}"><svg viewBox="0 0 24 24" class="wic"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>${a.length===1?"Superset":"Add to "+NAMES[a.length].toLowerCase()} with ${e_(SW(XS[ix+1]).name)}</button>`)});
+ /* v2.41: a session started as the morning part runs only the morning moves; the main workout runs the rest first, then any morning moves not done yet */
+ {const A0=act();const isAm=u=>u.every(ix=>window.F2C_amTag&&F2C_amTag(SW(XS[ix])));
+  if(A0&&A0.k===`w${w}|${day}`){const am=U.filter(isAm),rest=U.filter(u=>!isAm(u));
+   if(A0.mode==="am"&&am.length)U.splice(0,U.length,...am);else if(am.length&&rest.length)U.splice(0,U.length,...rest,...am)}}
  v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}try{v.querySelectorAll(".wdwhoop").forEach(x=>x.remove());const wh=window.F2C_whoopDay&&F2C_whoopDay(w,day);if(wh&&cards[0])(v.querySelector(".amban")||cards[0]).insertAdjacentHTML("beforebegin",wh)}catch(e){}try{window.F2C_trackDecorate&&F2C_trackDecorate(v,cards,w,day)}catch(e){console.warn("[F2C] track",e)}focus(v)};
 function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w}|${S.day}`,on=!!(mine&&!A.showAll);
  v.classList.toggle("wkfocus",on);v.querySelectorAll(".wkstep,.wknav").forEach(x=>x.remove());S.cards.forEach(c=>c.classList.remove("wkhide","wkcur"));

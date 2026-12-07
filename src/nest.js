@@ -75,9 +75,15 @@ function procWk(force){const v=$("v-workouts");if(!v)return;let old=false;try{ol
  const fresh=!has;if(!fresh&&!force)return;
  v.querySelectorAll(".nestix,.wknhead").forEach(x=>x.remove());const out=wkLayout(v);if(!out)return;LAST.workouts=out;
  out.cards.forEach(c=>c.classList.add("nesthide"));const ab=v.querySelector(":scope > .addbox");if(ab)ab.classList.add("nesthide");
- const box=document.createElement("div");box.className="pilist nestix wkrows";box.innerHTML=out.rows.filter(r=>r[0]!=="add").map(r=>row(...r)).join("");
- if(out.imgs)Object.entries(out.imgs).forEach(([k,src])=>{const ic=box.querySelector(`[data-nk="${k}"] .piic`);if(ic&&src)ic.innerHTML=`<img src="${esc_(src)}" alt="" class="wkthumb">`});
- out.cards[0].before(box);box.insertAdjacentHTML("beforebegin",out.head);
+ /* v2.41: morning moves get their own section above the workout */
+ const exRows=out.rows.filter(r=>r[0]!=="add"),isAm=r=>!!(window.F2C_amTag&&F2C_amTag({name:out.titles[r[0]]})),amR=exRows.filter(isAm),mainR=exRows.filter(r=>!isAm(r));
+ const split=amR.length&&mainR.length;
+ const box=document.createElement("div");box.className="pilist nestix wkrows";box.innerHTML=(split?mainR:exRows).map(r=>row(...r)).join("");
+ let amBox=null;if(split){amBox=document.createElement("div");amBox.className="pilist nestix wkrows wkam";amBox.innerHTML=amR.map(r=>row(...r)).join("")}
+ [box,amBox].forEach(bx=>{if(bx&&out.imgs)Object.entries(out.imgs).forEach(([k,src])=>{const ic=bx.querySelector(`[data-nk="${k}"] .piic`);if(ic&&src)ic.innerHTML=`<img src="${esc_(src)}" alt="" class="wkthumb">`})});
+ out.cards[0].before(box);
+ if(split){box.insertAdjacentHTML("beforebegin",`<p class="wksec nestix"><b>🏋 Workout</b> <span class="muted small">${mainR.length} exercises</span></p>`);box.previousElementSibling.before(amBox);amBox.insertAdjacentHTML("beforebegin",`<p class="wksec nestix am"><b>☀ Can be done in the morning</b> <span class="muted small">${amR.length} · any time before your workout, ideally 3+ hours before lifting</span></p>`)}
+ (amBox||box).insertAdjacentHTML("beforebegin",out.head);
  const ad=out.rows.find(r=>r[0]==="add");if(ad){const b2=document.createElement("div");b2.className="pilist nestix wkadd";b2.innerHTML=row(...ad);(v.querySelector(":scope > .addbox")).after(b2)}
  if(fresh&&cur&&cur.view==="workouts"&&!reopening)openKey("workouts",cur.key,true)}
 function process(tab,force){if(tab==="workouts")return procWk(force);const v=$("v-"+tab);if(!v||!L[tab])return;
@@ -111,7 +117,7 @@ const st=document.createElement("style");st.textContent=`
 .tlnone{margin:4px 2px 8px}
 #pdBody>details>summary{display:none}#pdBody>details.sheet{border:0;box-shadow:none;background:none;padding:0}
 html.dark .wkdone,html.dark .wkdone.run{background:var(--accent-soft,rgba(34,211,238,.12));color:var(--ink,inherit)}html.dark .wkdone b{color:inherit}
-#v-workouts .wkrows{margin:6px 0 10px}#v-workouts .wkadd{margin:10px 0 16px}.wknhead{margin:8px 2px 0}.piic .wkthumb{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+#v-workouts .wkrows{margin:6px 0 10px}.wksec{margin:10px 2px 2px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.wksec.am b{color:#f59e0b}#v-workouts .wkrows.wkam{border:1px solid rgba(251,191,36,.45);border-radius:14px}#v-workouts:has(.wksec) .amban{display:none}#v-workouts .wkadd{margin:10px 0 16px}.wknhead{margin:8px 2px 0}.piic .wkthumb{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 #pdBody>.excard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:4px 0 12px;position:relative}
 #pdBody>.excard .exhead h4{display:none}#pdBody>details.addbox{border:0;box-shadow:none;background:none;padding:0}
 `;document.head.appendChild(st);

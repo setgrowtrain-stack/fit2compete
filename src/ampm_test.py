@@ -23,9 +23,9 @@ try:
   t=pg.locator('.amtoday')
   print("DBG",pg.evaluate("[new Date().toString(),!!window.F2C_todayExtras,(F2C_todayExtras()||'').slice(0,300)]"));chk(t.count()==1 and 'Rowing machine Zone 2' in t.inner_text(),"Today, morning: suggests what can be done now")
   pg.evaluate("()=>{F2C_T.ui.week=F2C_T.currentWeek();F2C_T.ui.day='Wed';F2C_T.show('workouts')}");time.sleep(1.5)
-  chk(pg.locator('.amban').count()==1 and 'Rowing machine Zone 2' in pg.locator('.amban').inner_text(),"workout page: split-your-day banner")
+  chk(pg.locator('.wksec.am').count()==1 and 'Rowing machine Zone 2' in pg.locator('.wkrows.wkam').inner_text(),"workout page: morning section lists rowing")
   chips=pg.locator('.amchip').count();chk(chips>=7,f"morning chips on tagged exercises ({chips})")
-  pg.locator('.amban').scroll_into_view_if_needed();pg.evaluate('scrollBy(0,150)');pg.screenshot(path='shots/ampm_banner.png');kot=pg.locator('.excard').first
+  pg.locator('.wksec.am').scroll_into_view_if_needed();pg.screenshot(path='shots/ampm_banner.png');kot=pg.locator('.excard').first
   chk(kot.locator('.amchip').count()==0,"KOT warm-up not tagged for morning")
   # pretend the first two exercises were done this morning
   for i in (0,1):
@@ -35,7 +35,7 @@ try:
   for c in pg.locator('.excard.wkcur [data-f="done"]').all():c.evaluate("c=>{c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))}");time.sleep(.15)
   time.sleep(.3);chk(pg.locator('#wktoast.on').count()==1 and 'Next' in pg.locator('#wktoast').inner_text(),"toast: "+pg.locator('#wktoast').inner_text())
   time.sleep(2)
-  lab=pg.locator('.wkstep').inner_text()+' '+pg.locator('.excard.wkcur h4').first.inner_text();chk('Exercise 4 of' in lab and 'lateral' in lab.lower(),"moved to the next exercise on its own: "+lab.replace(chr(10),' '))
+  lab=pg.locator('.wkstep').inner_text()+' '+pg.locator('.excard.wkcur h4').first.inner_text();chk('Exercise 4 of' in lab and 'seated cable row' in lab.lower(),"moved to the next exercise on its own: "+lab.replace(chr(10),' '))
   # unchecking cancels; finishing part 1, then part 2
   pg.on('dialog',lambda d:d.accept())
   pg.evaluate("F2C_wkFinish()");time.sleep(1.5);pg.evaluate("document.getElementById('wksum')&&document.getElementById('wksum').classList.remove('on')")
@@ -44,7 +44,7 @@ try:
   sec1=pg.evaluate("F2C_T.rec().wk[Object.keys(F2C_T.rec().wk).find(k=>k.endsWith('|Wed'))].sec")
   pg.clock.run_for(60000);part.click();time.sleep(1.5)
   chk(pg.evaluate("!!F2C_wkActive()") and pg.locator('.wkbar2 .wktime').count()==1,"part 2 running with the timer")
-  lab=pg.locator('.wkstep').inner_text()+' '+pg.locator('.excard.wkcur h4').first.inner_text();chk('lateral' in lab.lower(),"part 2 opens on the first exercise left")
+  lab=pg.locator('.wkstep').inner_text()+' '+pg.locator('.excard.wkcur h4').first.inner_text();chk('seated cable row' in lab.lower(),"part 2 opens on the first exercise left: "+lab.replace(chr(10),' '))
   pg.clock.run_for(120000);pg.evaluate("F2C_wkFinish()");time.sleep(1)
   s=pg.evaluate("F2C_T.rec().wk[Object.keys(F2C_T.rec().wk).find(k=>k.endsWith('|Wed'))]")
   chk(len(s.get('parts',[]))==1 and s['sec']>=sec1+100,f"time adds across parts ({sec1} s then {s['sec']} s)")

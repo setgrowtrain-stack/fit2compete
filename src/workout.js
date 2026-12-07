@@ -68,6 +68,8 @@ window.F2C_wkStart=function(w,day){if(!R())return "";load();const k=key(w,day),s
   return `<div class="wkdone"><b>Workout time ${mmss(s.sec)}${(s.parts||[]).length?` · ${(s.parts||[]).length+1} parts`:""}${s.autoClosed?" · closed on its own after your last set":""}</b><span class="muted small">${s.sets||0} sets${s.lb?" · "+Math.round(s.lb).toLocaleString("en-US")+" lb lifted":""}${s.avgRest?" · average rest "+mmss(s.avgRest):""}</span>${!ACTIVE?`<button type="button" class="linkbtn small" data-wkpart="${k}">Do more (start another part)</button>`:""}<button type="button" class="linkbtn small" data-wkreset="${k}">Start over</button></div>`}
  if(ACTIVE&&ACTIVE.k===k)return `<div class="wkdone run"><b>Workout running</b><span class="muted small">The timer is at the bottom of the screen. Check off each set when you finish it and your rest starts on its own.</span></div>`;
  if(ACTIVE)return `<p class="muted small">Another workout is still running (${esc(ACTIVE.k.replace("|"," · ").replace(/^w/,"Week "))}).</p><button type="button" class="btn primary wkgo" data-wkendother="${k}">End that one and start today's</button>`;
+ const amN=window.F2C_amCount?F2C_amCount(w,day):0;
+ if(amN)return `<div class="wkstarts"><button type="button" class="btn wkgo amgo" data-wkam="${k}">☀ Start morning part</button><button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start workout</button></div><p class="muted small">Morning part: just the ${amN} morning move${amN>1?"s":""}. Workout: everything else, then any morning moves you didn't get to. Both time each set and count down your rest.</p>`;
  return `<button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start session</button><p class="muted small">Times the whole workout and each set, and counts down your rest after every set you check off.</p>`};
 
 /* ---------- sound ---------- */
@@ -128,19 +130,20 @@ function tick(){if(ACTIVE&&!load.busy&&autoCheck())return;const b=bar();if(!b){c
  else{const setT=Math.round((Date.now()-(ACTIVE.setStart||ACTIVE.start))/1000);rest=`<div class="rest idle"><span class="label">This set</span><b>${mmss(setT)}</b><span class="muted small">Check off the set when you finish it.</span></div>`}
  const html=`${wt}${rest}<button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;
  if(b._h!==html){b.innerHTML=html;b._h=html}}
-function start(k){audio();beep(660,0.08,0.2);const now=Date.now();S()[k]={start:now};ACTIVE={k,start:now,setStart:now,step:0};saveActive();T().touch();keepAwake(true);tick();redraw()}
+function start(k,mode){audio();beep(660,0.08,0.2);const now=Date.now();S()[k]={start:now};ACTIVE={k,start:now,setStart:now,step:0,mode:mode||"main"};saveActive();T().touch();keepAwake(true);tick();redraw()}
 function resume(k){const s=S()[k];if(!s||!s.end)return start(k);audio();beep(660,0.08,0.2);const now=Date.now();
  const ps=s.prevSec||0;s.parts=(s.parts||[]).concat([{end:s.end,sec:s.sec-ps}]);s.prevSec=s.sec;delete s.end;
- ACTIVE={k,start:now,setStart:now,step:0,part:s.parts.length+1};saveActive();T().touch();keepAwake(true);tick();redraw()}
+ ACTIVE={k,start:now,setStart:now,step:0,part:s.parts.length+1,mode:"main"};saveActive();T().touch();keepAwake(true);tick();redraw()}
 function finish(at){if(!ACTIVE)return;if(!at&&!confirm("Done with this workout?"))return;const s=S()[ACTIVE.k]||{},now=at||Date.now(),L=T().LOG();if(at)s.autoClosed=1;
  const keys=Object.keys(L).filter(k=>k.startsWith(ACTIVE.k+"|")&&L[k].done&&!/\|w\d+$/.test(k));let lb=0;
  keys.forEach(k=>{const info=(window.F2C_KI||{})[k]||{};lb+=window.F2C_setLoad?F2C_setLoad(info.ex||k.split("|")[2],L[k],info.range):0});
  const rests=s.rests||[];Object.assign(s,{start:s.parts&&s.parts.length?s.start:ACTIVE.start,end:now,sec:(s.prevSec||0)+Math.round(elapsedMs(ACTIVE,ACTIVE.paused?Math.min(now,ACTIVE.paused):now)/1000),sets:keys.length,lb:Math.round(lb),avgRest:rests.length?Math.round(rests.reduce((a,b)=>a+b,0)/rests.length):0});
  const fk=ACTIVE.k;S()[ACTIVE.k]=s;ACTIVE=null;REST=null;saveActive();keepAwake(false);T().touch();tick();redraw();if(!at&&window.F2C_wkSummary)setTimeout(()=>F2C_wkSummary(fk),150)}
-document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wkstart],[data-wkpart],[data-wkendother],[data-wkreset],[data-addset],[data-rmset],[data-addwarm],[data-rmwarm],[data-rmex],[data-addex],[data-addsug],[data-sugdone],[data-asksug]");if(!t)return;
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-wkstart],[data-wkam],[data-wkpart],[data-wkendother],[data-wkreset],[data-addset],[data-rmset],[data-addwarm],[data-rmwarm],[data-rmex],[data-addex],[data-addsug],[data-sugdone],[data-asksug]");if(!t)return;
  const r=R(),w=T().ui.week,day=T().ui.day;
  if(t.dataset.wkstart){start(t.dataset.wkstart);return}
  if(t.dataset.wkpart){resume(t.dataset.wkpart);return}
+ if(t.dataset.wkam){start(t.dataset.wkam,"am");return}
  if(t.dataset.wkendother){if(ACTIVE)finish(Math.min(Date.now(),Math.max(ACTIVE.setStart||0,ACTIVE.start)+60e3));const s0=S()[t.dataset.wkendother];s0&&s0.end?resume(t.dataset.wkendother):start(t.dataset.wkendother);return}
  if(t.dataset.wkreset){if(confirm("Clear the time for this workout and start over?")){delete S()[t.dataset.wkreset];T().touch();redraw()}return}
  if(t.dataset.addwarm){r.warmSets=r.warmSets||{};const k=`w${w}|${day}|${t.dataset.addwarm}`;r.warmSets[k]=Math.min(3,(r.warmSets[k]||0)+1);T().touch();redraw();return}

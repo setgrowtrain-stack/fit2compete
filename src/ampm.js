@@ -28,6 +28,9 @@ function mins(ex,r){const t=String(ex.reps||"")+" "+String(ex.name||"");const m=
  if(m)return (m[2]?+m[2]:+m[1])*(r.k==="cardio"&&sets>1&&!/x/i.test(t)?1:sets>3?1:sets);
  return r.k==="cardio"?20:r.k==="mobility"?Math.max(5,sets*2):Math.max(4,sets*2)}
 window.F2C_amTag=tag;
+/* v2.41: how many of a plan day's exercises can be done in the morning (swaps followed) */
+window.F2C_amCount=function(w,day){try{const T=window.F2C_T,p=T.rec().plan,d=p&&(p.days||[]).find(x=>String(x.day).slice(0,3)===day);if(!d)return 0;const sw=T.rec().swaps||{};
+ const xs=(d.exercises||[]).map(ex=>{const a=sw[`${day}|${T.slug(ex.name)}`];return a?Object.assign({},ex,{name:a}):ex});const n=xs.filter(tag).length;return n&&n<xs.length?n:0}catch(e){return 0}};
 const short=n=>String(n||"").split(/[,(]/)[0].trim();
 function doneCard(c){const b=[...c.querySelectorAll("[data-f='done']")];return b.length>0&&b.every(x=>x.checked)}
 window.F2C_amDecorate=function(v,XS,cards,w,day){v.querySelectorAll(".amchip,.amban").forEach(x=>x.remove());const list=[];
@@ -54,5 +57,6 @@ const css=document.createElement("style");css.textContent=`
 .amnote{display:block;font-size:.78rem;color:var(--muted);margin-top:2px}#v-workouts.wkfocus .amnote{display:none}
 .amban details{font-size:.82rem}.amban ul{margin:4px 0 0 18px;padding:0}
 #v-workouts.wkfocus .amban{display:none}
-.amtoday p{margin:4px 0 0}`;document.head.appendChild(css);
+.amtoday p{margin:4px 0 0}
+.wkstarts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.wkstarts .amgo{border:1px solid rgba(251,191,36,.6);color:#f59e0b;background:rgba(251,191,36,.08)}`;document.head.appendChild(css);
 })();
