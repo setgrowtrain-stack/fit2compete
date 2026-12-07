@@ -26,7 +26,8 @@ window.F2C_wkDecorate=function(v,XS,w,day){const cards=[...v.querySelectorAll(":
  /* v2.41: a session started as the morning part runs only the morning moves; the main workout runs the rest first, then any morning moves not done yet */
  {const A0=act();const isAm=u=>u.every(ix=>window.F2C_amTag&&F2C_amTag(SW(XS[ix])));
   if(A0&&A0.k===`w${w}|${day}`){const rk=u=>window.F2C_amRank?F2C_amRank(SW(XS[u[0]])):0,am=U.filter(isAm).sort((a,b)=>rk(a)-rk(b)),rest=U.filter(u=>!isAm(u));
-   if(A0.mode==="am"&&am.length)U.splice(0,U.length,...am);else if(am.length&&rest.length)U.splice(0,U.length,...rest,...am)}}
+   const isPrep=u=>/shoulder prep/i.test((SW(XS[u[0]])||{}).name||""),prep=am.filter(isPrep),amOther=am.filter(u=>!isPrep(u));
+   if(A0.mode==="am"&&am.length)U.splice(0,U.length,...am);else if(am.length&&rest.length)U.splice(0,U.length,...prep,...rest,...amOther)}}
  v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}try{v.querySelectorAll(".wdwhoop").forEach(x=>x.remove());const wh=window.F2C_whoopDay&&F2C_whoopDay(w,day);if(wh&&cards[0])(v.querySelector(".amban")||cards[0]).insertAdjacentHTML("beforebegin",wh)}catch(e){}try{window.F2C_trackDecorate&&F2C_trackDecorate(v,cards,w,day)}catch(e){console.warn("[F2C] track",e)}focus(v)};
 function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w}|${S.day}`,on=!!(mine&&!A.showAll);
  v.classList.toggle("wkfocus",on);v.querySelectorAll(".wkstep,.wknav").forEach(x=>x.remove());S.cards.forEach(c=>c.classList.remove("wkhide","wkcur"));
