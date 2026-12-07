@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796660200";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796660776";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -3509,7 +3509,7 @@ window.F2C_wkLeft=function(w,day){try{const t=T(),p=t.rec().plan,d=p&&(p.days||[
 window.F2C_wkStart=function(w,day){if(!R())return "";load();const k=key(w,day),s=S()[k];
  if(s&&s.end){const left=window.F2C_wkLeft?F2C_wkLeft(w,day):0,np=(s.parts||[]).length+2;
   /* v2.33: a day can be done in parts (rowing in the morning, lifting at night). Finishing part 1 no longer locks the day. */
-  if(!ACTIVE&&left>0)return `<div class="wkdone part"><b>Part ${np-1} done · ${mmss(s.sec)}${s.autoClosed?" (closed on its own after your last set)":""}</b><span class="muted small">${left} exercise${left>1?"s":""} not checked off yet. Start part ${np} when you're ready; it opens on the first one you haven't done, with the timer and rest countdown on.</span><button type="button" class="btn primary wkgo" data-wkpart="${k}">▶ Start part ${np}</button></div>`;
+  if(!ACTIVE&&left>0)return `<div class="wkdone part"><b>Part ${np-1} done · ${mmss(s.sec)}${s.autoClosed?" (closed on its own after your last set)":""}</b><span class="muted small">${left} exercise${left>1?"s":""} not checked off yet. Start part ${np} when you're ready; it opens on the first one you haven't done, with the timer and rest countdown on.</span><button type="button" class="btn primary wkgo" data-wkpart="${k}">▶ Start part ${np}</button><button type="button" class="linkbtn small" data-wkreset="${k}">Start over (clear the time)</button></div>`;
   return `<div class="wkdone"><b>Workout time ${mmss(s.sec)}${(s.parts||[]).length?` · ${(s.parts||[]).length+1} parts`:""}${s.autoClosed?" · closed on its own after your last set":""}</b><span class="muted small">${s.sets||0} sets${s.lb?" · "+Math.round(s.lb).toLocaleString("en-US")+" lb lifted":""}${s.avgRest?" · average rest "+mmss(s.avgRest):""}</span>${!ACTIVE?`<button type="button" class="linkbtn small" data-wkpart="${k}">Do more (start another part)</button>`:""}<button type="button" class="linkbtn small" data-wkreset="${k}">Start over</button></div>`}
  if(ACTIVE&&ACTIVE.k===k)return `<div class="wkdone run"><b>Workout running</b><span class="muted small">The timer is at the bottom of the screen. Check off each set when you finish it and your rest starts on its own.</span></div>`;
  if(ACTIVE)return `<p class="muted small">Another workout is still running (${esc(ACTIVE.k.replace("|"," · ").replace(/^w/,"Week "))}).</p><button type="button" class="btn primary wkgo" data-wkendother="${k}">End that one and start today's</button>`;
@@ -3535,6 +3535,12 @@ function startRest(sec){REST={end:Date.now()+sec*1000,total:sec,beeped:{}};tick(
 function elapsedMs(a,now){now=now||Date.now();return now-a.start-(a.pausedMs||0)-(a.paused?now-a.paused:0)}
 function pause(){if(!ACTIVE||ACTIVE.paused)return;ACTIVE.paused=Date.now();REST=null;WORK=null;saveActive();keepAwake(false);T().touch();tick();redraw()}
 function unpause(){if(!ACTIVE||!ACTIVE.paused)return;const now=Date.now();ACTIVE.pausedMs=(ACTIVE.pausedMs||0)+(now-ACTIVE.paused);delete ACTIVE.paused;delete ACTIVE.autoP;ACTIVE.setStart=now;ACTIVE.last=now;saveActive();keepAwake(true);audio();beep(660,0.08,0.2);tick();redraw()}
+/* v2.42: reset the running workout's clock to 0:00; checked sets stay */
+function resetTime(){if(!ACTIVE||!confirm("Reset the workout time to 0:00? Your checked sets stay."))return;const now=Date.now();
+ Object.assign(ACTIVE,{start:now,setStart:now,last:now,pausedMs:0});delete ACTIVE.paused;delete ACTIVE.autoP;delete ACTIVE.lastRest;REST=null;WORK=null;
+ const s=S()[ACTIVE.k];if(s){s.start=now;delete s.prevSec;delete s.parts;delete s.rests;delete s.done}
+ saveActive();T().touch();keepAwake(true);tick();redraw()}
+window.F2C_wkResetTime=resetTime;
 window.F2C_wkPause=pause;window.F2C_wkResume=unpause;
 function endRest(){REST=null;if(ACTIVE){ACTIVE.setStart=Date.now();saveActive()}tick()}
 window.F2C_setDone=function(k,checked){if(!ACTIVE||!checked)return;if(ACTIVE.paused)unpause();const L=T().LOG(),v=L[k];if(!v)return;const now=Date.now(),info=(window.F2C_KI||{})[k]||{};
@@ -3550,6 +3556,7 @@ function bar(){let b=$("wkbar");if(!ACTIVE){if(b)b.remove();return null}
    else if(t.dataset.r==="plus"&&REST){REST.end+=15000;REST.total+=15;tick()}
    else if(t.dataset.r==="wstop"){WORK=null;tick()}
    else if(t.dataset.r==="pause")pause();
+   else if(t.dataset.r==="resettime")resetTime();
    else if(t.dataset.r==="resume")unpause();
    else if(t.dataset.r==="voice"){window.F2C_voiceToggle&&F2C_voiceToggle();b._h="";tick()}
    else if(t.dataset.r==="finish")finish()})}
@@ -3557,7 +3564,7 @@ function bar(){let b=$("wkbar");if(!ACTIVE){if(b)b.remove();return null}
 let iv=null;
 function tick(){if(ACTIVE&&!load.busy&&autoCheck())return;const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=setInterval(tick,200);
  const el=Math.round(elapsedMs(ACTIVE)/1000);let rest="";
- const wt=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b><button type="button" class="wkpbtn" data-r="${ACTIVE.paused?"resume":"pause"}">${ACTIVE.paused?"▶ Resume":"⏸ Pause"}</button></div>`;
+ const wt=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b><span class="wkpbtns"><button type="button" class="wkpbtn" data-r="${ACTIVE.paused?"resume":"pause"}">${ACTIVE.paused?"▶ Resume":"⏸ Pause"}</button><button type="button" class="wkpbtn" data-r="resettime" aria-label="Reset the workout time">↺ Reset</button></span></div>`;
  if(ACTIVE.paused){const html=`${wt}<div class="rest idle paused"><span class="label">Paused</span><b>${mmss((Date.now()-ACTIVE.paused)/1000)}</b><span class="muted small">${ACTIVE.autoP?`Paused on its own after ${ACTIVE.autoMin===60?"1 hour":"15 minutes"} with nothing entered. `:""}Your sets are saved. Tap Resume or check off a set to pick up where you left off.</span></div><button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;if(b._h!==html){b.innerHTML=html;b._h=html}return}
  if(WORK){const left=(WORK.end-Date.now())/1000,whole=Math.ceil(left);
   for(const n of [3,2,1])if(whole===n&&!WORK.beeped[n]){WORK.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80)}
@@ -3646,7 +3653,7 @@ const st=document.createElement("style");st.textContent=`.setbtns{display:flex;f
 .wkbar2{position:fixed;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:900;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:#0f172a;color:#f8fafc;border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:720px;margin:0 auto}
 .wkbar2 .label{color:#94a3b8;font-size:11px;display:block}.wkbar2 b{font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1}
 .wkbar2 .rest{display:grid;grid-template-columns:auto auto auto auto;grid-template-areas:"l t t t" "b b b b" "m p s s";gap:4px 6px;align-items:center}.wkbar2 .rest .label{grid-area:l}.wkbar2 .rest b{grid-area:t;font-size:28px}.wkbar2 .rest b.last{color:#fbbf24}
-.wkbar2 .wktime{position:relative}.wkpbtn{display:block;margin-top:4px;font-size:.75rem;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;white-space:nowrap}.wkbar2 .rest.paused b{color:#f59e0b}
+.wkbar2 .wktime{position:relative}.wkpbtns{display:flex;gap:4px;flex-wrap:wrap}.wkpbtn{display:block;margin-top:4px;font-size:.75rem;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;white-space:nowrap}.wkbar2 .rest.paused b{color:#f59e0b}
 .wkbar2 .rest.idle{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.wkbar2 .rest.idle>*{grid-area:auto}.wkbar2 .rest.idle .muted{flex-basis:100%;font-size:.8rem}.wkbar2 .rest.idle b{font-size:22px}.wkbar2 .rest.idle .muted{color:#94a3b8}
 .restbar{grid-area:b;height:6px;border-radius:3px;background:#334155;overflow:hidden}.restbar i{display:block;height:100%;background:#22d3ee;transition:width .2s linear}.rest.work .restbar i{background:#f97316}.rest.work [data-r=wstop]{grid-area:s;background:#1e293b;color:#fff;border:0;border-radius:8px;padding:6px 8px;font-weight:600}
 .wkbar2 .rest button{background:#1e293b;color:#f8fafc;border:0;border-radius:8px;padding:6px 8px;font-weight:600}.wkbar2 .rest [data-r=skip]{grid-area:s}
