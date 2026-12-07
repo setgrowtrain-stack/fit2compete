@@ -33,7 +33,7 @@ try:
   pg.evaluate("F2C_T.show('workouts')");time.sleep(1)
   pg.locator('[data-wkstart]').first.click();time.sleep(1.2)
   names=pg.evaluate("(()=>{const S=document.getElementById('v-workouts')._ws;return S.U.map(u=>S.XS[u[0]].name)})()")
-  chk('shoulder prep' in names[0].lower() and 'kot' in names[1].lower(),"evening workout: shoulder prep first, then KOT warm-up: "+str([n[:25] for n in names[:3]]))
+  chk('kot' in names[0].lower() and not any('shoulder prep' in n.lower() for n in names),"evening workout: starts with KOT, no shoulder prep: "+str([n[:25] for n in names[:3]]))
   chk(not errs,"no page errors "+str(errs[:2]))
 finally:
  srv.terminate();print(f"{ok} passed, {bad} failed")

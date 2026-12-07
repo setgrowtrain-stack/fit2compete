@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796661336";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796662156";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -5010,7 +5010,7 @@ window.F2C_wkDecorate=function(v,XS,w,day){const cards=[...v.querySelectorAll(":
  {const A0=act();const isAm=u=>u.every(ix=>window.F2C_amTag&&F2C_amTag(SW(XS[ix])));
   if(A0&&A0.k===`w${w}|${day}`){const rk=u=>window.F2C_amRank?F2C_amRank(SW(XS[u[0]])):0,am=U.filter(isAm).sort((a,b)=>rk(a)-rk(b)),rest=U.filter(u=>!isAm(u));
    const isPrep=u=>/shoulder prep/i.test((SW(XS[u[0]])||{}).name||""),prep=am.filter(isPrep),amOther=am.filter(u=>!isPrep(u));
-   if(A0.mode==="am"&&am.length)U.splice(0,U.length,...am);else if(am.length&&rest.length)U.splice(0,U.length,...prep,...rest,...amOther)}}
+   if(A0.mode==="am"&&am.length)U.splice(0,U.length,...am);else if(am.length&&rest.length){const kot=rest.some(u=>/knees over toes|\bkot\b/i.test((SW(XS[u[0]])||{}).name||""));U.splice(0,U.length,...(kot?[]:prep),...rest,...amOther)}}}
  v._ws={XS,slugs,U,w,day,cards};try{window.F2C_amDecorate&&F2C_amDecorate(v,XS,cards,w,day)}catch(e){console.warn("[F2C] am",e)}try{v.querySelectorAll(".wdwhoop").forEach(x=>x.remove());const wh=window.F2C_whoopDay&&F2C_whoopDay(w,day);if(wh&&cards[0])(v.querySelector(".amban")||cards[0]).insertAdjacentHTML("beforebegin",wh)}catch(e){}try{window.F2C_trackDecorate&&F2C_trackDecorate(v,cards,w,day)}catch(e){console.warn("[F2C] track",e)}focus(v)};
 function focus(v){const S=v._ws;if(!S)return;const A=act(),mine=A&&A.k===`w${S.w}|${S.day}`,on=!!(mine&&!A.showAll);
  v.classList.toggle("wkfocus",on);v.querySelectorAll(".wkstep,.wknav").forEach(x=>x.remove());S.cards.forEach(c=>c.classList.remove("wkhide","wkcur"));
