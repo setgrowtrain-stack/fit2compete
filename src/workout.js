@@ -43,10 +43,17 @@ const key=(w,day)=>`w${w}|${day}`;
 function S(){const r=R();r.wk=r.wk||{};return r.wk}
 let ACTIVE=null; // {k, start} mirrored in rec.wk[k]
 function load(){try{const a=JSON.parse(localStorage.getItem("f2c_active")||"null");if(a&&R()&&S()[a.k]&&!S()[a.k].end)ACTIVE=a;else ACTIVE=null}catch(e){ACTIVE=null}
- /* v2.36: a workout left running closes itself: after 3 hours with nothing checked off, or once the day it started has passed. It ends at the last thing done, not now. */
- if(ACTIVE&&!load.busy){const last=Math.max(ACTIVE.setStart||0,ACTIVE.start||0,ACTIVE.last||0),sd=new Date(ACTIVE.start).toDateString();
-  const dayGone=sd!==new Date().toDateString();if(dayGone||(!ACTIVE.paused&&Date.now()-last>3*36e5)){load.busy=1;try{const k=ACTIVE.k;finish(ACTIVE.paused?Math.min(Date.now(),Math.max(last,ACTIVE.paused)):Math.min(Date.now(),last+60e3));window.F2C_wkClosedNote={k,at:last}}finally{load.busy=0}}}}
-window.F2C_wkActive=()=>{load();return ACTIVE};window.F2C_wkSaveActive=()=>saveActive();window.F2C_wkFinish=()=>finish();
+ /* v2.36/v2.39: a workout left open closes itself once its day has passed (ending at the last thing done).
+    v2.39: 15 minutes with nothing entered (no typing, no checks, no taps, no rest or timer running) pauses it on its own. */
+ if(ACTIVE&&!load.busy)autoCheck()}
+const IDLE=15*60e3;
+function lastAct(a){return Math.max(a.last||0,a.setStart||0,a.start||0)}
+function autoCheck(){if(!ACTIVE)return false;const now=Date.now(),last=lastAct(ACTIVE);
+ if(new Date(ACTIVE.start).toDateString()!==new Date(now).toDateString()){load.busy=1;try{const k=ACTIVE.k;finish(ACTIVE.paused?Math.min(now,Math.max(last,ACTIVE.paused)):Math.min(now,last+60e3));window.F2C_wkClosedNote={k,at:last}}finally{load.busy=0}return true}
+ let busyT=false;try{busyT=!!(REST||WORK||BWT)}catch(e){busyT=false}
+ if(!ACTIVE.paused&&!busyT&&now-last>IDLE){ACTIVE.paused=last+IDLE;ACTIVE.autoP=1;saveActive();keepAwake(false)}
+ return false}
+let actSave=0;["input","change","click","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{if(!ACTIVE||ACTIVE.paused)return;const now=Date.now();ACTIVE.last=now;if(now-actSave>15000){actSave=now;saveActive()}},{capture:true,passive:true}));window.F2C_wkActive=()=>{load();return ACTIVE};window.F2C_wkSaveActive=()=>saveActive();window.F2C_wkFinish=()=>finish();
 function saveActive(){try{ACTIVE?localStorage.setItem("f2c_active",JSON.stringify(ACTIVE)):localStorage.removeItem("f2c_active")}catch(e){}}
 /* v2.33: how many of the day's exercises have no set checked off yet (swaps followed) */
 window.F2C_wkLeft=function(w,day){try{const t=T(),p=t.rec().plan,d=p&&(p.days||[]).find(x=>String(x.day).slice(0,3)===day);if(!d)return 0;const L=t.LOG(),sw=t.rec().swaps||{};
@@ -77,7 +84,7 @@ function startRest(sec){REST={end:Date.now()+sec*1000,total:sec,beeped:{}};tick(
 /* v2.38: pause and resume. Paused time doesn't count; a paused workout stays open all day and picks up where it left off. */
 function elapsedMs(a,now){now=now||Date.now();return now-a.start-(a.pausedMs||0)-(a.paused?now-a.paused:0)}
 function pause(){if(!ACTIVE||ACTIVE.paused)return;ACTIVE.paused=Date.now();REST=null;WORK=null;saveActive();keepAwake(false);T().touch();tick();redraw()}
-function unpause(){if(!ACTIVE||!ACTIVE.paused)return;const now=Date.now();ACTIVE.pausedMs=(ACTIVE.pausedMs||0)+(now-ACTIVE.paused);delete ACTIVE.paused;ACTIVE.setStart=now;saveActive();keepAwake(true);audio();beep(660,0.08,0.2);tick();redraw()}
+function unpause(){if(!ACTIVE||!ACTIVE.paused)return;const now=Date.now();ACTIVE.pausedMs=(ACTIVE.pausedMs||0)+(now-ACTIVE.paused);delete ACTIVE.paused;delete ACTIVE.autoP;ACTIVE.setStart=now;ACTIVE.last=now;saveActive();keepAwake(true);audio();beep(660,0.08,0.2);tick();redraw()}
 window.F2C_wkPause=pause;window.F2C_wkResume=unpause;
 function endRest(){REST=null;if(ACTIVE){ACTIVE.setStart=Date.now();saveActive()}tick()}
 window.F2C_setDone=function(k,checked){if(!ACTIVE||!checked)return;if(ACTIVE.paused)unpause();const L=T().LOG(),v=L[k];if(!v)return;const now=Date.now(),info=(window.F2C_KI||{})[k]||{};
@@ -98,10 +105,10 @@ function bar(){let b=$("wkbar");if(!ACTIVE){if(b)b.remove();return null}
    else if(t.dataset.r==="finish")finish()})}
  return b}
 let iv=null;
-function tick(){const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=setInterval(tick,200);
+function tick(){if(ACTIVE&&!load.busy&&autoCheck())return;const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=setInterval(tick,200);
  const el=Math.round(elapsedMs(ACTIVE)/1000);let rest="";
  const wt=`<div class="wktime"><span class="label">Workout</span><b>${mmss(el)}</b><button type="button" class="wkpbtn" data-r="${ACTIVE.paused?"resume":"pause"}">${ACTIVE.paused?"▶ Resume":"⏸ Pause"}</button></div>`;
- if(ACTIVE.paused){const html=`${wt}<div class="rest idle paused"><span class="label">Paused</span><b>${mmss((Date.now()-ACTIVE.paused)/1000)}</b><span class="muted small">Your sets are saved. Tap Resume or check off a set to pick up where you left off.</span></div><button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;if(b._h!==html){b.innerHTML=html;b._h=html}return}
+ if(ACTIVE.paused){const html=`${wt}<div class="rest idle paused"><span class="label">Paused</span><b>${mmss((Date.now()-ACTIVE.paused)/1000)}</b><span class="muted small">${ACTIVE.autoP?"Paused on its own after 15 minutes with nothing entered. ":""}Your sets are saved. Tap Resume or check off a set to pick up where you left off.</span></div><button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;if(b._h!==html){b.innerHTML=html;b._h=html}return}
  if(WORK){const left=(WORK.end-Date.now())/1000,whole=Math.ceil(left);
   for(const n of [3,2,1])if(whole===n&&!WORK.beeped[n]){WORK.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80)}
   if(left<=0){WORK.beeped[0]=1;beep(1320,0.6,0.9);navigator.vibrate&&navigator.vibrate([200,80,200]);const k=WORK.el;WORK=null;
