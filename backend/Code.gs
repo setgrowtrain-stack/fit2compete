@@ -19,7 +19,7 @@ var APP_URL = 'https://setgrowtrain-stack.github.io/fit2compete/';
 var SESSION_DAYS = 90;
 var CODE_MINUTES = 10;
 var SCAN_DAYS = 28;            // InBody every 4 weeks
-var VERSION = '2.12.0';
+var VERSION = '2.13.0';
 
 var TABS = {
   Users:       ['Email', 'Name', 'Role', 'Active', 'Added'],
@@ -63,6 +63,7 @@ var API = {
   submitRequest: submitRequest, cancelRequest: cancelRequest, markApplied: markApplied, getExtras: getExtras,
   syncSets: syncSets, syncMeals: syncMeals, saveWearables: saveWearables, whoopStatus: whoopStatus, whoopStart: whoopStart, whoopSync: whoopSync, whoopDisconnect: whoopDisconnect, saveInBody: saveInBody, markNotesSeen: markNotesSeen,
   familyInvite: familyInvite, familyRespond: familyRespond, familyRemove: familyRemove, addPerson: addPerson,
+  circle: circle, friendInvite: friendInvite, friendRespond: friendRespond, friendRemove: friendRemove,
   listVideos: listVideos, version: function () { return VERSION; }
 };
 
@@ -400,11 +401,12 @@ function saveAthlete(token, rec) {
       rec.rev = curRev + 1;
       file.setContent(JSON.stringify(rec));
       sh.getRange(r, 3, 1, 4).setValues([[a.name || '', rec.step || 0, !!rec.plan, new Date(rec.updated || Date.now())]]);
+      if (rec.pub) try { sh.getRange(r, 8).setValue(JSON.stringify(rec.pub).slice(0, 4000)); } catch (e) {}
     } else {
       var folder = DriveApp.getFolderById(prop_('ATHLETE_FOLDER_ID'));
       rec.rev = 1;
       var f = folder.createFile(rec.id + '.json', JSON.stringify(rec), 'application/json');
-      sh.appendRow([rec.id, u.email, a.name || '', rec.step || 0, !!rec.plan, new Date(rec.updated || Date.now()), f.getId()]);
+      sh.appendRow([rec.id, u.email, a.name || '', rec.step || 0, !!rec.plan, new Date(rec.updated || Date.now()), f.getId(), rec.pub ? JSON.stringify(rec.pub).slice(0, 4000) : '']);
     }
   } finally { lock.releaseLock(); }
   try { mirror_(rec); } catch (e) { log_(u.email, 'mirror_error', rec.id + ': ' + e); }
@@ -1378,4 +1380,81 @@ function trackFor_(at) {
   out.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
   var js = JSON.stringify(out); if (js.length < 90000) cache.put(ck, js, 600);
   return out;
+}
+
+
+/* ===== 2.13.0: badges and circles (family + friends) =====
+   Each app computes its own public summary (rec.pub: first name, badges, points, workouts this week, streak; never weights,
+   body data or food) and saves it with the record; it is copied to the Athletes sheet column 8. circle() returns those
+   summaries for the user's own athletes, their family (parents, kids, siblings: kids of their parents) and accepted friends.
+   Friends tab: Email A (who asked), Email B, Status (pending/accepted), Added. Created on first use. */
+function friendsSheet_() {
+  sheet_('Users'); var ss = SS_, sh = ss.getSheetByName('Friends');
+  if (!sh) { sh = ss.insertSheet('Friends'); sh.appendRow(['Email A', 'Email B', 'Status', 'Added']); }
+  return sh;
+}
+function friendState_(email) {
+  var v = friendsSheet_().getDataRange().getValues(), st = { friends: [], requests: [], sent: [] };
+  for (var i = 1; i < v.length; i++) {
+    var a = String(v[i][0]).trim().toLowerCase(), b = String(v[i][1]).trim().toLowerCase(), ok = String(v[i][2]).toLowerCase() === 'accepted';
+    if (a !== email && b !== email) continue;
+    var other = a === email ? b : a;
+    if (ok) st.friends.push(other); else if (b === email) st.requests.push(other); else st.sent.push(other);
+  }
+  return st;
+}
+function familyCircle_(email) {
+  var v = sheet_('Family').getDataRange().getValues(), links = [];
+  for (var i = 1; i < v.length; i++) { var p = String(v[i][0]).trim().toLowerCase(), c = String(v[i][1]).trim().toLowerCase(); if (p && c && famOk_(v[i][3])) links.push([p, c]); }
+  var set = {}; set[email] = 1;
+  var parents = links.filter(function (l) { return l[1] === email; }).map(function (l) { return l[0]; });
+  parents.forEach(function (p) { set[p] = 1; links.forEach(function (l) { if (l[0] === p) set[l[1]] = 1; }); });   // parents and siblings
+  links.forEach(function (l) { if (l[0] === email) set[l[1]] = 1; });                                                 // kids
+  parents.length || links.forEach(function (l) { if (set[l[1]] && l[0] !== email) set[l[0]] = 1; });                 // other parent of my kids
+  return Object.keys(set);
+}
+function circle(token) {
+  var u = auth_(token), fam = familyCircle_(u.email), fr = friendState_(u.email);
+  var v = sheet_('Athletes').getDataRange().getValues(), people = [];
+  for (var i = 1; i < v.length; i++) {
+    if (!v[i][0]) continue;
+    var owner = String(v[i][1]).trim().toLowerCase(), rel = owner === u.email ? 'me' : fam.indexOf(owner) >= 0 ? 'family' : fr.friends.indexOf(owner) >= 0 ? 'friend' : '';
+    if (!rel) continue;
+    var pub = parseJ_(String(v[i][7] || '')) || {};
+    people.push({ id: String(v[i][0]), name: pub.name || String(v[i][2] || '').split(' ')[0], rel: rel, pub: pub, email: rel === 'friend' ? owner : undefined });
+  }
+  var nm = function (e) { return { email: e, name: ((getUser_(e) || {}).name || e.split('@')[0]).split(' ')[0] }; };
+  return { people: people, requests: fr.requests.map(nm), sent: fr.sent.map(nm) };
+}
+function friendInvite(token, email) {
+  var u = auth_(token); email = String(email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw err_('bad_email', 'That email doesn\'t look right.');
+  if (email === u.email) throw err_('self', 'That\'s your own email.');
+  if (!getUser_(email)) throw err_('not_member', 'They need to sign up for Fit 2 Compete first. Send them the app link, then add them here.');
+  var sh = friendsSheet_(), v = sh.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) {
+    var a = String(v[i][0]).trim().toLowerCase(), b = String(v[i][1]).trim().toLowerCase();
+    if ((a === u.email && b === email) || (a === email && b === u.email)) {
+      if (a === email && String(v[i][2]).toLowerCase() !== 'accepted') { sh.getRange(i + 1, 3).setValue('accepted'); return { ok: true, accepted: true }; }
+      return { ok: true, already: true };
+    }
+  }
+  sh.appendRow([u.email, email, 'pending', new Date()]);
+  log_(u.email, 'friend_invite', email);
+  return { ok: true, sent: true };
+}
+function friendRespond(token, email, accept) {
+  var u = auth_(token); email = String(email || '').trim().toLowerCase();
+  var sh = friendsSheet_(), v = sh.getDataRange().getValues();
+  for (var i = v.length - 1; i >= 1; i--) if (String(v[i][0]).trim().toLowerCase() === email && String(v[i][1]).trim().toLowerCase() === u.email) {
+    if (accept) sh.getRange(i + 1, 3).setValue('accepted'); else sh.deleteRow(i + 1);
+    return { ok: true };
+  }
+  return { ok: false };
+}
+function friendRemove(token, email) {
+  var u = auth_(token); email = String(email || '').trim().toLowerCase();
+  var sh = friendsSheet_(), v = sh.getDataRange().getValues();
+  for (var i = v.length - 1; i >= 1; i--) { var a = String(v[i][0]).trim().toLowerCase(), b = String(v[i][1]).trim().toLowerCase(); if ((a === u.email && b === email) || (a === email && b === u.email)) sh.deleteRow(i + 1); }
+  return { ok: true };
 }

@@ -38,6 +38,7 @@ window.F2C_wkSummary=function(k){try{const t=T(),r=t.rec(),s=(r.wk||{})[k];if(!s
  o.innerHTML=`<div class="wsbox" role="dialog" aria-label="Workout summary"><b class="wst">Workout done</b>
   <div class="wsgrid"><div><span>Time</span><b>${mm(s.sec)}</b></div><div><span>Sets</span><b>${s.sets||0}</b></div><div><span>Pounds moved</span><b>${(s.lb||0).toLocaleString("en-US")}</b></div>${s.avgRest?`<div><span>Avg rest</span><b>${mm(s.avgRest)}</b></div>`:""}</div>
   ${prs.length?`<div class="wspr"><span class="label">New personal best${prs.length>1?"s":""}</span>${prs.map(p=>`<div>🏆 <b>${e_(pretty(p.nm))}</b> ${p.b.w} lb × ${p.b.r||"?"} <span class="muted small">(was ${p.p.w} × ${p.p.r||"?"})</span></div>`).join("")}</div>`:""}
+  ${(()=>{const nb=window.F2C_badgeSync?F2C_badgeSync():[];return nb.length?`<div class="wspr"><span class="label">New badge${nb.length>1?"s":""}</span>${nb.map(b=>{const x=(window.F2C_BADGES||[]).find(y=>y[0]===b.id);return x?`<div>${x[1]} <b>${e_(x[2])}</b></div>`:""}).join("")}</div>`:""})()}
   ${top.length?`<div class="small"><span class="label">Muscles worked (sets)</span> ${e_(top.join(" · "))}</div>`:""}
   <div class="wsrpe"><span class="label">How hard was it? 1 = easy, 10 = everything you had</span><div class="wsbtns">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-rpe="${n}" class="${s.rpe===n?"on":""}">${n}</button>`).join("")}</div></div>
   <button type="button" class="btn primary" data-wsclose>Close</button></div>`;
