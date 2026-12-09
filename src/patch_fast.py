@@ -121,3 +121,10 @@ rep('''   try{if(window.caches){const root=new URL("./",location.href).href,fres
 # v2.8: workout flow (one exercise at a time while a workout runs) and supersets, see focus.js
 rep('h+=`</div>`+(window.F2C_wkTools?F2C_wkTools(w,ui.day):"");v.innerHTML=h;',
     'h+=`</div>`+(window.F2C_wkTools?F2C_wkTools(w,ui.day):"");v.innerHTML=h;try{window.F2C_wkDecorate&&F2C_wkDecorate(v,XS,w,ui.day)}catch(err){console.warn("[F2C] workout flow",err)}')
+
+# v2.53: JEFIT-style workout list and exercise screen (jefit.js) replace the exercise cards on Workouts
+rep('else{const L=LOG();h+=XS.map((ex,i)=>exCard(swapped(ex),i,w,L)).join("")}',
+    'else if(window.F2C_jfList&&F2C_jfOn()){h+=F2C_jfList(w,ui.day)}else{const L=LOG();h+=XS.map((ex,i)=>exCard(swapped(ex),i,w,L)).join("")}')
+rep('v.innerHTML=h;try{window.F2C_wkDecorate&&F2C_wkDecorate(v,XS,w,ui.day)}',
+    'v.innerHTML=h;const JF=!!(window.F2C_jfList&&F2C_jfOn()&&v.querySelector(".jflist"));v.classList.toggle("jfon",JF);if(JF){v.classList.remove("wkfocus");window.F2C_jfDecorate&&F2C_jfDecorate(v,w,ui.day)}try{!JF&&window.F2C_wkDecorate&&F2C_wkDecorate(v,XS,w,ui.day)}')
+rep('window.F2C_T={build:(...x)=>build(...x),rec,LOG,','window.F2C_T={build:(...x)=>build(...x),swapped,setsFor,rec,LOG,')

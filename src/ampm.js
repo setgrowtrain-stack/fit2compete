@@ -20,7 +20,7 @@ const RULES=[
   note:"Can move to the morning. Splitting a day's sets between morning and night builds the same muscle.",why:"Schoenfeld 2019: with the weekly sets the same, spreading them out doesn't change growth."}
 ];
 function tag(ex){const n=String(ex&&ex.name||"");if(!n||KOT.test(n))return null;
- if(/leg curl/i.test(n))return null; /* heavy enough to belong with the leg work */
+ if(/leg curl|farmer|carry/i.test(n))return null; /* heavy enough to belong with the main work */
  const r=RULES.find(r=>r.re.test(n));if(!r)return null;if(r.k==="core"?/crunch|sit.?up|v.?up|leg raise|ab wheel|rollout/i.test(n):r.k!=="cardio"&&NOT.test(n))return null;if(r.k==="cardio"&&NOT.test(n)&&!/walk|row(ing|er)|bike/i.test(n))return null;
  if(r.k==="cardio"&&/interval|hard|4 ?x ?4|tabata/i.test(n+" "+(ex.reps||"")))return Object.assign({},r,{note:"Morning works after 5 minutes easy to warm up. Keep it 3+ hours before tonight's lifting."});
  return r}

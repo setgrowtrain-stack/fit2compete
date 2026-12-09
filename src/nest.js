@@ -69,7 +69,7 @@ function wkLayout(v){const sh=v.querySelector(":scope > .sheet");if(!sh)return n
  const ab=v.querySelector(":scope > .addbox");if(ab){out.rows.push(["add","Add an exercise","From the exercise library, your own, or ask your coach",IC.plus]);out.nodes.add=()=>{const x=v.querySelector(":scope > .addbox");if(x)x.open=true;return [x]};out.titles.add="Add an exercise"}
  out.head=`<p class="muted small wknhead">${cards.length} exercise${cards.length>1?"s":""} · ${got} of ${tot} checked off</p>`;
  out.cards=cards;return out}
-function procWk(force){const v=$("v-workouts");if(!v)return;let old=false;try{old=localStorage.getItem("f2c-wkcards")==="1"}catch(e){}const focus=old||v.classList.contains("wkfocus"),has=v.querySelector(".nestix");
+function procWk(force){const v=$("v-workouts");if(!v||v.querySelector(".jflist"))return;let old=false;try{old=localStorage.getItem("f2c-wkcards")==="1"}catch(e){}const focus=old||v.classList.contains("wkfocus"),has=v.querySelector(".nestix");
  if(focus){if(has){v.querySelectorAll(".nestix,.wknhead").forEach(x=>x.remove());v.querySelectorAll(".nesthide").forEach(x=>x.classList.remove("nesthide"))}
   if(cur&&cur.view==="workouts"&&!reopening){cur=null;window.F2C_pdClose&&F2C_pdClose()}return}
  const fresh=!has;if(!fresh&&!force)return;

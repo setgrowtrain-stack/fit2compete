@@ -1,0 +1,84 @@
+# v2.53 JEFIT-style list + exercise screen
+import re,subprocess,time,json,urllib.request
+from playwright.sync_api import sync_playwright
+PORT=8842
+srv=subprocess.Popen(['node','server.js','/home/claude/v2/site',str(PORT)],stdout=subprocess.PIPE,text=True);srv.stdout.readline()
+base=f'http://localhost:{PORT}';get=lambda p:urllib.request.urlopen(base+p).read().decode()
+ok=0;bad=0
+def chk(c,m):
+ global ok,bad
+ print(('PASS ' if c else 'FAIL ')+m);ok+=bool(c);bad+=(not c)
+try:
+ with sync_playwright() as p:
+  b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);pg=b.new_page(viewport={'width':412,'height':860},has_touch=False)
+  errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+  pg.clock.install(time=1796140800+8*86400)  # Wed 10 am
+  pg.add_init_script("localStorage.setItem('f2c-tour','done')");pg.goto(base+'/');time.sleep(2);pg.fill('#loginEmail','setgrowtrain@gmail.com');pg.click('#sendCode');pg.wait_for_selector('#loginCode',state='visible')
+  code=re.search(r'(\d{6})',json.loads(get('/__mail'))[-1]).group(1);pg.fill('#loginCode',code);time.sleep(1)
+  if pg.locator('#verifyCode').is_visible() and pg.locator('#verifyCode').is_enabled():pg.locator('#verifyCode').click()
+  pg.wait_for_selector('#app:not([hidden])');time.sleep(2)
+  for i,n in enumerate(pg.locator('#roster button').all_inner_texts()):
+   if 'Nicholas' in n:pg.locator('#roster button').nth(i).click();time.sleep(2)
+  pg.evaluate("F2C_T.show('workouts')");time.sleep(2)
+  W=pg.evaluate("'w'+F2C_T.ui.week+'|'+F2C_T.ui.day+'|'")
+  rows=pg.locator('#v-workouts .jfrow');n=rows.count()
+  chk(n>=10 and pg.locator('#v-workouts .excard').count()==0,f"list shows compact rows, no big cards ({n} rows)")
+  chk(pg.locator('[data-jfsec="am"] .jfrow').count()>=3,"morning section has its exercises")
+  chk(pg.locator('[data-jfu$="#0"]').count()>=1,"warm-up moves are their own rows")
+  # open lateral raise
+  pg.locator('.jfrow',has_text='Cable lateral raise').first.click();time.sleep(1)
+  chk(pg.locator('#jfHost .jfx').count()==1 and pg.locator('#jfHost .jfset').count()==4,"exercise screen shows only that exercise with its 4 sets")
+  # type numbers -> done without a check tap
+  r1=pg.locator('#jfHost .jfset').nth(0);r1.locator('[data-f=wt]').fill('22.5');r1.locator('[data-f=reps]').fill('15');pg.locator('#jfHost .jfhead h3').click();time.sleep(0.6)
+  L=pg.evaluate("F2C_T.LOG()");k=[x for x in L if x==W+'cable-lateral-raise|1'];v=L[k[0]] if k else {}
+  chk(v.get('done') and v.get('wt')=='22.5' and v.get('reps')=='15',"numbers in = set 1 done: "+str(v))
+  chk(pg.locator('#jfHost .jfset').nth(0).get_attribute('class').find('done')>=0,"set 1 shows green")
+  # one-tap log with suggestions
+  pg.locator('#jfHost .jfset').nth(1).locator('[data-jfok]').click();time.sleep(0.5)
+  L=pg.evaluate("F2C_T.LOG()");v2=[L[x] for x in L if x==W+'cable-lateral-raise|2']
+  chk(v2 and v2[0].get('done') and v2[0].get('wt') and v2[0].get('reps'),"✓ logs the suggested numbers in one tap: "+str(v2))
+  pg.locator('#jfHost [data-jflog]').click();time.sleep(0.4);pg.locator('#jfHost [data-jflog]').click();time.sleep(0.4)
+  chk(pg.locator('#jfHost .jflog').inner_text().startswith('Next exercise'),"after the last set, the button says Next exercise")
+  # change a number after done stays done
+  r1=pg.locator('#jfHost .jfset').nth(0);r1.locator('[data-f=reps]').fill('14');pg.locator('#jfHost .jfhead h3').click();time.sleep(0.6)
+  L=pg.evaluate("F2C_T.LOG()");v=L.get(W+'cable-lateral-raise|1',{})
+  chk(v.get('reps')=='14' and v.get('done'),"numbers can be changed afterwards")
+  pg.locator('#jfHost .jflog').click();time.sleep(0.8)
+  chk('Cable lateral raise' not in pg.locator('#jfHost .jfhead h3').inner_text(),"Next exercise opens the next one: "+pg.locator('#jfHost .jfhead h3').inner_text())
+  pg.locator('#jfHost [data-jfpanel=how]').click();time.sleep(0.8)
+  chk(pg.locator('#jfHost [data-jfp=how]').is_visible(),"how-to opens inside the screen")
+  pg.screenshot(path='shots/jf_screen.png')
+  pg.go_back();time.sleep(1)
+  chk(pg.locator('#jfHost .jfx').count()==0 and pg.locator('#v-workouts .jfrow').count()>=10,"phone Back closes the screen and shows the list")
+  done_row=pg.locator('.jfrow',has_text='Cable lateral raise').first
+  chk('done' in (done_row.get_attribute('class') or ''),"list shows the exercise as done")
+  # KOT move screen uses the same table
+  pg.locator('[data-jfu$="#0"]').first.click();time.sleep(0.8)
+  chk(pg.locator('#jfHost .jfth span').count()>=3 and pg.locator('#jfHost .jfset').count()==3,"warm-up move uses the same Set table (3 rounds)")
+  r=pg.locator('#jfHost .jfset').nth(0);r.locator('[data-f=reps]').fill('12');pg.locator('#jfHost .jfhead h3').click();time.sleep(0.6)
+  L=pg.evaluate("F2C_T.LOG()");kk=[x for x in L if x.startswith(W+'kot-shoulder-warm-up') and x.endswith('|1') and L[x].get('done')]
+  chk(len(kk)==1,"warm-up round done from reps alone (weight optional), same key as before: "+str(kk))
+  pg.go_back();time.sleep(1)
+  # add push-ups to the morning
+  pg.locator('[data-jfadd="am"]').click();time.sleep(0.8);pg.locator('#jfAddF [data-jfpick="Push-up"]').click();pg.locator('#jfAddF [name=reps]').fill('20');pg.locator('#jfAddF [data-jfaddgo]').click();time.sleep(1.5)
+  am=pg.locator('[data-jfsec="am"] .jfrow').all_inner_texts()
+  chk(any('Push-up' in x and '20' in x for x in am),"push-ups added to the morning section: "+str([x.split(chr(10))[0] for x in am][-2:]))
+  # drag push-ups to the top of the morning
+  pg.evaluate("(()=>{const r=[...document.querySelectorAll('[data-jfsec=am] .jfrow')];const a=r[0].getBoundingClientRect().top+scrollY;scrollTo(0,a-120)})()");time.sleep(0.5)
+  src=pg.locator('[data-jfsec="am"] .jfrow',has_text='Push-up').last.locator('[data-jfgrip]');dst=pg.locator('[data-jfsec="am"] .jfrow').first
+  sb=src.bounding_box();db=dst.bounding_box();pg.mouse.move(sb['x']+5,sb['y']+5);pg.mouse.down();
+  for s in range(1,15):pg.mouse.move(sb['x']+5,sb['y']+5+(db['y']+5-(sb['y']+5))*s/14);time.sleep(0.03)
+  pg.mouse.move(db['x']+5,db['y']+3);pg.mouse.up();time.sleep(1.2)
+  print('   order',pg.evaluate("JSON.stringify((F2C_T.rec().exOrder||{})[F2C_T.ui.day])"));print('   boxes',sb,db)
+  first=pg.locator('[data-jfsec="am"] .jfrow').first.locator('.jftx b').inner_text()
+  chk('Push-up' in first,"drag puts push-ups first: "+first)
+  chk('Push-up' in pg.evaluate("JSON.stringify(F2C_T.rec().exOrder)").replace('push-up','Push-up') ,"order saved")
+  # start morning part opens first exercise left
+  pg.evaluate("F2C_T.show('workouts')");time.sleep(1)
+  if pg.locator('[data-wkam]').count():
+   pg.locator('[data-wkam]').first.click();time.sleep(1.5)
+   chk(pg.locator('#jfHost .jfx').count()==1,"Start morning part opens the first exercise: "+pg.locator('#jfHost .jfhead h3').inner_text())
+  pg.screenshot(path='shots/jf_started.png')
+  chk(not errs,"no page errors "+str(errs[:2]))
+finally:
+ srv.terminate();print(f"{ok} passed, {bad} failed")
