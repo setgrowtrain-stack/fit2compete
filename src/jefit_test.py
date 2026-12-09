@@ -39,6 +39,11 @@ try:
   chk(v2 and v2[0].get('done') and v2[0].get('wt') and v2[0].get('reps'),"✓ logs the suggested numbers in one tap: "+str(v2))
   pg.locator('#jfHost [data-jflog]').click();time.sleep(0.4);pg.locator('#jfHost [data-jflog]').click();time.sleep(0.4)
   chk(pg.locator('#jfHost .jflog').inner_text().startswith('Next exercise'),"after the last set, the button says Next exercise")
+  sr=pg.locator('#jfHost .jfset').nth(0).locator('select[data-f=t]');chk(sr.count()==1 and pg.locator('#jfHost .jfset').nth(0).locator('select[data-f=rir]').count()==1,"RIR and Tempo are on each set")
+  sr.select_option('3s');pg.locator('#jfHost .jfset').nth(0).locator('select[data-f=rir]').select_option('2');time.sleep(0.4)
+  L=pg.evaluate("F2C_T.LOG()");v=L.get(W+'cable-lateral-raise|1',{})
+  chk(v.get('t')=='3s' and v.get('rir')=='2' and v.get('done'),"tempo and RIR saved, set still done: "+str(v))
+  pg.screenshot(path='shots/jf_tempo.png')
   # change a number after done stays done
   r1=pg.locator('#jfHost .jfset').nth(0);r1.locator('[data-f=reps]').fill('14');pg.locator('#jfHost .jfhead h3').click();time.sleep(0.6)
   L=pg.evaluate("F2C_T.LOG()");v=L.get(W+'cable-lateral-raise|1',{})
