@@ -93,6 +93,8 @@ function mark(r,m){const D=T().DAILY();D.at=D.at||{};
  D.at[r.key]=m;T().touch();if(r.x.kind==="meal"&&window.F2C_mealsChanged)F2C_mealsChanged()}
 function unmark(r){const D=T().DAILY();if(r.x.kind==="meal")D.meal[r.x.i]=false;if(r.x.kind==="mpart"&&D.mx)delete D.mx[r.key];(r.x.shakes||[]).forEach(z=>{if(D.mx)delete D.mx[z.k]});r.pills.forEach(p=>D.supp[p.k]=false);if(D.at)delete D.at[r.key];T().touch();if(r.x.kind==="meal"&&window.F2C_mealsChanged)F2C_mealsChanged()}
 const find=k=>(RV[VIEW]||[]).find(r=>r.key===k);
+/* v2.48: quick log (quick.js) reads today's rows and marks them */
+window.F2C_dailyRows=v=>RV[v||"today"]||[];window.F2C_dailyMark=(r,m)=>mark(r,m);
 
 function openNotQuite(r){const D=T().DAILY(),x=r.x;
  let hold=$("dnqHold");if(!hold){hold=document.createElement("div");hold.id="dnqHold";hold.hidden=true;document.body.appendChild(hold)}

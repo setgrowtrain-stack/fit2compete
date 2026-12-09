@@ -360,6 +360,17 @@ function sheet(slot){const meals=todayMeals();const name=slot!=null&&meals[slot]
    it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+it.meal+(tm?"\nTIME EATEN: "+tm:"")+"\nWHAT THEY ATE: "+(text||"(see photo)")+(file?"\nA photo is attached (File link).":"")+(planned?"\nFor scale, their planned meal was: "+(planned.items||[]).join(", ")+" ("+planned.calories+" kcal).":""),{fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:dayKey(),date:isoLocal(new Date()),meal:it.meal}});
    T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();o.remove();rerender();
   }catch(e){st.textContent=errCopy(e);$("foodSave").disabled=false}}}
+/* v2.48 quick log (quick.js): the part that isn't on today's plan, plus photos, becomes one food entry the coach estimates */
+window.F2C_quickFood=async function(o){const h=new Date().getHours(),meal=h<11?"Breakfast":h<15?"Lunch":h<17?"Snack":"Dinner";
+ const it={id:"f"+Date.now().toString(36),slot:null,meal,text:o.text||(o.photos&&o.photos.length?"":o.full),time:o.time||"",at:Date.now(),est:null,quick:1};
+ FOOD().push(it);T().touch();
+ const ids=[];for(const f of (o.photos||[]).slice(0,6)){const sm=await shrink(f);const r=await gs("uploadFile",TOKEN,cur,"food__"+(f.name||"meal.jpg"),sm.type||"image/jpeg",await blobToB64(sm));ids.push(r.id)}
+ if(ids.length)it.photo=ids[0];
+ it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+meal+(o.time?"\nTIME LOGGED: "+o.time:"")+"\nWHAT THEY SAID: "+(o.full||"(see photo)")+
+  (o.checked&&o.checked.length?"\nALREADY COUNTED from their meal plan (do NOT include these in the estimate): "+o.checked.join(", "):"")+
+  "\nESTIMATE ONLY: "+(o.text||"what the photo shows that is not already counted")+(ids.length?"\n"+ids.length+" photo(s) attached (File link). If a photo only shows things already counted, or only supplements, reply with zeros.":""),
+  {fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:dayKey(),date:isoLocal(new Date()),meal}});
+ T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();return it};
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-other],[data-food-add],[data-food-rm],[data-ate]");if(!t||!T())return;
  if(t.dataset.other!=null)return sheet(+t.dataset.other);
  if(t.dataset.foodAdd!=null)return sheet(null);
