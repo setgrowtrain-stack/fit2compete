@@ -42,8 +42,10 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  const a=(rec&&rec.a)||{},age=+a.age||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain/i.test([a.goal,a.bodyGoal,a.goals,plan&&plan.summary].join(" "));
  DAYS.forEach(d=>{per[d]={};});
  days.forEach(pd=>{const d=String(pd.day||"").slice(0,3);if(!per[d])return;const seen={},warmCore={},mainCore={};
+  /* a primer, activation or mobility day ("no lifting") is light work: shown, never counted as hard */
+  const easyDay=/primer|activation|no lifting|mobility( only)?$|then .*mobility/i.test(title(d));
   (pd.exercises||[]).forEach(ex=>{const s=slug(ex.name);if(s){if(seen[s])issues.push({lvl:"red",day:d,text:`${ex.name} is on ${d} twice.`});seen[s]=1}
-   moves(ex).forEach(m=>{const k=kindOf(m.name);if(SKIP.test(m.name)&&!/farmer|carry|sled push/i.test(m.name))return;if(k==="stretch"&&!m.warm)return;
+   moves(ex).forEach(m=>{if(easyDay)m.light=true;const k=kindOf(m.name);if(SKIP.test(m.name)&&!/farmer|carry|sled push/i.test(m.name))return;if(k==="stretch"&&!m.warm)return;
     const c=core(m.name);if(c){(m.warm?warmCore:mainCore)[c]=(m.warm?warmCore:mainCore)[c]||m.name}
     const mm=musc(m.name);for(const [mu,w] of Object.entries(mm)){if(!NAMES[mu])continue;/* weekly: main muscle a full set, a helping muscle half a set at most (Pelland et al. 2024 count indirect sets as half) */
      if(m.light)continue;const n=m.sets*(w>=0.8?1:Math.min(w,0.5));if(n<=0)continue;
