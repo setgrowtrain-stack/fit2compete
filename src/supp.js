@@ -34,7 +34,7 @@ function apply(ans,id){const a=R().a||{},items=a.suppItems=a.suppItems||[],date=
  return n}
 async function applyAnswered(){const q=(X().requests||[]).filter(r=>r.type==="question"&&r.meta&&r.meta.kind==="suppReview"&&r.status==="answered"&&r.answer&&(Array.isArray(r.answer.items)||Array.isArray(r.answer.add)));
  if(!q.length)return;for(const r of q){apply(r.answer,r.id);r.status="applied";window.F2C_markApplied&&F2C_markApplied(r.id)}
- T().touch();if(T().ui.tab==="supps")T().show("supps");if(window.F2C_toast)F2C_toast("Your coach reviewed your supplements. See the Supplements tab.")}
+ T().touch();window.F2C_bgShow?F2C_bgShow("supps"):(T().ui.tab==="supps"&&T().show("supps"));if(window.F2C_toast)F2C_toast("Your coach reviewed your supplements. See the Supplements tab.")}
 window.F2C_suppReviewHtml=function(){setTimeout(()=>applyAnswered().catch(()=>{}),0);const a=R().a||{},items=a.suppItems||[];
  const off=items.filter(x=>x.status==="stopped"&&x.stoppedBy==="coach"),opt=items.filter(x=>x.verdict&&x.verdict.need==="optional"&&x.status!=="stopped"),
   added=items.filter(x=>x.verdict&&(x.verdict.need==="add"||x.verdict.need==="restart")&&x.status==="taking"),pend=(X().requests||[]).some(r=>r.type==="question"&&r.meta&&r.meta.kind==="suppReview"&&(r.status==="new"||r.status==="working"));

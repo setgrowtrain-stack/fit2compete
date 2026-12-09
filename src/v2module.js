@@ -48,7 +48,13 @@ async function load(quiet){if(!TOKEN||!cur||loading)return;const id=cur;loading=
  }catch(e){if(!quiet)console.warn("[F2C v2] extras",e)}finally{loading=false;bar();schedulePoll()}}
 window.F2C_loadExtras=load;
 function busyTyping(){const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
-function rerender(soft){if(soft&&busyTyping())return;try{const pp=$("planPanel");if(pp&&!pp.hidden&&$("ptabs")&&T())T().show(T().ui.tab);}catch(e){}}
+/* v2.49: a background refresh (coach answer check every 4 to 15 min, coming back to the app) never redraws the page while the
+   person is using it: typing, a sheet open, or a touch, scroll or key in the last 10 seconds. It waits, then redraws in place. */
+let lastUse=0,waitT=null;["scroll","touchstart","touchmove","wheel","keydown","input","pointerdown"].forEach(ev=>addEventListener(ev,()=>{lastUse=Date.now()},{passive:true,capture:true}));
+const inUse=()=>busyTyping()||document.body.classList.contains("pdlock")||Date.now()-lastUse<10000;
+window.F2C_inUse=inUse;
+window.F2C_bgShow=tab=>{if(inUse())return setTimeout(()=>F2C_bgShow(tab),3000);try{if(T()&&T().ui.tab===tab)T().show(tab)}catch(e){}};
+function rerender(){if(inUse()){clearTimeout(waitT);waitT=setTimeout(rerender,3000);return}clearTimeout(waitT);waitT=null;try{const pp=$("planPanel");if(pp&&!pp.hidden&&$("ptabs")&&T())T().show(T().ui.tab);}catch(e){}}
 function toast(t){let o=$("v2toast");if(!o){o=document.createElement("div");o.id="v2toast";o.className="v2toast";document.body.appendChild(o)}o.textContent=t;o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>o.hidden=true,6000)}
 
 /* v2.19: a scan read on the setup screens also goes to the Body tab as a scan (numbers are taken as correct) */
@@ -117,7 +123,7 @@ function paintChip(s){document.querySelectorAll(`[data-prog="${CSS.escape(s)}"]`
 function targetNums(){const t=X.targets;if(t&&(t.cal||t.p))return {cal:+t.cal||0,p:+t.p||0,c:+t.c||0,f:+t.f||0,by:t.by,why:t.why,from:t.from};
  const n=(athletes[cur]&&athletes[cur].plan&&athletes[cur].plan.nutrition)||{};const f=s=>{const m=String(s||"").replace(/,/g,"").match(/(\d+(?:\.\d+)?)/);return m?+m[1]:0};
  return {cal:f(n.calories),p:f(n.protein),c:f(n.carbs),f:f(n.fat),by:"plan"}}
-function eatenToday(){const t=T();if(!t)return null;const day=t.DAYS7[(new Date().getDay()+6)%7];const md=t.mealDayFor(day);const D=t.DAILY();const out={cal:0,p:0,c:0,f:0,rows:[],pending:0};
+function eatenToday(dk){const t=T();if(!t)return null;const dd=dk?new Date(dk+"T12:00:00"):new Date();const day=t.DAYS7[(dd.getDay()+6)%7];const md=t.mealDayFor(day);const D=dk?(((t.rec()||{}).daily||{})[dk]||{meal:{}}):t.DAILY();D.meal=D.meal||{};const out={cal:0,p:0,c:0,f:0,rows:[],pending:0};
  const food=D.food||[];
  if(md)(md.meals||[]).forEach((x,i)=>{if(!D.meal[i]||food.some(f=>f.slot===i))return;out.cal+=+x.calories||0;out.p+=+x.protein_g||0;out.c+=+x.carbs_g||0;out.f+=+x.fat_g||0;
   out.rows.push({meal:x.name||("Meal "+(i+1)),food:(x.items||[]).join(", "),cal:x.calories,p:x.protein_g,c:x.carbs_g,f:x.fat_g})});
@@ -129,6 +135,8 @@ window.F2C_mealTotals=function(){const tg=targetNums(),e=eatenToday();if(!e||!tg
  return `<div class="sheet v2meals"><span class="label">Eaten today vs target</span>${row("Calories",e.cal,tg.cal,"")}${tg.p?row("Protein",e.p,tg.p," g"):""}${tg.c?row("Carbs",e.c,tg.c," g"):""}${tg.f?row("Fat",e.f,tg.f," g"):""}
   ${e.pending?`<p class="muted small">${e.pending} food entr${e.pending>1?"ies":"y"} waiting for an estimate (next coach run).</p>`:""}
   ${tg.by&&tg.by!=="plan"?`<p class="muted small">Targets updated by your coach${tg.from?" on "+e_(tg.from):""}: ${e_(tg.why||"")}</p>`:""}</div>`};
+/* v2.49: totals for a past day (quick log for yesterday) */
+window.F2C_syncMealsFor=function(dk){if(!mine()||!dk)return;setTimeout(async()=>{const e=eatenToday(dk);if(!e)return;try{const r=await gs("syncMeals",TOKEN,cur,dk,e.rows);X.meals=r.meals||X.meals}catch(err){}},1600)};
 let mealT=null;
 window.F2C_mealsChanged=function(){if(!mine())return;clearTimeout(mealT);mealT=setTimeout(async()=>{const e=eatenToday();if(!e)return;
  try{const r=await gs("syncMeals",TOKEN,cur,isoLocal(new Date()),e.rows);X.meals=r.meals||X.meals;if(r.targets)X.targets=r.targets}catch(err){}},1500)};
@@ -361,16 +369,16 @@ function sheet(slot){const meals=todayMeals();const name=slot!=null&&meals[slot]
    T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();o.remove();rerender();
   }catch(e){st.textContent=errCopy(e);$("foodSave").disabled=false}}}
 /* v2.48 quick log (quick.js): the part that isn't on today's plan, plus photos, becomes one food entry the coach estimates */
-window.F2C_quickFood=async function(o){const h=new Date().getHours(),meal=h<11?"Breakfast":h<15?"Lunch":h<17?"Snack":"Dinner";
+window.F2C_quickFood=async function(o){const tm=String(o.time||"").match(/(\d+):(\d+)\s*(AM|PM)/),h=tm?(+tm[1]%12)+(tm[3]==="PM"?12:0):new Date().getHours(),meal=h<11?"Breakfast":h<15?"Lunch":h<17?"Snack":"Dinner";
  const it={id:"f"+Date.now().toString(36),slot:null,meal,text:o.text||(o.photos&&o.photos.length?"":o.full),time:o.time||"",at:Date.now(),est:null,quick:1};
- FOOD().push(it);T().touch();
+ const FD=o.D||T().DAILY();(FD.food=FD.food||[]).push(it);T().touch();
  const ids=[];for(const f of (o.photos||[]).slice(0,6)){const sm=await shrink(f);const r=await gs("uploadFile",TOKEN,cur,"food__"+(f.name||"meal.jpg"),sm.type||"image/jpeg",await blobToB64(sm));ids.push(r.id)}
  if(ids.length)it.photo=ids[0];
- it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+meal+(o.time?"\nTIME LOGGED: "+o.time:"")+"\nWHAT THEY SAID: "+(o.full||"(see photo)")+
+ it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+meal+(o.dayLabel?"\nDATE EATEN: "+o.dayLabel+" (logged later for a past day)":"")+(o.time?"\nTIME LOGGED: "+o.time:"")+"\nWHAT THEY SAID: "+(o.full||"(see photo)")+
   (o.checked&&o.checked.length?"\nALREADY COUNTED from their meal plan (do NOT include these in the estimate): "+o.checked.join(", "):"")+
   "\nESTIMATE ONLY: "+(o.text||"what the photo shows that is not already counted")+(ids.length?"\n"+ids.length+" photo(s) attached (File link). If a photo only shows things already counted, or only supplements, reply with zeros.":""),
-  {fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:dayKey(),date:isoLocal(new Date()),meal}});
- T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();return it};
+  {fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:o.dayKey||dayKey(),date:o.dayKey||isoLocal(new Date()),meal}});
+ T().touch();if(o.dayKey&&window.F2C_syncMealsFor)F2C_syncMealsFor(o.dayKey);else window.F2C_mealsChanged&&F2C_mealsChanged();return it};
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-other],[data-food-add],[data-food-rm],[data-ate]");if(!t||!T())return;
  if(t.dataset.other!=null)return sheet(+t.dataset.other);
  if(t.dataset.foodAdd!=null)return sheet(null);

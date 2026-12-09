@@ -88,7 +88,7 @@ window.F2C_todayExtras=function(){let h=prevX?prevX():"";try{const r=T().rec();i
   ${fresh.length?`<div class="bgnew">New: ${fresh.map(b=>{const x=BADGES.find(y=>y[0]===b.id);return x?x[1]+" "+e_(x[2]):""}).join(", ")}</div>`:lb?`<div class="small muted">Latest: ${lb[1]} ${e_(lb[2])}</div>`:""}
   ${fam.length>1?`<div class="bgmini">${fam.slice(0,4).map((q,i)=>`<span class="${q.me?"me":""}">${i+1}. ${e_(q.name)} ${(q.pub||{}).wkN||0}</span>`).join("")}</div><div class="small muted">Workouts this week in your family</div>`:""}
   <button type="button" class="btn small" data-bgopen>See badges, family and friends</button></div>`;
- if(!CIRC)circle().then(c=>{if(c&&document.querySelector(".bgcard")&&!document.querySelector(".bgmini")&&(c.people||[]).filter(x=>x.rel==="family"||x.rel==="me").length>1)T().show("today")})}catch(e){console.warn("[F2C] badge card",e)}return h};
+ if(!CIRC)circle().then(c=>{if(c&&document.querySelector(".bgcard")&&!document.querySelector(".bgmini")&&(c.people||[]).filter(x=>x.rel==="family"||x.rel==="me").length>1)(window.F2C_bgShow?F2C_bgShow("today"):T().ui.tab==="today"&&T().show("today"))})}catch(e){console.warn("[F2C] badge card",e)}return h};
 /* ---- sheet ---- */
 async function openSheet(tab){let o=document.getElementById("bgsheet");if(!o){o=document.createElement("div");o.id="bgsheet";document.body.appendChild(o)}
  o.classList.add("on");o.dataset.tab=tab||o.dataset.tab||"badges";draw(o);const c=await circle(true);if(o.classList.contains("on"))draw(o)}

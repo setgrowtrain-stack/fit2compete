@@ -1937,7 +1937,7 @@ function localDay(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMont
 function DAILY(){const r=rec();r.daily=r.daily||{};
  /* v2.29: days used to be filed by UTC date, so evening check-offs in the US landed on tomorrow. One-time move of that data back to today. */
  if(!r.dailyLocal){const t=localDay(),u=new Date().toISOString().slice(0,10);if(u!==t&&r.daily[u]&&(!r.daily[t]||!Object.keys(r.daily[t].meal||{}).length&&!Object.keys(r.daily[t].supp||{}).length)){r.daily[t]=r.daily[u];delete r.daily[u]}r.dailyLocal=1}
- const k=localDay();r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
+ const k=window.F2C_dayOverride||localDay();r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
 let logTimer=null;function touch(){rec().updated=Date.now();clearTimeout(logTimer);setSave("Editing…");logTimer=setTimeout(()=>persist(cur),900)}
 /* v2.38: save right away when the app is hidden (switching apps, locking the phone) so nothing typed is lost */
 function flushNow(){try{if(logTimer){clearTimeout(logTimer);logTimer=null;persist(cur)}else saveLocal()}catch(e){}}
@@ -1959,11 +1959,11 @@ function shell(){const pp=$("planPanel");if($("ptabs"))return;
  // the existing written plan, change box and add-info panel live in the Plan tab
  const vp=$("v-plan");[$("plan"),pp.querySelector(".revise")].forEach(n=>n&&vp.appendChild(n));
  $("mealPanel").hidden=true;
- nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.tab=b.dataset.tab;saveUI();show()});
+ nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.tab=b.dataset.tab;saveUI();show._top=1;show()});
  document.body.classList.add("hasTabs");
 }
-function show(){shell();TABS.forEach(([k])=>{$("v-"+k).hidden=ui.tab!==k});$("ptabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===ui.tab));
- ({today:rToday,workouts:rWorkouts,meals:rMeals,supps:rSupps,plan:rPlanTab,coach:()=>window.F2C_rCoach&&window.F2C_rCoach()})[ui.tab]();window.scrollTo({top:0})}
+function show(){const y0=window.scrollY,same=show._t===ui.tab&&show._c===cur&&!show._top;show._t=ui.tab;show._c=cur;show._top=0;shell();TABS.forEach(([k])=>{$("v-"+k).hidden=ui.tab!==k});$("ptabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===ui.tab));
+ ({today:rToday,workouts:rWorkouts,meals:rMeals,supps:rSupps,plan:rPlanTab,coach:()=>window.F2C_rCoach&&window.F2C_rCoach()})[ui.tab]();if(same){window.scrollTo(0,y0);requestAnimationFrame(()=>window.scrollTo(0,y0))}else window.scrollTo({top:0})}
 
 /* ---------- Workouts ---------- */
 function rWorkouts(){const p=rec().plan,v=$("v-workouts"),W=weekCount();
@@ -2077,13 +2077,7 @@ function wireSuppChecks(v){v.querySelectorAll("[data-s]").forEach(c=>c.onchange=
 
 /* ---------- Today ---------- */
 function toMin(t){const m=String(t||"").match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);if(!m)return null;let h=+m[1],mm=+(m[2]||0);const ap=(m[3]||"").toLowerCase();if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;return h*60+mm}
-function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(day),row=weekRow(day),D=DAILY(),now=new Date(),nowM=now.getHours()*60+now.getMinutes();
- let h=`<div class="hello"><span class="label">${now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</span><h3>${e_((rec().a.name||"").split(" ")[0]||"Today")}'s day</h3>${phaseOf(w)?`<span class="pill">Week ${w} · ${e_(phaseOf(w))}</span>`:""}</div>`;
- const ck=rec().checks;const open=ck&&Array.isArray(ck.issues)?ck.issues.filter(x=>x.sev==="high"||x.sev==="medium").length:0;
- const E=engineOut();const stops=E?E.z.flags.filter(f=>f.sev==="stop").length:0;
- if(open||stops)h+=`<button type="button" class="banner" id="goChecks"><b>${open+stops} thing${open+stops>1?"s":""} to check</b> in your plan before you follow it. Tap to see.</button>`;
- const L=LOG();let done=0,total=0;if(d&&d.exercises)d.exercises.forEach(ex=>{const n=setsFor(ex.sets,w),sw=rec().swaps&&rec().swaps[`${day}|${slug(ex.name)}`];total+=n;for(let k=1;k<=n;k++){const x=L[`w${w}|${day}|${slug(sw||ex.name)}|${k}`];if(x&&x.done)done++}});
- h+=`<article class="hero"><div><span class="label">Workout</span><h4>${e_(d?d.title:(row?row.session:"Rest day"))}</h4><span class="muted small">${d&&d.exercises&&d.exercises.length?`${d.exercises.length} exercises · ${done}/${total} sets done`:(row&&row.cardio?e_(row.cardio):"Recover and walk")}</span></div>${d&&d.exercises&&d.exercises.length?`<button class="btn primary" type="button" id="goWorkout">${done?"Continue":"Start"}</button>`:""}</article>`;
+function dayItems(day){
  const md=mealDayFor(day);const items=[];const SG=suppSchedule(dayType(day));
  if(md)(md.meals||[]).forEach((x,i)=>items.push({kind:"meal",i,t:toMin(x.time),time:x.time,title:x.name,sub:(x.items||[]).slice(0,3).join(", ")+((x.items||[]).length>3?"…":""),x}));
  SG.forEach((g,gi)=>items.push({kind:"supp",i:gi,t:toMin(g.time),time:g.time,title:g.when||"Supplements",sub:(g.items||[]).map(i=>i.name).join(", "),g}));
@@ -2094,6 +2088,15 @@ function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(
    if((dt<=30||(named&&dt<=90))&&dt<bd){best=m;bd=dt}});
   if(best){(best.sg=best.sg||[]).push(sp.i);sp.merged=true}});
  for(let q=items.length-1;q>=0;q--)if(items[q].merged)items.splice(q,1);
+ return {items,SG,md}}window.F2C_dayItems=dayItems;
+function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(day),row=weekRow(day),D=DAILY(),now=new Date(),nowM=now.getHours()*60+now.getMinutes();
+ let h=`<div class="hello"><span class="label">${now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</span><h3>${e_((rec().a.name||"").split(" ")[0]||"Today")}'s day</h3>${phaseOf(w)?`<span class="pill">Week ${w} · ${e_(phaseOf(w))}</span>`:""}</div>`;
+ const ck=rec().checks;const open=ck&&Array.isArray(ck.issues)?ck.issues.filter(x=>x.sev==="high"||x.sev==="medium").length:0;
+ const E=engineOut();const stops=E?E.z.flags.filter(f=>f.sev==="stop").length:0;
+ if(open||stops)h+=`<button type="button" class="banner" id="goChecks"><b>${open+stops} thing${open+stops>1?"s":""} to check</b> in your plan before you follow it. Tap to see.</button>`;
+ const L=LOG();let done=0,total=0;if(d&&d.exercises)d.exercises.forEach(ex=>{const n=setsFor(ex.sets,w),sw=rec().swaps&&rec().swaps[`${day}|${slug(ex.name)}`];total+=n;for(let k=1;k<=n;k++){const x=L[`w${w}|${day}|${slug(sw||ex.name)}|${k}`];if(x&&x.done)done++}});
+ h+=`<article class="hero"><div><span class="label">Workout</span><h4>${e_(d?d.title:(row?row.session:"Rest day"))}</h4><span class="muted small">${d&&d.exercises&&d.exercises.length?`${d.exercises.length} exercises · ${done}/${total} sets done`:(row&&row.cardio?e_(row.cardio):"Recover and walk")}</span></div>${d&&d.exercises&&d.exercises.length?`<button class="btn primary" type="button" id="goWorkout">${done?"Continue":"Start"}</button>`:""}</article>`;
+ const {items,SG,md}=dayItems(day);
  const nextIdx=items.findIndex(x=>x.t!=null&&x.t>=nowM-30&&!(x.kind==="meal"?D.meal[x.i]:allSupDone(x.g,D)));
  /* v2.30: the simple checklist (daily.js) replaces the cards; the cards stay as a fallback */
  if(window.F2C_dailyHtml)h+=F2C_dailyHtml(items,SG,md);else

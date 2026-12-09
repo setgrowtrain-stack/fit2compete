@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796779319";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796784441";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -2025,7 +2025,7 @@ function localDay(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMont
 function DAILY(){const r=rec();r.daily=r.daily||{};
  /* v2.29: days used to be filed by UTC date, so evening check-offs in the US landed on tomorrow. One-time move of that data back to today. */
  if(!r.dailyLocal){const t=localDay(),u=new Date().toISOString().slice(0,10);if(u!==t&&r.daily[u]&&(!r.daily[t]||!Object.keys(r.daily[t].meal||{}).length&&!Object.keys(r.daily[t].supp||{}).length)){r.daily[t]=r.daily[u];delete r.daily[u]}r.dailyLocal=1}
- const k=localDay();r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
+ const k=window.F2C_dayOverride||localDay();r.daily[k]=r.daily[k]||{meal:{},supp:{},skip:{}};return r.daily[k]}
 let logTimer=null;function touch(){rec().updated=Date.now();clearTimeout(logTimer);setSave("Editing…");logTimer=setTimeout(()=>persist(cur),900)}
 /* v2.38: save right away when the app is hidden (switching apps, locking the phone) so nothing typed is lost */
 function flushNow(){try{if(logTimer){clearTimeout(logTimer);logTimer=null;persist(cur)}else saveLocal()}catch(e){}}
@@ -2047,11 +2047,11 @@ function shell(){const pp=$("planPanel");if($("ptabs"))return;
  // the existing written plan, change box and add-info panel live in the Plan tab
  const vp=$("v-plan");[$("plan"),pp.querySelector(".revise")].forEach(n=>n&&vp.appendChild(n));
  $("mealPanel").hidden=true;
- nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.tab=b.dataset.tab;saveUI();show()});
+ nav.querySelectorAll("button").forEach(b=>b.onclick=()=>{ui.tab=b.dataset.tab;saveUI();show._top=1;show()});
  document.body.classList.add("hasTabs");
 }
-function show(){shell();TABS.forEach(([k])=>{$("v-"+k).hidden=ui.tab!==k});$("ptabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===ui.tab));
- ({today:rToday,workouts:rWorkouts,meals:rMeals,supps:rSupps,plan:rPlanTab,coach:()=>{try{rPlanTab()}catch(e){}window.F2C_rCoach&&window.F2C_rCoach();window.F2C_coachPlanRender&&window.F2C_coachPlanRender()},body:()=>window.F2C_rBody&&window.F2C_rBody()})[ui.tab]();window.scrollTo({top:0})}
+function show(){const y0=window.scrollY,same=show._t===ui.tab&&show._c===cur&&!show._top;show._t=ui.tab;show._c=cur;show._top=0;shell();TABS.forEach(([k])=>{$("v-"+k).hidden=ui.tab!==k});$("ptabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===ui.tab));
+ ({today:rToday,workouts:rWorkouts,meals:rMeals,supps:rSupps,plan:rPlanTab,coach:()=>{try{rPlanTab()}catch(e){}window.F2C_rCoach&&window.F2C_rCoach();window.F2C_coachPlanRender&&window.F2C_coachPlanRender()},body:()=>window.F2C_rBody&&window.F2C_rBody()})[ui.tab]();if(same){window.scrollTo(0,y0);requestAnimationFrame(()=>window.scrollTo(0,y0))}else window.scrollTo({top:0})}
 
 /* ---------- Workouts ---------- */
 function rWorkouts(){const p=rec().plan,v=$("v-workouts"),W=weekCount();
@@ -2167,13 +2167,7 @@ function wireSuppChecks(v){v.querySelectorAll("[data-s]").forEach(c=>c.onchange=
 
 /* ---------- Today ---------- */
 function toMin(t){const m=String(t||"").match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i);if(!m)return null;let h=+m[1],mm=+(m[2]||0);const ap=(m[3]||"").toLowerCase();if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;return h*60+mm}
-function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(day),row=weekRow(day),D=DAILY(),now=new Date(),nowM=now.getHours()*60+now.getMinutes();
- let h=`<div class="hello"><span class="label">${now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</span><h3>${e_((rec().a.name||"").split(" ")[0]||"Today")}'s day</h3>${phaseOf(w)?`<span class="pill">Week ${w} · ${e_(phaseOf(w))}</span>`:""}</div>`;
- const ck=rec().checks;const open=ck&&Array.isArray(ck.issues)?ck.issues.filter(x=>x.sev==="high"||x.sev==="medium").length:0;
- const E=engineOut();const stops=E?E.z.flags.filter(f=>f.sev==="stop").length:0;
- if(open||stops)h+=`<button type="button" class="banner" id="goChecks"><b>${open+stops} thing${open+stops>1?"s":""} to check</b> in your plan before you follow it. Tap to see.</button>`;
- const L=LOG();let done=0,total=0;if(d&&d.exercises)d.exercises.forEach(ex=>{const n=setsFor(ex.sets,w),sw=rec().swaps&&rec().swaps[`${day}|${slug(ex.name)}`];total+=n;for(let k=1;k<=n;k++){const x=L[`w${w}|${day}|${slug(sw||ex.name)}|${k}`];if(x&&x.done)done++}});
- h+=`<article class="hero"><div><span class="label">Workout</span><h4>${e_(d?d.title:(row?row.session:"Rest day"))}</h4><span class="muted small">${d&&d.exercises&&d.exercises.length?`${d.exercises.length} exercises · ${done}/${total} sets done`:(row&&row.cardio?e_(row.cardio):"Recover and walk")}</span></div>${d&&d.exercises&&d.exercises.length?`<button class="btn primary" type="button" id="goWorkout">${done?"Continue":"Start"}</button>`:""}</article>`;
+function dayItems(day){
  const md=mealDayFor(day);const items=[];const SG=suppSchedule(dayType(day));
  if(md)(md.meals||[]).forEach((x,i)=>items.push({kind:"meal",i,t:toMin(x.time),time:x.time,title:x.name,sub:(x.items||[]).slice(0,3).join(", ")+((x.items||[]).length>3?"…":""),x}));
  SG.forEach((g,gi)=>items.push({kind:"supp",i:gi,t:toMin(g.time),time:g.time,title:g.when||"Supplements",sub:(g.items||[]).map(i=>i.name).join(", "),g}));
@@ -2184,6 +2178,15 @@ function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(
    if((dt<=30||(named&&dt<=90))&&dt<bd){best=m;bd=dt}});
   if(best){(best.sg=best.sg||[]).push(sp.i);sp.merged=true}});
  for(let q=items.length-1;q>=0;q--)if(items[q].merged)items.splice(q,1);
+ return {items,SG,md}}window.F2C_dayItems=dayItems;
+function rToday(){const v=$("v-today"),day=todayKey(),w=currentWeek(),d=dayPlan(day),row=weekRow(day),D=DAILY(),now=new Date(),nowM=now.getHours()*60+now.getMinutes();
+ let h=`<div class="hello"><span class="label">${now.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric"})}</span><h3>${e_((rec().a.name||"").split(" ")[0]||"Today")}'s day</h3>${phaseOf(w)?`<span class="pill">Week ${w} · ${e_(phaseOf(w))}</span>`:""}</div>`;
+ const ck=rec().checks;const open=ck&&Array.isArray(ck.issues)?ck.issues.filter(x=>x.sev==="high"||x.sev==="medium").length:0;
+ const E=engineOut();const stops=E?E.z.flags.filter(f=>f.sev==="stop").length:0;
+ if(open||stops)h+=`<button type="button" class="banner" id="goChecks"><b>${open+stops} thing${open+stops>1?"s":""} to check</b> in your plan before you follow it. Tap to see.</button>`;
+ const L=LOG();let done=0,total=0;if(d&&d.exercises)d.exercises.forEach(ex=>{const n=setsFor(ex.sets,w),sw=rec().swaps&&rec().swaps[`${day}|${slug(ex.name)}`];total+=n;for(let k=1;k<=n;k++){const x=L[`w${w}|${day}|${slug(sw||ex.name)}|${k}`];if(x&&x.done)done++}});
+ h+=`<article class="hero"><div><span class="label">Workout</span><h4>${e_(d?d.title:(row?row.session:"Rest day"))}</h4><span class="muted small">${d&&d.exercises&&d.exercises.length?`${d.exercises.length} exercises · ${done}/${total} sets done`:(row&&row.cardio?e_(row.cardio):"Recover and walk")}</span></div>${d&&d.exercises&&d.exercises.length?`<button class="btn primary" type="button" id="goWorkout">${done?"Continue":"Start"}</button>`:""}</article>`;
+ const {items,SG,md}=dayItems(day);
  const nextIdx=items.findIndex(x=>x.t!=null&&x.t>=nowM-30&&!(x.kind==="meal"?D.meal[x.i]:allSupDone(x.g,D)));
  h+=(window.F2C_todayExtras?F2C_todayExtras():"");
  /* v2.30: the simple checklist (daily.js) replaces the cards; the cards stay as a fallback */
@@ -2743,7 +2746,13 @@ async function load(quiet){if(!TOKEN||!cur||loading)return;const id=cur;loading=
  }catch(e){if(!quiet)console.warn("[F2C v2] extras",e)}finally{loading=false;bar();schedulePoll()}}
 window.F2C_loadExtras=load;
 function busyTyping(){const a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
-function rerender(soft){if(soft&&busyTyping())return;try{const pp=$("planPanel");if(pp&&!pp.hidden&&$("ptabs")&&T())T().show(T().ui.tab);}catch(e){}}
+/* v2.49: a background refresh (coach answer check every 4 to 15 min, coming back to the app) never redraws the page while the
+   person is using it: typing, a sheet open, or a touch, scroll or key in the last 10 seconds. It waits, then redraws in place. */
+let lastUse=0,waitT=null;["scroll","touchstart","touchmove","wheel","keydown","input","pointerdown"].forEach(ev=>addEventListener(ev,()=>{lastUse=Date.now()},{passive:true,capture:true}));
+const inUse=()=>busyTyping()||document.body.classList.contains("pdlock")||Date.now()-lastUse<10000;
+window.F2C_inUse=inUse;
+window.F2C_bgShow=tab=>{if(inUse())return setTimeout(()=>F2C_bgShow(tab),3000);try{if(T()&&T().ui.tab===tab)T().show(tab)}catch(e){}};
+function rerender(){if(inUse()){clearTimeout(waitT);waitT=setTimeout(rerender,3000);return}clearTimeout(waitT);waitT=null;try{const pp=$("planPanel");if(pp&&!pp.hidden&&$("ptabs")&&T())T().show(T().ui.tab);}catch(e){}}
 function toast(t){let o=$("v2toast");if(!o){o=document.createElement("div");o.id="v2toast";o.className="v2toast";document.body.appendChild(o)}o.textContent=t;o.hidden=false;clearTimeout(o._t);o._t=setTimeout(()=>o.hidden=true,6000)}
 
 /* v2.19: a scan read on the setup screens also goes to the Body tab as a scan (numbers are taken as correct) */
@@ -2812,7 +2821,7 @@ function paintChip(s){document.querySelectorAll(`[data-prog="${CSS.escape(s)}"]`
 function targetNums(){const t=X.targets;if(t&&(t.cal||t.p))return {cal:+t.cal||0,p:+t.p||0,c:+t.c||0,f:+t.f||0,by:t.by,why:t.why,from:t.from};
  const n=(athletes[cur]&&athletes[cur].plan&&athletes[cur].plan.nutrition)||{};const f=s=>{const m=String(s||"").replace(/,/g,"").match(/(\d+(?:\.\d+)?)/);return m?+m[1]:0};
  return {cal:f(n.calories),p:f(n.protein),c:f(n.carbs),f:f(n.fat),by:"plan"}}
-function eatenToday(){const t=T();if(!t)return null;const day=t.DAYS7[(new Date().getDay()+6)%7];const md=t.mealDayFor(day);const D=t.DAILY();const out={cal:0,p:0,c:0,f:0,rows:[],pending:0};
+function eatenToday(dk){const t=T();if(!t)return null;const dd=dk?new Date(dk+"T12:00:00"):new Date();const day=t.DAYS7[(dd.getDay()+6)%7];const md=t.mealDayFor(day);const D=dk?(((t.rec()||{}).daily||{})[dk]||{meal:{}}):t.DAILY();D.meal=D.meal||{};const out={cal:0,p:0,c:0,f:0,rows:[],pending:0};
  const food=D.food||[];
  if(md)(md.meals||[]).forEach((x,i)=>{if(!D.meal[i]||food.some(f=>f.slot===i))return;out.cal+=+x.calories||0;out.p+=+x.protein_g||0;out.c+=+x.carbs_g||0;out.f+=+x.fat_g||0;
   out.rows.push({meal:x.name||("Meal "+(i+1)),food:(x.items||[]).join(", "),cal:x.calories,p:x.protein_g,c:x.carbs_g,f:x.fat_g})});
@@ -2824,6 +2833,8 @@ window.F2C_mealTotals=function(){const tg=targetNums(),e=eatenToday();if(!e||!tg
  return `<div class="sheet v2meals"><span class="label">Eaten today vs target</span>${row("Calories",e.cal,tg.cal,"")}${tg.p?row("Protein",e.p,tg.p," g"):""}${tg.c?row("Carbs",e.c,tg.c," g"):""}${tg.f?row("Fat",e.f,tg.f," g"):""}
   ${e.pending?`<p class="muted small">${e.pending} food entr${e.pending>1?"ies":"y"} waiting for an estimate (next coach run).</p>`:""}
   ${tg.by&&tg.by!=="plan"?`<p class="muted small">Targets updated by your coach${tg.from?" on "+e_(tg.from):""}: ${e_(tg.why||"")}</p>`:""}</div>`};
+/* v2.49: totals for a past day (quick log for yesterday) */
+window.F2C_syncMealsFor=function(dk){if(!mine()||!dk)return;setTimeout(async()=>{const e=eatenToday(dk);if(!e)return;try{const r=await gs("syncMeals",TOKEN,cur,dk,e.rows);X.meals=r.meals||X.meals}catch(err){}},1600)};
 let mealT=null;
 window.F2C_mealsChanged=function(){if(!mine())return;clearTimeout(mealT);mealT=setTimeout(async()=>{const e=eatenToday();if(!e)return;
  try{const r=await gs("syncMeals",TOKEN,cur,isoLocal(new Date()),e.rows);X.meals=r.meals||X.meals;if(r.targets)X.targets=r.targets}catch(err){}},1500)};
@@ -3056,16 +3067,16 @@ function sheet(slot){const meals=todayMeals();const name=slot!=null&&meals[slot]
    T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();o.remove();rerender();
   }catch(e){st.textContent=errCopy(e);$("foodSave").disabled=false}}}
 /* v2.48 quick log (quick.js): the part that isn't on today's plan, plus photos, becomes one food entry the coach estimates */
-window.F2C_quickFood=async function(o){const h=new Date().getHours(),meal=h<11?"Breakfast":h<15?"Lunch":h<17?"Snack":"Dinner";
+window.F2C_quickFood=async function(o){const tm=String(o.time||"").match(/(\d+):(\d+)\s*(AM|PM)/),h=tm?(+tm[1]%12)+(tm[3]==="PM"?12:0):new Date().getHours(),meal=h<11?"Breakfast":h<15?"Lunch":h<17?"Snack":"Dinner";
  const it={id:"f"+Date.now().toString(36),slot:null,meal,text:o.text||(o.photos&&o.photos.length?"":o.full),time:o.time||"",at:Date.now(),est:null,quick:1};
- FOOD().push(it);T().touch();
+ const FD=o.D||T().DAILY();(FD.food=FD.food||[]).push(it);T().touch();
  const ids=[];for(const f of (o.photos||[]).slice(0,6)){const sm=await shrink(f);const r=await gs("uploadFile",TOKEN,cur,"food__"+(f.name||"meal.jpg"),sm.type||"image/jpeg",await blobToB64(sm));ids.push(r.id)}
  if(ids.length)it.photo=ids[0];
- it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+meal+(o.time?"\nTIME LOGGED: "+o.time:"")+"\nWHAT THEY SAID: "+(o.full||"(see photo)")+
+ it.req=await F2C_submit("food",FOOD_PROMPT+"\n\nMEAL: "+meal+(o.dayLabel?"\nDATE EATEN: "+o.dayLabel+" (logged later for a past day)":"")+(o.time?"\nTIME LOGGED: "+o.time:"")+"\nWHAT THEY SAID: "+(o.full||"(see photo)")+
   (o.checked&&o.checked.length?"\nALREADY COUNTED from their meal plan (do NOT include these in the estimate): "+o.checked.join(", "):"")+
   "\nESTIMATE ONLY: "+(o.text||"what the photo shows that is not already counted")+(ids.length?"\n"+ids.length+" photo(s) attached (File link). If a photo only shows things already counted, or only supplements, reply with zeros.":""),
-  {fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:dayKey(),date:isoLocal(new Date()),meal}});
- T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();return it};
+  {fileIds:ids,meta:{kind:"food",itemId:it.id,dayKey:o.dayKey||dayKey(),date:o.dayKey||isoLocal(new Date()),meal}});
+ T().touch();if(o.dayKey&&window.F2C_syncMealsFor)F2C_syncMealsFor(o.dayKey);else window.F2C_mealsChanged&&F2C_mealsChanged();return it};
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-other],[data-food-add],[data-food-rm],[data-ate]");if(!t||!T())return;
  if(t.dataset.other!=null)return sheet(+t.dataset.other);
  if(t.dataset.foodAdd!=null)return sheet(null);
@@ -4403,7 +4414,7 @@ function apply(ans,id){const a=R().a||{},items=a.suppItems=a.suppItems||[],date=
  return n}
 async function applyAnswered(){const q=(X().requests||[]).filter(r=>r.type==="question"&&r.meta&&r.meta.kind==="suppReview"&&r.status==="answered"&&r.answer&&(Array.isArray(r.answer.items)||Array.isArray(r.answer.add)));
  if(!q.length)return;for(const r of q){apply(r.answer,r.id);r.status="applied";window.F2C_markApplied&&F2C_markApplied(r.id)}
- T().touch();if(T().ui.tab==="supps")T().show("supps");if(window.F2C_toast)F2C_toast("Your coach reviewed your supplements. See the Supplements tab.")}
+ T().touch();window.F2C_bgShow?F2C_bgShow("supps"):(T().ui.tab==="supps"&&T().show("supps"));if(window.F2C_toast)F2C_toast("Your coach reviewed your supplements. See the Supplements tab.")}
 window.F2C_suppReviewHtml=function(){setTimeout(()=>applyAnswered().catch(()=>{}),0);const a=R().a||{},items=a.suppItems||[];
  const off=items.filter(x=>x.status==="stopped"&&x.stoppedBy==="coach"),opt=items.filter(x=>x.verdict&&x.verdict.need==="optional"&&x.status!=="stopped"),
   added=items.filter(x=>x.verdict&&(x.verdict.need==="add"||x.verdict.need==="restart")&&x.status==="taking"),pend=(X().requests||[]).some(r=>r.type==="question"&&r.meta&&r.meta.kind==="suppReview"&&(r.status==="new"||r.status==="working"));
@@ -6135,7 +6146,7 @@ window.F2C_todayExtras=function(){let h=prevX?prevX():"";try{const r=T().rec();i
   ${fresh.length?`<div class="bgnew">New: ${fresh.map(b=>{const x=BADGES.find(y=>y[0]===b.id);return x?x[1]+" "+e_(x[2]):""}).join(", ")}</div>`:lb?`<div class="small muted">Latest: ${lb[1]} ${e_(lb[2])}</div>`:""}
   ${fam.length>1?`<div class="bgmini">${fam.slice(0,4).map((q,i)=>`<span class="${q.me?"me":""}">${i+1}. ${e_(q.name)} ${(q.pub||{}).wkN||0}</span>`).join("")}</div><div class="small muted">Workouts this week in your family</div>`:""}
   <button type="button" class="btn small" data-bgopen>See badges, family and friends</button></div>`;
- if(!CIRC)circle().then(c=>{if(c&&document.querySelector(".bgcard")&&!document.querySelector(".bgmini")&&(c.people||[]).filter(x=>x.rel==="family"||x.rel==="me").length>1)T().show("today")})}catch(e){console.warn("[F2C] badge card",e)}return h};
+ if(!CIRC)circle().then(c=>{if(c&&document.querySelector(".bgcard")&&!document.querySelector(".bgmini")&&(c.people||[]).filter(x=>x.rel==="family"||x.rel==="me").length>1)(window.F2C_bgShow?F2C_bgShow("today"):T().ui.tab==="today"&&T().show("today"))})}catch(e){console.warn("[F2C] badge card",e)}return h};
 /* ---- sheet ---- */
 async function openSheet(tab){let o=document.getElementById("bgsheet");if(!o){o=document.createElement("div");o.id="bgsheet";document.body.appendChild(o)}
  o.classList.add("on");o.dataset.tab=tab||o.dataset.tab||"badges";draw(o);const c=await circle(true);if(o.classList.contains("on"))draw(o)}
@@ -6187,20 +6198,36 @@ const css=document.createElement("style");css.textContent=`
    - Everything else, and any photo, goes to the coach as one food entry (same path as "+ Log food"), which estimates
      calories and macros on its next run (within about 3 hours). The coach is told what was already checked off.
    - Each entry is listed on the card with Undo, which puts back only what that entry changed.
-   Data: D.quick[] = {id, at, text, keys:[row keys], prev:{meal:{}, supp:{}, mx:{}, at:{}}, foodId, req, coach, photos} */
+   Data: D.quick[] = {id, at, text, keys:[row keys], prev:{meal:{}, supp:{}, mx:{}, at:{}}, foodId, req, coach, photos, day}
+   v2.49: a past day. "yesterday", "last night", "day before yesterday" or a weekday name ("Sunday") in the text, or the
+   For: Today / Yesterday / earlier picker, logs to that day (up to 6 days back): that day's plan rows are checked off at their
+   planned times and the coach gets that date. The entry is saved in that day's D.quick (with day = its key) and also listed
+   on today's card, with Undo, for the rest of the day it was logged. */
 (function(){
 const e_=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 const T=()=>window.F2C_T,$=id=>document.getElementById(id);
 const mine=()=>{try{const r=athletes[cur];return !!(r&&!r.readOnly&&(!r.owner||ME&&(ME.role==="admin"||String(r.owner).toLowerCase()===ME.email)))}catch(e){return true}};
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const clock=m=>{m=((Math.round(m)%1440)+1440)%1440;const h=Math.floor(m/60);return `${h%12||12}:${String(m%60).padStart(2,"0")} ${h<12?"AM":"PM"}`};
-let PHOTOS=[],DRAFT="",SHOWALL=false,BUSY=false;
+let PHOTOS=[],DRAFT="",SHOWALL=false,BUSY=false,PICK=0,SAVED="";
+const WD=["sunday","monday","tuesday","wednesday","thursday","friday","saturday"];
+const dayAgo=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d};
+const keyOf=d=>window.F2C_localDay?F2C_localDay(d):d.toISOString().slice(0,10);
+const dayName=n=>n===0?"today":n===1?"yesterday":dayAgo(n).toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
+const longName=n=>dayAgo(n).toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"});
+/* how many days back the text means, or null */
+function dayFromText(text){const n=norm(text);
+ if(/ day before yesterday /.test(n))return 2;
+ if(has(n,"yesterday")||has(n,"yesterdays")||/ last night /.test(n))return 1;
+ if(/ (this morning|today|tonight) /.test(n))return 0;
+ const t=new Date().getDay();for(let i=0;i<7;i++)if(has(n,WD[i])||has(n,WD[i]+"s"))return (t-i+7)%7;
+ return null}
 
 /* ---------- text matching ---------- */
 const norm=s=>" "+String(s||"").toLowerCase().replace(/[’']/g,"").replace(/[^a-z0-9+:\- ]+/g," ").replace(/-/g," ").replace(/\s+/g," ").trim()+" ";
 const has=(t,w)=>t.includes(" "+w+" ");
 const STOP=new Set("the a an and with in of to for my your on at about cup cups oz tbsp tsp g mg mcg scoop scoops cap caps softgel softgels serving servings half now drink water jug optional cooked baked grilled roasted shelled plain large small medium one two three 1 2 3 4 5 6 pro elite ultimate am pm recipe start sip all day sip".split(" "));
-const FILLER=new Set("i had ate eat eaten took take taken drank just also today this morning afternoon evening tonight night at for some then plus it that was is so far already did got have a an the my and with too as planned on time like around about".split(" "));
+const FILLER=new Set("i had ate eat eaten took take taken drank just also today this morning afternoon evening tonight night at for some then plus it that was is so far already did got have a an the my and with too as planned on time like around about yesterday yesterdays last before forgot forget log logged enter sunday monday tuesday wednesday thursday friday saturday sundays mondays tuesdays wednesdays thursdays fridays saturdays".split(" "));
 const SLOTS=["breakfast","lunch","dinner","snack","supper","brunch"];
 /* extra words for common supplement categories (v1 engine cats) */
 const CAT={fish_oil:["fish oil","omega","omegas","omega 3"],multivitamin:["multi","multivitamin","multis","vitamins"],creatine:["creatine"],magnesium:["magnesium","mag"],
@@ -6212,7 +6239,7 @@ const words=s=>norm(s).trim().split(" ").filter(w=>w.length>=3&&!STOP.has(w)&&!/
 function clauses(text){return String(text).split(/[\n.;!?]+|,|\band then\b|\bthen\b|\bbut\b|\balso\b|\bplus\b|\band\b(?=\s+(?:i|took|had|ate|drank|my|a|an|the|some)\b)/i).map(s=>s.trim()).filter(Boolean)}
 function timeIn(s){s=norm(s);let m=s.match(/ (\d{1,2})(?::(\d{2}))? ?(am|pm)? /);if(has(s,"noon"))return 720;if(has(s,"midnight"))return 0;
  if(!m)return null;let h=+m[1],mm=+(m[2]||0);if(h>23||mm>59)return null;const ap=m[3];if(!ap&&!m[2]&&!/ at /.test(s))return null; // a bare number is an amount, not a time
- if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;if(!ap&&h<7)h+=12;return h*60+mm}
+ if(ap==="pm"&&h<12)h+=12;if(ap==="am"&&h===12)h=0;if(!ap&&h<7)h+=12;else if(!ap&&h<12&&/ (night|evening|tonight|dinner|supper) /.test(s))h+=12;return h*60+mm}
 
 /* targets from today's checklist rows: meal rows (they carry their supplements), pills, shakes */
 function targets(rows){const T_=[];
@@ -6225,13 +6252,13 @@ function targets(rows){const T_=[];
  const cnt={};T_.forEach(t=>new Set(t.toks).forEach(w=>{const k=w;(cnt[k]=cnt[k]||new Set()).add(t.r.key+(t.p?t.p.k:""))}));
  T_.forEach(t=>t.uniq=t.toks.filter(w=>cnt[w].size===1));return T_}
 
-function parse(text,rows){const TG=targets(rows),out={meals:new Map(),pills:new Map(),groups:new Map(),off:new Set(),left:[]};
+function parse(text,rows,nowM){const TG=targets(rows),out={meals:new Map(),pills:new Map(),groups:new Map(),off:new Set(),left:[]};
  const gt=timeIn(text);
  clauses(text).forEach(c=>{const n=norm(c),neg=NEG.test(n),tm=timeIn(c);let hit=false;
   /* whole groups: "all my supplements", "morning pills", "bedtime stack" */
   if(/\b(all|every)\b.*\b(supplements?|pills?|vitamins|stack|supps)\b/.test(n)||/\b(morning|fasted|waking|bedtime|bed|night|lunch|dinner|evening)\b.*\b(supplements?|pills?|stack|supps)\b/.test(n)){
    const when=(n.match(/\b(morning|fasted|waking|bedtime|bed|night|lunch|dinner|evening)\b/)||[])[1];
-   const now=nowMin();
+   const now=nowM!=null?nowM:nowMin();
    rows.forEach(r=>{if(!r.pills.length)return;const w=norm(r.x.title);
     const ok=when?(has(w,when)||(when==="morning"&&(has(w,"waking")||has(w,"fasted")))||(when==="bed"&&has(w,"bedtime"))||(when==="night"&&has(w,"bedtime"))):(r.t==null||r.t<=now+30);
     if(ok){r.pills.forEach(p=>neg?out.off.add(p.k):out.pills.set(p.k,{p,r,tm}));hit=true}})}
@@ -6250,13 +6277,21 @@ function parse(text,rows){const TG=targets(rows),out={meals:new Map(),pills:new 
  out.time=clauses(text).length===1?gt:null;return out}
 
 /* ---------- save ---------- */
+/* the checklist rows for a day n days back (0 = today's rows already on screen) */
+function rowsFor(n){if(!n)return (window.F2C_dailyRows&&F2C_dailyRows("today"))||[];
+ const d=dayAgo(n),it=window.F2C_dayItems&&F2C_dayItems(T().DAYS7[(d.getDay()+6)%7]);if(!it)return [];
+ F2C_dailyHtml(it.items,it.SG,it.md,{view:"qlpast"});return F2C_dailyRows("qlpast")}
 async function save(){if(BUSY)return;const ta=$("qlText"),text=(ta&&ta.value||"").trim();
  if(!text&&!PHOTOS.length){$("qlSt").textContent="Say or type what you had, or add a photo.";return}
- const rows=(window.F2C_dailyRows&&F2C_dailyRows("today"))||[];const D=T().DAILY();D.at=D.at||{};D.mx=D.mx||{};D.supp=D.supp||{};
- const P=parse(text,rows),now=nowMin();
- const entry={id:"q"+Date.now().toString(36),at:Date.now(),text,keys:[],names:[],prev:{meal:{},supp:{},mx:{},at:{}},photos:PHOTOS.length};
+ let n=dayFromText(text);if(n==null)n=PICK;n=Math.max(0,Math.min(6,n|0));const past=n>0,dk=past?keyOf(dayAgo(n)):null;
+ if(past)window.F2C_dayOverride=dk;
+ let D,P,entry,now;
+ try{
+ const rows=rowsFor(n);D=T().DAILY();D.at=D.at||{};D.mx=D.mx||{};D.supp=D.supp||{};
+ now=past?1439:nowMin();P=parse(text,rows,now);
+ entry={id:"q"+Date.now().toString(36),at:Date.now(),text,keys:[],names:[],prev:{meal:{},supp:{},mx:{},at:{}},photos:PHOTOS.length};if(past)entry.day=dk;
  const keep=(kind,k,v)=>{if(!(k in entry.prev[kind]))entry.prev[kind][k]=v===undefined?null:v};
- const when=(r,tm)=>tm!=null?tm:P.time!=null?P.time:(r.t!=null&&r.t<=now?r.t:now);
+ const when=(r,tm)=>tm!=null?tm:P.time!=null?P.time:(r.t!=null&&r.t<=now?r.t:past?720:now);
  /* meals (each with the supplements and shakes that go with it) */
  P.meals.forEach(({r,tm,skip,why})=>{if(skip){entry.skip=entry.skip||[];entry.skip.push({slot:r.x.i,name:r.x.title,why});return}
   keep("meal",r.x.i,D.meal[r.x.i]);keep("at",r.key,D.at[r.key]);r.pills.forEach(p=>keep("supp",p.k,D.supp[p.k]));(r.x.shakes||[]).forEach(z=>keep("mx",z.k,D.mx[z.k]));
@@ -6272,50 +6307,62 @@ async function save(){if(BUSY)return;const ta=$("qlText"),text=(ta&&ta.value||""
  (entry.skip||[]).forEach(s=>{const id="f"+Date.now().toString(36)+s.slot;keep("meal",s.slot,D.meal[s.slot]);D.meal[s.slot]=false;
   (D.food=D.food||[]).push({id,slot:s.slot,meal:s.name,skipped:true,reason:s.why,text:"",at:Date.now(),est:{calories:0,protein_g:0,carbs_g:0,fat_g:0}});(entry.skipIds=entry.skipIds||[]).push(id)});
  T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();
+ }finally{window.F2C_dayOverride=null}
+ if(past&&window.F2C_syncMealsFor)F2C_syncMealsFor(dk);
  /* the rest, and photos, to the coach */
  if(P.left.length||PHOTOS.length){BUSY=true;$("qlSt").textContent="Sending to your coach…";const b=$("qlSave");if(b)b.disabled=true;
-  try{const r=await (window.F2C_quickFood||(async()=>null))({text:P.left.join(". "),full:text,checked:entry.names,photos:PHOTOS,time:clock(P.left.map(timeIn).find(x=>x!=null)??P.time??now)});
+  try{const r=await (window.F2C_quickFood||(async()=>null))({text:P.left.join(". "),full:text,checked:entry.names,photos:PHOTOS,time:clock(P.left.map(timeIn).find(x=>x!=null)??P.time??(past?720:now)),D,dayKey:dk,dayLabel:past?longName(n):null});
    if(r){entry.foodId=r.id;entry.req=r.req;entry.coach=P.left.join(", ")||"photo"}}
   catch(e){$("qlSt").textContent=(window.errCopy?errCopy(e):"Couldn't send to the coach.")+" The check-offs were saved.";BUSY=false;if(b)b.disabled=false;(D.quick=D.quick||[]).push(entry);T().touch();return}
   BUSY=false}
- (D.quick=D.quick||[]).push(entry);T().touch();PHOTOS=[];DRAFT="";rerender()}
+ (D.quick=D.quick||[]).push(entry);T().touch();PHOTOS=[];DRAFT="";PICK=0;SAVED=past?"Saved to "+longName(n)+".":"";rerender()}
 
-function undo(id){const D=T().DAILY(),L=D.quick||[],k=L.findIndex(q=>q.id===id);if(k<0)return;const q=L[k];
+function dayOf(id){const r=T().rec(),dl=(r&&r.daily)||{};for(const k of Object.keys(dl)){const L=dl[k]&&dl[k].quick;if(L&&L.some(q=>q.id===id))return k}return null}
+function undo(id){const dk=dayOf(id),past=dk&&dk!==keyOf(new Date());if(past)window.F2C_dayOverride=dk;try{undo1(id,past?dk:null)}finally{window.F2C_dayOverride=null}if(past&&window.F2C_syncMealsFor)F2C_syncMealsFor(dk);rerender()}
+function undo1(id,dk){const D=T().DAILY(),L=D.quick||[],k=L.findIndex(q=>q.id===id);if(k<0)return;const q=L[k];
  Object.entries(q.prev.meal).forEach(([i,v])=>D.meal[i]=!!v);Object.entries(q.prev.supp).forEach(([p,v])=>D.supp[p]=!!v);
  Object.entries(q.prev.mx).forEach(([p,v])=>{if(v)D.mx[p]=v;else if(D.mx)delete D.mx[p]});Object.entries(q.prev.at).forEach(([p,v])=>{if(v==null){if(D.at)delete D.at[p]}else D.at[p]=v});
  const rm=[q.foodId].concat(q.skipIds||[]).filter(Boolean);if(rm.length&&D.food){D.food=D.food.filter(f=>!rm.includes(f.id))}
  if(q.req&&typeof gs==="function")gs("cancelRequest",TOKEN,q.req).catch(()=>{});
- if(q.foodId&&typeof gs==="function")gs("syncMeals",TOKEN,cur,window.isoLocal?isoLocal(new Date()):"",null,[q.foodId]).catch(()=>{});
- L.splice(k,1);T().touch();window.F2C_mealsChanged&&F2C_mealsChanged();rerender()}
+ if(q.foodId&&typeof gs==="function")gs("syncMeals",TOKEN,cur,dk||(window.isoLocal?isoLocal(new Date()):""),null,[q.foodId]).catch(()=>{});
+ L.splice(k,1);T().touch();window.F2C_mealsChanged&&F2C_mealsChanged()}
 
 /* ---------- card ---------- */
-function estOf(q){const D=T().DAILY(),f=(D.food||[]).find(x=>x.id===q.foodId);if(!f)return "";
+function estOf(q){const r=T().rec(),D=q.day?((r.daily||{})[q.day]||{}):T().DAILY(),f=(D.food||[]).find(x=>x.id===q.foodId);if(!f)return "";
  return f.est&&f.est.calories!=null&&f.est.calories!==""?`Coach estimate: about ${f.est.calories} kcal, ${f.est.protein_g} g protein`:"Coach estimate coming within about 3 hours"}
-function card(){const r=T().rec();if(!r||r.familyChild||!mine())return "";const D=T().DAILY(),L=(D.quick||[]).slice().reverse(),shown=SHOWALL?L:L.slice(0,2);
+function card(){const r=T().rec();if(!r||r.familyChild||!mine())return "";const D=T().DAILY(),tk=keyOf(new Date()),dl=r.daily||{};
+ const older=Object.keys(dl).filter(k=>k!==tk&&k>=keyOf(dayAgo(7))).flatMap(k=>(dl[k].quick||[]).filter(q=>keyOf(new Date(q.at))===tk).map(q=>Object.assign({day:k},q)));
+ const L=(D.quick||[]).concat(older).sort((a,b)=>b.at-a.at),shown=SHOWALL?L:L.slice(0,2);
+ const dlab=k=>{const d=new Date(k+"T12:00:00"),n=Math.round((dayAgo(0)-d)/864e5);return n===1?"yesterday":d.toLocaleDateString("en-US",{weekday:"long",month:"short",day:"numeric"})};
+ const opts=[2,3,4,5,6].map(i=>`<option value="${i}"${PICK===i?" selected":""}>${e_(longName(i))}</option>`).join("");
  return `<div class="sheet qlcard"><span class="label">Quick log</span><b>What did you eat or take?</b>
+  <div class="qlday" role="group" aria-label="Which day"><span class="small muted">For:</span><button type="button" class="qlchip${PICK===0?" on":""}" data-qlday="0">Today</button><button type="button" class="qlchip${PICK===1?" on":""}" data-qlday="1">Yesterday</button><select class="qlchip${PICK>1?" on":""}" id="qlDaySel" aria-label="An earlier day"><option value="">Earlier…</option>${opts}</select></div>
   <textarea id="qlText" rows="2" placeholder="Say or type it. For example: had lunch as planned, took my fish oil and creatine, plus a protein bar at 4.">${e_(DRAFT)}</textarea>
   <div class="qlrow"><label class="btn small qlpic">📷 Add photo<input id="qlPhoto" type="file" accept="image/*" multiple hidden></label>${PHOTOS.length?`<span class="small muted">${PHOTOS.length} photo${PHOTOS.length>1?"s":""} <button type="button" class="linkbtn small" data-qlclr>Clear</button></span>`:""}<button type="button" class="btn small primary" id="qlSave" data-qlsave>Save</button></div>
-  <p class="small muted qlhint">Anything on today's plan is checked off right away. Anything else, and photos, go to your coach for calories and macros.</p>
-  <p class="status small" id="qlSt"></p>
+  <p class="small muted qlhint">${PICK?`Logging for ${e_(dayName(PICK))}. Anything on that day's plan is checked off at its planned time.`:"Anything on today's plan is checked off right away. Forgot something? Say “yesterday” or tap Yesterday."} Anything else, and photos, go to your coach for calories and macros.</p>
+  <p class="status small" id="qlSt">${e_(SAVED)}</p>
   ${shown.map(q=>{const t=new Date(q.at),hm=clock(t.getHours()*60+t.getMinutes());
    const parts=[q.names.length?`Checked off: ${q.names.map(e_).join(", ")}`:"",q.off?`Not taken: ${q.offNames.map(e_).join(", ")}`:"",(q.skip||[]).length?`Skipped: ${q.skip.map(s=>e_(s.name)).join(", ")}`:"",q.coach?`Sent to coach: ${e_(q.coach)}${q.photos?` (+${q.photos} photo${q.photos>1?"s":""})`:""}`:""].filter(Boolean);
-   return `<div class="qlitem"><div><span class="small muted">${hm}</span> ${parts.length?parts.join(" · "):"Nothing matched today's plan."}${q.foodId?`<br><span class="small muted">${e_(estOf(q))}</span>`:""}</div><button type="button" class="linkbtn small" data-qlundo="${e_(q.id)}">Undo</button></div>`}).join("")}
+   return `<div class="qlitem"><div><span class="small muted">${hm}${q.day?` · for ${e_(dlab(q.day))}`:""}</span> ${parts.length?parts.join(" · "):`Nothing matched ${q.day?"that day's":"today's"} plan.`}${q.foodId?`<br><span class="small muted">${e_(estOf(q))}</span>`:""}</div><button type="button" class="linkbtn small" data-qlundo="${e_(q.id)}">Undo</button></div>`}).join("")}
   ${L.length>2?`<button type="button" class="linkbtn small" data-qlall>${SHOWALL?"Show fewer":`Show all ${L.length}`}</button>`:""}</div>`}
 const prev=window.F2C_todayExtras;
 window.F2C_todayExtras=function(){const h=prev?prev():"";let c="";try{c=card()}catch(e){console.warn("[F2C] quick",e)}return c+h};
 function rerender(){const y=scrollY;T().show("today");requestAnimationFrame(()=>scrollTo(0,y))}
-document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-qlsave],[data-qlundo],[data-qlclr],[data-qlall]");if(!t||!T())return;
- const ta=$("qlText");if(ta)DRAFT=ta.value;
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-qlsave],[data-qlundo],[data-qlclr],[data-qlall],[data-qlday]");if(!t||!T())return;
+ const ta=$("qlText");if(ta)DRAFT=ta.value;SAVED="";
+ if(t.dataset.qlday!=null){PICK=+t.dataset.qlday;return rerender()}
  if(t.dataset.qlsave!=null)return save();
  if(t.dataset.qlundo)return undo(t.dataset.qlundo);
  if(t.dataset.qlclr!=null){PHOTOS=[];return rerender()}
  if(t.dataset.qlall!=null){SHOWALL=!SHOWALL;return rerender()}});
-document.addEventListener("change",e=>{if(e.target&&e.target.id==="qlPhoto"){const ta=$("qlText");if(ta)DRAFT=ta.value;PHOTOS=PHOTOS.concat([...e.target.files]).slice(0,6);rerender()}});
+document.addEventListener("change",e=>{if(e.target&&e.target.id==="qlDaySel"){const ta=$("qlText");if(ta)DRAFT=ta.value;PICK=+e.target.value||0;SAVED="";return rerender()}
+ if(e.target&&e.target.id==="qlPhoto"){const ta=$("qlText");if(ta)DRAFT=ta.value;PHOTOS=PHOTOS.concat([...e.target.files]).slice(0,6);rerender()}});
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="qlText")DRAFT=e.target.value});
-window.F2C_quickParse=parse; // for tests
+window.F2C_quickParse=parse;window.F2C_quickDay=dayFromText; // for tests
 const css=document.createElement("style");css.textContent=`
 .qlcard{display:grid;gap:8px;border:1px solid rgba(34,197,94,.45)}.qlcard textarea{width:100%;min-height:58px;font:inherit}
 .qlrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.qlrow #qlSave{margin-left:auto}.qlpic{cursor:pointer}.qlhint{margin:0}
+.qlday{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.qlchip{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:5px 12px;font:600 .82rem inherit;cursor:pointer}.qlchip.on{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.7)}.qlday select.qlchip{width:auto;max-width:120px;min-width:0;flex:0 0 auto;min-height:0;height:auto;padding:5px 10px;border-radius:999px;background:transparent;color:inherit;font:600 .82rem inherit}
 .qlitem{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:8px;font-size:.88rem}`;document.head.appendChild(css);
 })();
 
