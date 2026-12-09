@@ -22,7 +22,9 @@ window.F2C_submit=async function(type,prompt,o){o=o||{};
  const key=type+"|"+((o.meta&&o.meta.field)||"");
  const dup=open().find(q=>q.type===type&&(q.meta&&q.meta.field||"")===((o.meta&&o.meta.field)||"")&&["read","suppList"].includes(type));
  if(dup)return dup.id;
- const r=await gs("submitRequest",TOKEN,cur,type,prompt,ids,Object.assign({athlete:cur},o.meta||{}));
+ /* v2.51: a plan change carries the signature of the plan it was written from; the backend won't apply it if the plan changed since */
+ let ps=null;try{const pl=athletes[cur]&&athletes[cur].plan;if(type==="revise"&&pl&&pl.days){const s=JSON.stringify(pl.days);let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;ps=h.toString(36)}}catch(e){}
+ const r=await gs("submitRequest",TOKEN,cur,type,prompt,ids,Object.assign({athlete:cur},o.meta||{},ps?{planSig:ps}:{}));
  X.requests.unshift({id:r.id,type,status:"new",created:r.at,meta:o.meta||null});bar();schedulePoll();return r.id};
 window.F2C_queue=async function(type,prompt,o){await F2C_submit(type,prompt,o);throw{code:"queued",type}};
 

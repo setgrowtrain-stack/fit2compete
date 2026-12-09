@@ -19,7 +19,7 @@ var APP_URL = 'https://setgrowtrain-stack.github.io/fit2compete/';
 var SESSION_DAYS = 90;
 var CODE_MINUTES = 10;
 var SCAN_DAYS = 28;            // InBody every 4 weeks
-var VERSION = '2.13.0';
+var VERSION = '2.14.0';
 
 var TABS = {
   Users:       ['Email', 'Name', 'Role', 'Active', 'Added'],
@@ -354,6 +354,8 @@ function athlete_(u, id, write) {
   return { r: r, id: String(row[0]), owner: owner, name: String(row[2] || ''), fileId: String(row[6]) };
 }
 
+function planSig_(days) { var s = JSON.stringify(days || null), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h.toString(36); }
+
 function readRec_(fileId) { return JSON.parse(DriveApp.getFileById(fileId).getBlob().getDataAsString()); }
 
 function writeRec_(at, rec) {
@@ -525,6 +527,13 @@ function applyAnswers_(at) {
       try {
         var ans = answerOf_(v[i][10]);
         if (!ans) throw new Error('answer is not JSON');
+        if (type === 'revise' && meta.planSig && rec.plan && planSig_(rec.plan.days) !== meta.planSig) {
+          // 2.14.0: the plan changed after this was asked (another change landed first); applying it would undo that change
+          status = 'stale';
+          log_('', 'apply_stale', id + ' revise written from an older plan; not applied');
+          sh.getRange(i + 1, 7).setValue(status);
+          return;
+        }
         if (type === 'plan' || type === 'revise') {
           var plan = ans.plan || ans;
           if (!plan.summary) throw new Error('plan has no summary');
