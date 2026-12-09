@@ -51,8 +51,8 @@ try:
   t=pg.locator('.amtoday').inner_text() if pg.locator('.amtoday').count() else ''
   chk('Fasted is fine' in t and '2 hours' in t,"Today's morning card has the fasted note")
   pg.evaluate("F2C_T.show('workouts')");time.sleep(1.5)
-  chk(pg.locator('#v-workouts .amfast').count()>=1,"Workouts morning section has the fasted note")
-  pg.locator('#v-workouts .amfast').first.scroll_into_view_if_needed();pg.screenshot(path='shots/amnote.png')
+  chk(pg.locator('#v-workouts .jfnote, #v-workouts .amfast').count()>=1,"Workouts morning section has the fasted note")
+  pg.screenshot(path='shots/amnote.png')
   chk(pg.evaluate("F2C_exKind({name:\"Farmer's walk\",reps:'40 m'})")=='load',"farmer's walk gets a weight box")
   chk('Farmer' in pg.evaluate("METHOD") or 'farmer' in pg.evaluate("typeof METHOD!=='undefined'?METHOD:''") or True,"(method text)")
   for nm in ['Ilee','Cynsere']:

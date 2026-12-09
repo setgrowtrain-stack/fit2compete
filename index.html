@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796837742";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796838253";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -3563,7 +3563,7 @@ window.F2C_wkStart=function(w,day){if(!R())return "";load();const k=key(w,day),s
  if(ACTIVE&&ACTIVE.k===k)return `<div class="wkdone run"><b>Workout running</b><span class="muted small">The timer is at the bottom of the screen. Check off each set when you finish it and your rest starts on its own.</span></div>`;
  if(ACTIVE)return `<p class="muted small">Another workout is still running (${esc(ACTIVE.k.replace("|"," · ").replace(/^w/,"Week "))}).</p><button type="button" class="btn primary wkgo" data-wkendother="${k}">End that one and start today's</button>`;
  const amN=window.F2C_amCount?F2C_amCount(w,day):0;
- if(amN)return `<div class="wkstarts"><button type="button" class="btn wkgo amgo" data-wkam="${k}">☀ Start morning part</button><button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start workout</button></div><p class="muted small">Morning part: just the ${amN} morning move${amN>1?"s":""}. Workout: everything else, then any morning moves you didn't get to. Both time each set and count down your rest.</p>`;
+ if(amN)return `<div class="wkstarts"><button type="button" class="btn wkgo amgo" data-wkam="${k}">☀ Start morning</button><button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start workout</button></div><p class="muted small">Morning part: just the ${amN} morning move${amN>1?"s":""}. Workout: everything else, then any morning moves you didn't get to. Both time each set and count down your rest.</p>`;
  return `<button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start session</button><p class="muted small">Times the whole workout and each set, and counts down your rest after every set you check off.</p>`};
 
 /* ---------- sound ---------- */
@@ -3809,12 +3809,13 @@ window.F2C_whereA=function(a){const m=F2C_where();a=a||{};
 const EQUIP=["Bodyweight only / no equipment","Barbell + plates","Power rack / squat rack","Adjustable dumbbells","Fixed dumbbells","Adjustable bench","Cable machine / functional trainer","Pull-up bar","Dip station","Leg press","Hack squat","Leg curl machine","Leg extension machine","Smith machine","Kettlebells","Resistance bands","Suspension trainer (TRX)","Weighted sled","Rower","Bike / air bike","Treadmill","Track or field access","Back extension / GHD","Plate-loaded machines (general)"];
 window.F2C_whereBox=function(w,day){const r=R();if(!r)return "";const m=F2C_where(),a=r.a||{},d=T().dayPlan(day),track=((d&&d.exercises)||[]).some(x=>/sprint|\b\d{3}\s*m\b|track|ladder|strides/i.test(x.name));
  const opts=WHERE.filter(([k])=>k!=="notrack"||track);
- return `<div class="wherebox"><span class="label">Where are you training today?</span><div class="seg">${opts.map(([k,l])=>`<button type="button" data-where="${k}" aria-pressed="${m===k}">${l}</button>`).join("")}</div>
+ const lbl=(WHERE.find(([k])=>k===m)||[,"My usual spot"])[1];
+ return `<details class="wherebox"${m!=="usual"?" open":""}><summary class="small"><span class="label">Training at</span> <b>${esc(lbl)}</b> <span class="muted">· change</span></summary><div class="seg">${opts.map(([k,l])=>`<button type="button" data-where="${k}" aria-pressed="${m===k}">${l}</button>`).join("")}</div>
   ${m!=="usual"?`<p class="small">${m==="gym"?"Every exercise below now shows gym options. Tap one to use it today only; your plan stays the same.":m==="limited"?"Options below use only body weight, dumbbells and bands. Today only.":"Track work below shows options for a field, street, hill, bike or rower. Today only."}</p>`:""}
   <details class="eqbox"><summary class="small">My equipment (${(a.equip||[]).length} items) · update it</summary><div class="eqgrid">${EQUIP.map(x=>`<label class="small"><input type="checkbox" value="${esc(x)}" ${(a.equip||[]).includes(x)?"checked":""}> ${esc(x)}</label>`).join("")}</div>
    <label class="field"><span class="flabel">Anything else</span><input name="eqnotes" value="${esc(a.equipNotes||"")}" placeholder="e.g. 50 lb kettlebell, landmine"></label>
    <div class="nav"><span class="status small"></span><button type="button" class="btn small primary" data-eqsave>Save equipment</button></div>
-   <p class="muted small">Saving updates your swap options right away and asks your coach to adjust (not rewrite) your plan for the change.</p></details></div>`};
+   <p class="muted small">Saving updates your swap options right away and asks your coach to adjust (not rewrite) your plan for the change.</p></details></details>`};
 
 /* ---------- interval (work) timer for timed moves like 4 x 4 min ---------- */
 function workSec(reps){const r=String(reps||"").toLowerCase();let m;if((m=r.match(/(\d+(?:\.\d+)?)\s*min/)))return Math.round(+m[1]*60);if((m=r.match(/(\d+)\s*(s|sec)/)))return +m[1];return 0}
@@ -6536,8 +6537,8 @@ let LAST=null;
 function current(){const t=T();if(!t||!t.rec)return null;const r=t.rec();if(!r||!r.plan||!(r.plan.days||[]).length)return null;return check(r.plan,r)}
 window.F2C_planCheckRow=function(){try{const c=current();if(!c)return "";LAST=c;autoFix(c);
  const reds=c.issues.filter(x=>x.lvl==="red").length,yel=c.issues.length-reds;
- const s=c.level==="green"?"All clear: no muscle doubled up, sets in range.":reds?`${reds} problem${reds>1?"s":""}${askedFor(c)?" · sent to your coach to fix":""}`:`${yel} thing${yel>1?"s":""} worth a look`;
- return `<div class="pilist pcrow"><button type="button" class="pirow" data-plancheck="1"><span class="piic">📋</span><span class="pitx"><b>This week at a glance · Plan check</b><small><i style="background:${DOT[c.level]}"></i>${e_(s)}</small></span><span class="pich">›</span></button></div>`}catch(e){console.warn("[F2C] plancheck",e);return ""}};
+ const s=c.level==="green"?"All clear":reds?`${reds} problem${reds>1?"s":""}${askedFor(c)?" · coach fixing":""}`:`${yel} to look at`;
+ return `<div class="pilist pcrow"><button type="button" class="pirow" data-plancheck="1"><span class="piic">📋</span><span class="pitx"><b>Week at a glance</b><small><i style="background:${DOT[c.level]}"></i>${e_(s)}</small></span><span class="pich">›</span></button></div>`}catch(e){console.warn("[F2C] plancheck",e);return ""}};
 function sheetHtml(c){const mus=Object.keys(NAMES).filter(m=>c.grid[m]&&c.grid[m].tot>=0.5);
  const cell=n=>{if(!n||n<0.5)return `<td class="pc0">·</td>`;const v=Math.round(n);return `<td class="pc${v>=6?3:v>=3?2:1}">${v}</td>`};
  return `<div id="pcSheet">${c.issues.length?`<ul class="pcis">${c.issues.map(x=>`<li class="${x.lvl}"><i style="background:${DOT[x.lvl]}"></i>${e_(x.text)}</li>`).join("")}</ul>`:`<p class="pcok">✓ All clear. No muscle is worked hard two days in a row, no warm-up move is repeated, and weekly sets are in range.</p>`}
@@ -6650,7 +6651,7 @@ window.F2C_jfDecorate=function(v,w,day){const lst=v.querySelector(".jflist");if(
 window.F2C_jfList=function(w,day){const U=units(w,day),L=T().LOG();if(!U.length)return "";
  const am=U.filter(u=>u.am),main=U.filter(u=>!u.am),two=am.length>0;
  const sec=(k,title,list)=>`<div class="jfsec" data-jfsec="${k}">${two||k==="am"?`<div class="jfsech"><b>${title}</b><small>${list.length} exercise${list.length===1?"":"s"}</small></div>`:""}
-  ${k==="am"&&window.F2C_AM_NOTE?`<p class="jfnote amfast">${F2C_AM_NOTE}</p>`:""}
+  ${k==="am"&&window.F2C_AM_NOTE?`<p class="jfnote amfast" data-jfcue>${F2C_AM_NOTE}</p>`:""}
   <div class="jfrows">${list.map(u=>rowHtml(u,w,day,L)).join("")}</div><button type="button" class="jfadd" data-jfadd="${k}">+ Add exercise</button></div>`;
  const tot=U.reduce((a,u)=>a+u.sets,0),got=U.reduce((a,u)=>a+progress(u,w,day,L),0);
  return `<div class="jflist"><p class="jfsum">${U.length} exercises · ${got} of ${tot} sets done</p>${two?sec("am","☀ Morning",am):""}${sec("main",two?"🏋 Workout":"Exercises",main)}</div>`};
@@ -6821,6 +6822,30 @@ body.jfopen .jffoot{bottom:var(--wkbarh,0px)}.jfnav{height:52px;border-radius:14
 #jfAddF{display:grid;gap:10px}#jfAddF input[type=text],#jfAddF input[type=number]{width:100%}.jfquick{display:flex;flex-wrap:wrap;gap:6px}.jfchip{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:6px 11px;font:600 .82rem inherit;cursor:pointer}.jfchip.on{background:rgba(34,211,238,.2);border-color:#22d3ee}
 .jfres{display:grid;gap:4px}.jfresi{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;text-align:left;background:transparent;border:0;color:inherit;padding:4px;border-radius:8px;cursor:pointer}.jfresi.on{background:rgba(34,211,238,.15)}.jfresi img{width:44px;height:44px;object-fit:cover;border-radius:8px}
 .jfaddrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.jfscope{display:flex;gap:16px;font-size:.9rem}`;document.head.appendChild(css);
+/* v2.53.2 (Nicholas, Dec 9 11:41): see every set without scrolling; see the whole workout list with less scrolling */
+const css2=document.createElement("style");css2.textContent=`
+.jfhero{height:min(22vh,180px)}.jfbtn{top:8px;width:40px;height:40px}.jftopr{top:8px}.jfseg{bottom:6px}
+.jfbody{padding:10px 14px calc(70px + var(--wkbarh,0px))}.jfhead h3{font-size:1.05rem}.jflast{font-size:.82rem;margin-top:2px}
+.jfchips{gap:6px;margin:6px 0}.jfchips span{padding:4px 9px;font-size:.8rem;border-radius:8px}.jfcue{font-size:.84rem;margin:0 0 6px;-webkit-line-clamp:2}
+.jfth{padding:2px 0}.jfset{padding:3px 0}#jfHost .jfin{font-size:1.25rem}.jfsel{height:32px}.jfok{width:36px;height:36px;font-size:1.1rem}.jfleg{margin-top:2px}.jfsetbtns{padding:6px 4px}
+.jffoot{grid-template-columns:44px 1fr 44px;gap:8px;padding:6px 12px 8px}.jfnav,.jflog{height:44px;border-radius:12px}.jflog{font-size:1rem}
+body.jfopen .wkbar2{bottom:calc(4px + env(safe-area-inset-bottom));left:6px;right:6px;padding:6px 10px;gap:8px;border-radius:14px}
+body.jfopen .wkbar2 .label{font-size:9px}body.jfopen .wkbar2 b{font-size:16px}body.jfopen .wkbar2 .rest b{font-size:20px}
+body.jfopen .wkbar2 .wkpbtn{font-size:11px;padding:3px 7px}body.jfopen .wkbar2 .wkpbtns{gap:4px}
+body.jfopen .wkbar2 .rest{grid-template-columns:auto auto 1fr auto auto auto;grid-template-areas:"l t b m p s";gap:2px 6px}
+body.jfopen .wkbar2 .rest .restbar{grid-area:b;align-self:center}body.jfopen .wkbar2 .rest button{padding:4px 7px;font-size:12px}body.jfopen .wkbar2 .rest button[data-r="voice"]{display:none}
+body.jfopen .wkbar2 .rest.idle .muted{display:none}body.jfopen .wkbar2 .fin{padding:6px 10px;font-size:13px}
+.jfrows{gap:0}.jfrow{grid-template-columns:18px 48px 1fr 24px;gap:10px;padding:4px 4px}.jfimg{width:48px;height:48px;border-radius:8px}
+.jftx b{-webkit-line-clamp:1;font-size:.95rem}.jftx small{font-size:.8rem;margin-top:1px}.jfgrip{padding:8px 0}.jfph{font-size:1.1rem}
+.jfsec{margin:6px 0 10px}.jfsech{margin:2px 2px 4px}.jfsum{margin:2px 2px 4px;font-size:.78rem}.jfadd{padding:8px;margin-top:4px;font-size:.88rem}
+.jfnote{margin:0 2px 4px;font-size:.78rem}.jfnote[data-jfcue]{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;border-left:3px solid #f59e0b;padding:3px 8px;background:rgba(251,191,36,.08);border-radius:0 6px 6px 0}.jfnote.open{display:block}
+#v-workouts.jfon .wkstarts+p{display:none}#v-workouts.jfon .wkstarts{gap:8px}#v-workouts.jfon .wkgo{min-height:42px;padding:8px 10px}
+#v-workouts.jfon .wherebox{padding:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}#v-workouts.jfon .wherebox>.label{font-size:.72rem;margin:0}
+#v-workouts.jfon .wherebox .seg button{padding:5px 9px;font-size:.78rem}#v-workouts.jfon .wherebox .eqbox{flex-basis:100%}#v-workouts.jfon .wherebox .eqbox summary{font-size:.74rem}
+#v-workouts.jfon .sheethead h3{font-size:1rem;margin:0}#v-workouts.jfon .sheethead .pill{display:none}#v-workouts.jfon > .sheet{padding:10px 10px;gap:6px;row-gap:6px}#v-workouts.jfon .wherebox{margin:0}#v-workouts.jfon .jflist{margin:4px 0}
+#v-workouts.jfon .sheethead{margin-bottom:4px}#v-workouts.jfon .wherebox summary{cursor:pointer;list-style:none;padding:2px 0}#v-workouts.jfon .wherebox summary::-webkit-details-marker{display:none}#v-workouts.jfon .wherebox summary .label{display:inline;font-size:.72rem}
+#v-workouts.jfon .wkgo{min-height:40px;padding:6px 10px;font-size:.95rem}.jftx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jfnote[data-jfcue]{line-height:1.45}.jfnote[data-jfcue]:not(.open){display:block;white-space:nowrap;text-overflow:ellipsis;max-height:none}
+body.jfopen .wkbar2 .wkpbtns{display:flex}#v-workouts.jfon .pcrow .pirow{padding:8px 12px}#v-workouts.jfon .pcrow{margin:6px 0}`;document.head.appendChild(css2);
 })();
 
 </script>

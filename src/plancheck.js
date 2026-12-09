@@ -84,8 +84,8 @@ let LAST=null;
 function current(){const t=T();if(!t||!t.rec)return null;const r=t.rec();if(!r||!r.plan||!(r.plan.days||[]).length)return null;return check(r.plan,r)}
 window.F2C_planCheckRow=function(){try{const c=current();if(!c)return "";LAST=c;autoFix(c);
  const reds=c.issues.filter(x=>x.lvl==="red").length,yel=c.issues.length-reds;
- const s=c.level==="green"?"All clear: no muscle doubled up, sets in range.":reds?`${reds} problem${reds>1?"s":""}${askedFor(c)?" · sent to your coach to fix":""}`:`${yel} thing${yel>1?"s":""} worth a look`;
- return `<div class="pilist pcrow"><button type="button" class="pirow" data-plancheck="1"><span class="piic">📋</span><span class="pitx"><b>This week at a glance · Plan check</b><small><i style="background:${DOT[c.level]}"></i>${e_(s)}</small></span><span class="pich">›</span></button></div>`}catch(e){console.warn("[F2C] plancheck",e);return ""}};
+ const s=c.level==="green"?"All clear":reds?`${reds} problem${reds>1?"s":""}${askedFor(c)?" · coach fixing":""}`:`${yel} to look at`;
+ return `<div class="pilist pcrow"><button type="button" class="pirow" data-plancheck="1"><span class="piic">📋</span><span class="pitx"><b>Week at a glance</b><small><i style="background:${DOT[c.level]}"></i>${e_(s)}</small></span><span class="pich">›</span></button></div>`}catch(e){console.warn("[F2C] plancheck",e);return ""}};
 function sheetHtml(c){const mus=Object.keys(NAMES).filter(m=>c.grid[m]&&c.grid[m].tot>=0.5);
  const cell=n=>{if(!n||n<0.5)return `<td class="pc0">·</td>`;const v=Math.round(n);return `<td class="pc${v>=6?3:v>=3?2:1}">${v}</td>`};
  return `<div id="pcSheet">${c.issues.length?`<ul class="pcis">${c.issues.map(x=>`<li class="${x.lvl}"><i style="background:${DOT[x.lvl]}"></i>${e_(x.text)}</li>`).join("")}</ul>`:`<p class="pcok">✓ All clear. No muscle is worked hard two days in a row, no warm-up move is repeated, and weekly sets are in range.</p>`}

@@ -69,7 +69,7 @@ window.F2C_wkStart=function(w,day){if(!R())return "";load();const k=key(w,day),s
  if(ACTIVE&&ACTIVE.k===k)return `<div class="wkdone run"><b>Workout running</b><span class="muted small">The timer is at the bottom of the screen. Check off each set when you finish it and your rest starts on its own.</span></div>`;
  if(ACTIVE)return `<p class="muted small">Another workout is still running (${esc(ACTIVE.k.replace("|"," · ").replace(/^w/,"Week "))}).</p><button type="button" class="btn primary wkgo" data-wkendother="${k}">End that one and start today's</button>`;
  const amN=window.F2C_amCount?F2C_amCount(w,day):0;
- if(amN)return `<div class="wkstarts"><button type="button" class="btn wkgo amgo" data-wkam="${k}">☀ Start morning part</button><button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start workout</button></div><p class="muted small">Morning part: just the ${amN} morning move${amN>1?"s":""}. Workout: everything else, then any morning moves you didn't get to. Both time each set and count down your rest.</p>`;
+ if(amN)return `<div class="wkstarts"><button type="button" class="btn wkgo amgo" data-wkam="${k}">☀ Start morning</button><button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start workout</button></div><p class="muted small">Morning part: just the ${amN} morning move${amN>1?"s":""}. Workout: everything else, then any morning moves you didn't get to. Both time each set and count down your rest.</p>`;
  return `<button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start session</button><p class="muted small">Times the whole workout and each set, and counts down your rest after every set you check off.</p>`};
 
 /* ---------- sound ---------- */
@@ -315,12 +315,13 @@ window.F2C_whereA=function(a){const m=F2C_where();a=a||{};
 const EQUIP=["Bodyweight only / no equipment","Barbell + plates","Power rack / squat rack","Adjustable dumbbells","Fixed dumbbells","Adjustable bench","Cable machine / functional trainer","Pull-up bar","Dip station","Leg press","Hack squat","Leg curl machine","Leg extension machine","Smith machine","Kettlebells","Resistance bands","Suspension trainer (TRX)","Weighted sled","Rower","Bike / air bike","Treadmill","Track or field access","Back extension / GHD","Plate-loaded machines (general)"];
 window.F2C_whereBox=function(w,day){const r=R();if(!r)return "";const m=F2C_where(),a=r.a||{},d=T().dayPlan(day),track=((d&&d.exercises)||[]).some(x=>/sprint|\b\d{3}\s*m\b|track|ladder|strides/i.test(x.name));
  const opts=WHERE.filter(([k])=>k!=="notrack"||track);
- return `<div class="wherebox"><span class="label">Where are you training today?</span><div class="seg">${opts.map(([k,l])=>`<button type="button" data-where="${k}" aria-pressed="${m===k}">${l}</button>`).join("")}</div>
+ const lbl=(WHERE.find(([k])=>k===m)||[,"My usual spot"])[1];
+ return `<details class="wherebox"${m!=="usual"?" open":""}><summary class="small"><span class="label">Training at</span> <b>${esc(lbl)}</b> <span class="muted">· change</span></summary><div class="seg">${opts.map(([k,l])=>`<button type="button" data-where="${k}" aria-pressed="${m===k}">${l}</button>`).join("")}</div>
   ${m!=="usual"?`<p class="small">${m==="gym"?"Every exercise below now shows gym options. Tap one to use it today only; your plan stays the same.":m==="limited"?"Options below use only body weight, dumbbells and bands. Today only.":"Track work below shows options for a field, street, hill, bike or rower. Today only."}</p>`:""}
   <details class="eqbox"><summary class="small">My equipment (${(a.equip||[]).length} items) · update it</summary><div class="eqgrid">${EQUIP.map(x=>`<label class="small"><input type="checkbox" value="${esc(x)}" ${(a.equip||[]).includes(x)?"checked":""}> ${esc(x)}</label>`).join("")}</div>
    <label class="field"><span class="flabel">Anything else</span><input name="eqnotes" value="${esc(a.equipNotes||"")}" placeholder="e.g. 50 lb kettlebell, landmine"></label>
    <div class="nav"><span class="status small"></span><button type="button" class="btn small primary" data-eqsave>Save equipment</button></div>
-   <p class="muted small">Saving updates your swap options right away and asks your coach to adjust (not rewrite) your plan for the change.</p></details></div>`};
+   <p class="muted small">Saving updates your swap options right away and asks your coach to adjust (not rewrite) your plan for the change.</p></details></details>`};
 
 /* ---------- interval (work) timer for timed moves like 4 x 4 min ---------- */
 function workSec(reps){const r=String(reps||"").toLowerCase();let m;if((m=r.match(/(\d+(?:\.\d+)?)\s*min/)))return Math.round(+m[1]*60);if((m=r.match(/(\d+)\s*(s|sec)/)))return +m[1];return 0}

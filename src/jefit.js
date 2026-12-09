@@ -84,7 +84,7 @@ window.F2C_jfDecorate=function(v,w,day){const lst=v.querySelector(".jflist");if(
 window.F2C_jfList=function(w,day){const U=units(w,day),L=T().LOG();if(!U.length)return "";
  const am=U.filter(u=>u.am),main=U.filter(u=>!u.am),two=am.length>0;
  const sec=(k,title,list)=>`<div class="jfsec" data-jfsec="${k}">${two||k==="am"?`<div class="jfsech"><b>${title}</b><small>${list.length} exercise${list.length===1?"":"s"}</small></div>`:""}
-  ${k==="am"&&window.F2C_AM_NOTE?`<p class="jfnote amfast">${F2C_AM_NOTE}</p>`:""}
+  ${k==="am"&&window.F2C_AM_NOTE?`<p class="jfnote amfast" data-jfcue>${F2C_AM_NOTE}</p>`:""}
   <div class="jfrows">${list.map(u=>rowHtml(u,w,day,L)).join("")}</div><button type="button" class="jfadd" data-jfadd="${k}">+ Add exercise</button></div>`;
  const tot=U.reduce((a,u)=>a+u.sets,0),got=U.reduce((a,u)=>a+progress(u,w,day,L),0);
  return `<div class="jflist"><p class="jfsum">${U.length} exercises · ${got} of ${tot} sets done</p>${two?sec("am","☀ Morning",am):""}${sec("main",two?"🏋 Workout":"Exercises",main)}</div>`};
@@ -255,4 +255,28 @@ body.jfopen .jffoot{bottom:var(--wkbarh,0px)}.jfnav{height:52px;border-radius:14
 #jfAddF{display:grid;gap:10px}#jfAddF input[type=text],#jfAddF input[type=number]{width:100%}.jfquick{display:flex;flex-wrap:wrap;gap:6px}.jfchip{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:6px 11px;font:600 .82rem inherit;cursor:pointer}.jfchip.on{background:rgba(34,211,238,.2);border-color:#22d3ee}
 .jfres{display:grid;gap:4px}.jfresi{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;text-align:left;background:transparent;border:0;color:inherit;padding:4px;border-radius:8px;cursor:pointer}.jfresi.on{background:rgba(34,211,238,.15)}.jfresi img{width:44px;height:44px;object-fit:cover;border-radius:8px}
 .jfaddrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.jfscope{display:flex;gap:16px;font-size:.9rem}`;document.head.appendChild(css);
+/* v2.53.2 (Nicholas, Dec 9 11:41): see every set without scrolling; see the whole workout list with less scrolling */
+const css2=document.createElement("style");css2.textContent=`
+.jfhero{height:min(22vh,180px)}.jfbtn{top:8px;width:40px;height:40px}.jftopr{top:8px}.jfseg{bottom:6px}
+.jfbody{padding:10px 14px calc(70px + var(--wkbarh,0px))}.jfhead h3{font-size:1.05rem}.jflast{font-size:.82rem;margin-top:2px}
+.jfchips{gap:6px;margin:6px 0}.jfchips span{padding:4px 9px;font-size:.8rem;border-radius:8px}.jfcue{font-size:.84rem;margin:0 0 6px;-webkit-line-clamp:2}
+.jfth{padding:2px 0}.jfset{padding:3px 0}#jfHost .jfin{font-size:1.25rem}.jfsel{height:32px}.jfok{width:36px;height:36px;font-size:1.1rem}.jfleg{margin-top:2px}.jfsetbtns{padding:6px 4px}
+.jffoot{grid-template-columns:44px 1fr 44px;gap:8px;padding:6px 12px 8px}.jfnav,.jflog{height:44px;border-radius:12px}.jflog{font-size:1rem}
+body.jfopen .wkbar2{bottom:calc(4px + env(safe-area-inset-bottom));left:6px;right:6px;padding:6px 10px;gap:8px;border-radius:14px}
+body.jfopen .wkbar2 .label{font-size:9px}body.jfopen .wkbar2 b{font-size:16px}body.jfopen .wkbar2 .rest b{font-size:20px}
+body.jfopen .wkbar2 .wkpbtn{font-size:11px;padding:3px 7px}body.jfopen .wkbar2 .wkpbtns{gap:4px}
+body.jfopen .wkbar2 .rest{grid-template-columns:auto auto 1fr auto auto auto;grid-template-areas:"l t b m p s";gap:2px 6px}
+body.jfopen .wkbar2 .rest .restbar{grid-area:b;align-self:center}body.jfopen .wkbar2 .rest button{padding:4px 7px;font-size:12px}body.jfopen .wkbar2 .rest button[data-r="voice"]{display:none}
+body.jfopen .wkbar2 .rest.idle .muted{display:none}body.jfopen .wkbar2 .fin{padding:6px 10px;font-size:13px}
+.jfrows{gap:0}.jfrow{grid-template-columns:18px 48px 1fr 24px;gap:10px;padding:4px 4px}.jfimg{width:48px;height:48px;border-radius:8px}
+.jftx b{-webkit-line-clamp:1;font-size:.95rem}.jftx small{font-size:.8rem;margin-top:1px}.jfgrip{padding:8px 0}.jfph{font-size:1.1rem}
+.jfsec{margin:6px 0 10px}.jfsech{margin:2px 2px 4px}.jfsum{margin:2px 2px 4px;font-size:.78rem}.jfadd{padding:8px;margin-top:4px;font-size:.88rem}
+.jfnote{margin:0 2px 4px;font-size:.78rem}.jfnote[data-jfcue]{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;border-left:3px solid #f59e0b;padding:3px 8px;background:rgba(251,191,36,.08);border-radius:0 6px 6px 0}.jfnote.open{display:block}
+#v-workouts.jfon .wkstarts+p{display:none}#v-workouts.jfon .wkstarts{gap:8px}#v-workouts.jfon .wkgo{min-height:42px;padding:8px 10px}
+#v-workouts.jfon .wherebox{padding:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}#v-workouts.jfon .wherebox>.label{font-size:.72rem;margin:0}
+#v-workouts.jfon .wherebox .seg button{padding:5px 9px;font-size:.78rem}#v-workouts.jfon .wherebox .eqbox{flex-basis:100%}#v-workouts.jfon .wherebox .eqbox summary{font-size:.74rem}
+#v-workouts.jfon .sheethead h3{font-size:1rem;margin:0}#v-workouts.jfon .sheethead .pill{display:none}#v-workouts.jfon > .sheet{padding:10px 10px;gap:6px;row-gap:6px}#v-workouts.jfon .wherebox{margin:0}#v-workouts.jfon .jflist{margin:4px 0}
+#v-workouts.jfon .sheethead{margin-bottom:4px}#v-workouts.jfon .wherebox summary{cursor:pointer;list-style:none;padding:2px 0}#v-workouts.jfon .wherebox summary::-webkit-details-marker{display:none}#v-workouts.jfon .wherebox summary .label{display:inline;font-size:.72rem}
+#v-workouts.jfon .wkgo{min-height:40px;padding:6px 10px;font-size:.95rem}.jftx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jfnote[data-jfcue]{line-height:1.45}.jfnote[data-jfcue]:not(.open){display:block;white-space:nowrap;text-overflow:ellipsis;max-height:none}
+body.jfopen .wkbar2 .wkpbtns{display:flex}#v-workouts.jfon .pcrow .pirow{padding:8px 12px}#v-workouts.jfon .pcrow{margin:6px 0}`;document.head.appendChild(css2);
 })();
