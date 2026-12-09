@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796829130";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796832417";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -1078,11 +1078,24 @@ let LS="f2c-athletes";
 function loadLocal(){try{athletes=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){athletes={}}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(athletes))}catch(e){}}
 const saveTimers={},saveChain={};
+/* v2.52: when the server has a newer version (a coach or Claude changed the plan) and the phone has entries the server doesn't,
+   keep the server's plan, meals and other coach-owned parts, and keep every entry made on the phone (sets, check-offs, meals,
+   workouts). Objects merge key by key (the phone wins a tie: it's the person's latest tap); lists with ids merge by id. */
+const SERVER_OWNED=new Set(["plan","meals","rev","checks","planDate","planStart","rebuilt"]);
+function mergeIn(rv,lv){if(lv===undefined)return rv;if(rv===undefined||rv===null)return lv;
+ if(Array.isArray(rv)&&Array.isArray(lv)){if(lv.every(x=>x&&typeof x==="object"&&x.id!=null)&&rv.every(x=>x&&typeof x==="object"&&x.id!=null)){const m=new Map(rv.map(x=>[x.id,x]));lv.forEach(x=>m.set(x.id,m.has(x.id)?mergeIn(m.get(x.id),x):x));return [...m.values()]}return lv}
+ if(rv&&lv&&typeof rv==="object"&&typeof lv==="object"&&!Array.isArray(rv)&&!Array.isArray(lv)){const o=Object.assign({},rv);for(const k in lv)o[k]=k in rv?mergeIn(rv[k],lv[k]):lv[k];return o}
+ return lv}
+function mergeRec(remote,local){const out=JSON.parse(JSON.stringify(remote));for(const k in local){if(SERVER_OWNED.has(k))continue;out[k]=k in remote?mergeIn(remote[k],local[k]):local[k]}
+ out.rev=remote.rev;out.updated=Math.max(remote.updated||0,local.updated||0);out.saved=false;return out}
+window.F2C_mergeRec=mergeRec;
 // Saves run one at a time per athlete and carry the version they started from.
 function saveQueued(id){const run=async()=>{const rec=athletes[id];if(!rec)return null;
   const r=await gs("saveAthlete",TOKEN,JSON.parse(JSON.stringify(rec)));
-  if(r&&r.conflict&&r.latest){athletes[id]=r.latest;saveLocal();
-   if(id===cur){clearMedia();resume();loadPhotos(id)}renderRoster&&renderRoster();setSave("Updated from your other device");return r}
+  if(r&&r.conflict&&r.latest){const sent=JSON.parse(JSON.stringify(rec)),merged=mergeRec(r.latest,sent),again=JSON.stringify(merged)!==JSON.stringify(Object.assign({},r.latest,{saved:false}));
+   athletes[id]=merged;saveLocal();
+   if(id===cur){clearMedia();resume();loadPhotos(id)}renderRoster&&renderRoster();setSave("Updated: your entries were kept");
+   if(again&&!rec._merged){athletes[id]._merged=1;setTimeout(()=>{try{delete athletes[id]._merged}catch(e){}persist(id)},50)}return r}
   if(r&&r.rev!=null&&athletes[id])athletes[id].rev=r.rev;if(athletes[id])athletes[id].saved=true;setSave("Saved");return r};
  const p=(saveChain[id]||Promise.resolve()).catch(()=>{}).then(run);saveChain[id]=p;return p}
 function setSave(t){const el=document.getElementById("saveState");if(el)el.textContent=t}
@@ -1875,7 +1888,10 @@ async function enter(fromLogin){
  $("whoName").innerHTML=esc(ME.name||ME.email)+(ME.role==="admin"?' <span class="adminTag">COACH</span>':"");$("who").hidden=false;
  loadLocal(); // anything typed offline on this device
  const remote={};(r.athletes||[]).forEach(x=>{x.saved=true;remote[x.id]=x});
- for(const k in athletes){if(!remote[k]||(athletes[k].updated||0)>(remote[k].updated||0)){remote[k]=athletes[k];persist(k)}}
+ for(const k in athletes){if(!remote[k]){remote[k]=athletes[k];persist(k)}
+  else if((athletes[k].updated||0)>(remote[k].updated||0)){
+   // the phone was touched later; if the server has a newer version, take the server's plan and keep the phone's entries
+   remote[k]=(athletes[k].rev||0)<(remote[k].rev||0)?mergeRec(remote[k],athletes[k]):athletes[k];persist(k)}}
  athletes=remote;
  for(const k in athletes){const x=athletes[k];if(!(x.a&&x.a.name)&&!x.plan)delete athletes[k]}
  const mine=Object.keys(athletes).filter(k=>!athletes[k].owner||athletes[k].owner===ME.email);

@@ -22,6 +22,7 @@ try:
    for i,n in enumerate(pg.locator('#roster button').all_inner_texts()):
     if nm in n:pg.locator('#roster button').nth(i).click();time.sleep(2);return
   pick('Nicholas')
+  pg.evaluate("(()=>{const d=F2C_T.rec().plan.days.find(x=>x.day.startsWith('Wed'));if(!d.exercises.some(e=>/calf/i.test(e.name)))d.exercises.push({name:'Single-leg dumbbell calf raise (on a step)',sets:3,reps:'10-15'})})()")
   c=pg.evaluate("F2C_planCheck(F2C_T.rec().plan,F2C_T.rec())")
   for x in c['issues']:print('   Nicholas',x['lvl'],x['text'])
   print('   calves',c['grid'].get('calves'))
