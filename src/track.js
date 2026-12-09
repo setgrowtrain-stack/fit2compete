@@ -14,7 +14,11 @@ function bank(k,ts,ds){try{const r=F2C_T.rec();r.wk=r.wk||{};const s=r.wk[k],W=w
  const sec=W?Math.round((new Date(W.e)-new Date(W.s))/1000):0;
  r.wk[k]=Object.assign({},s||{},{src:"track",title:ts.title,start:W?new Date(W.s).getTime():new Date(ds+"T16:00:00").getTime(),end:W?new Date(W.e).getTime():new Date(ds+"T18:00:00").getTime(),sec,sets:ts.items.filter(i=>i.v||i.done).length});F2C_T.touch()}catch(e){console.warn("[F2C] track bank",e)}}
 window.F2C_trackDecorate=function(v,cards,w,day){v.querySelectorAll(".trkcard").forEach(x=>x.remove());v.classList.remove("trackday","trackshow");
- const ts=window.F2C_trackFor(w,day);if(!ts||!cards||!cards[0])return;const k=`w${w}|${day}`,ds=dstr(w,day);bank(k,ts,ds);
+ const ts=window.F2C_trackFor(w,day);
+ /* v2.47: an outside workout (gym class, club practice...) that replaced the day */
+ if(!ts&&cards&&cards[0]&&window.F2C_otherFor){const o=F2C_otherFor(w,day);if(o){const at=v.querySelector(".wdwhoop")||v.querySelector(".wherebox")||v.querySelector("[data-wkstart]")||v.querySelector(".wkdone")||cards[0];
+  at.insertAdjacentHTML("beforebegin",`<div class="trkcard"><span class="label">Done outside the app · replaces today's plan</span><b class="trkt">${e_(o.title)}</b><div class="small muted">${Math.round((o.sec||0)/60)} min · effort ${o.rpe||"?"}/10</div><button type="button" class="linkbtn small" data-trkplan>Show the plan that was here</button></div>`);v.classList.add("trackday");return}}
+ if(!ts||!cards||!cards[0])return;const k=`w${w}|${day}`,ds=dstr(w,day);bank(k,ts,ds);
  const got=ts.items.filter(i=>i.v),rest=ts.items.filter(i=>!i.v);
  const unit=v0=>/^\d+(\.\d+)?$/.test(String(v0).trim())?" s":"";
  const h=`<div class="trkcard"><span class="label">Done in the track app · replaces today's plan</span><b class="trkt">${e_(ts.title)}</b>
