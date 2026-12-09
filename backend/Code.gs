@@ -356,6 +356,17 @@ function athlete_(u, id, write) {
 
 function planSig_(days) { var s = JSON.stringify(days || null), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h.toString(36); }
 
+// 2.14.0: before any plan is replaced, the old plan and meal plan are saved as their own JSON file next to the athlete's file
+// ("<id> plan backup <date> <why>.json"). Logs and check-offs live in the record and are never touched by a plan change.
+function planBackup_(at, rec, why) {
+  try {
+    if (!rec || !rec.plan) return null;
+    var folder = DriveApp.getFileById(at.fileId).getParents().next();
+    var name = at.id + ' plan backup ' + Utilities.formatDate(new Date(), 'America/Chicago', 'yyyy-MM-dd HHmm') + ' ' + String(why || 'change').slice(0, 40) + '.json';
+    return folder.createFile(name, JSON.stringify({ athlete: at.id, rev: rec.rev || 0, saved: new Date().toISOString(), why: why || '', plan: rec.plan, meals: rec.meals || null }), 'application/json').getId();
+  } catch (e) { log_('', 'plan_backup_error', at.id + ': ' + e); return null; }
+}
+
 function readRec_(fileId) { return JSON.parse(DriveApp.getFileById(fileId).getBlob().getDataAsString()); }
 
 function writeRec_(at, rec) {
@@ -538,6 +549,7 @@ function applyAnswers_(at) {
           var plan = ans.plan || ans;
           if (!plan.summary) throw new Error('plan has no summary');
           if (type === 'revise' && !(plan.days && plan.days.length) && rec.plan) plan.days = rec.plan.days;
+          planBackup_(at, rec, type + ' ' + id);
           delete plan.meals;
           rec.plan = plan;
           if (type === 'plan') { rec.planDate = now; if (!rec.planStart) rec.planStart = mondayOf_(new Date()).getTime(); }
