@@ -84,6 +84,22 @@ try:
    pg.locator('[data-wkam]').first.click();time.sleep(1.5)
    chk(pg.locator('#jfHost .jfx').count()==1,"Start morning part opens the first exercise: "+pg.locator('#jfHost .jfhead h3').inner_text())
   pg.screenshot(path='shots/jf_started.png')
+  dialogs=[];pg.on('dialog',lambda d:(dialogs.append(d.message),d.dismiss()))
+  # log every morning set except the last one, then the last one on screen
+  pg.evaluate("""(()=>{const ui=F2C_T.ui,U=F2C_jfUnits(ui.week,ui.day).filter(u=>u.am),L=F2C_T.LOG();let last=null;
+   U.forEach(u=>{for(let k=1;k<=u.sets;k++){const key=`w${ui.week}|${ui.day}|${u.s}|${u.warm&&u.kot?u.move*u.rounds+k:k}`;last=[u,key];L[key]=Object.assign(L[key]||{},{wt:'10',reps:'10',min:'25',done:true})}});
+   delete L[last[1]].done;F2C_T.touch();window._lastU=last[0].id})()""")
+  pg.evaluate("F2C_jfClose()");time.sleep(0.8);pg.evaluate("F2C_jfOpen(F2C_T.ui.week,F2C_T.ui.day,window._lastU)");time.sleep(0.8)
+  pg.locator('#jfHost .jfset:not(.done) [data-jfok]').last.click();time.sleep(2.5)
+  act=pg.evaluate("!!(window.F2C_wkActive&&F2C_wkActive())")
+  chk(not act and not dialogs,f"last morning set logged: the part finished by itself, timer stopped, no question (active={act}, dialogs={dialogs})")
+  pg.evaluate("F2C_T.show('workouts')");time.sleep(1.5)
+  ow=pg.evaluate("[document.documentElement.scrollWidth,innerWidth,document.querySelector('#v-workouts').scrollWidth,document.querySelector('#v-workouts').clientWidth]")
+  chk(ow[0]<=ow[1]+1 and ow[2]<=ow[3]+1,"nothing runs off the side of the screen "+str(ow))
+  am=pg.locator('[data-jfsec="am"]');cls=am.get_attribute('class') or ''
+  chk('fin' in cls and 'fold' in cls and 'done' in am.locator('.jfsech').inner_text().lower(),"finished morning shows green as done and folds: "+am.locator('.jfsech').inner_text().replace(chr(10),' '))
+  pg.evaluate("(()=>{const s=document.getElementById('wksum');if(s)s.classList.remove('on')})()");am.locator('.jfsech').click();time.sleep(1);chk(pg.locator('[data-jfsec="am"] .jfrow').first.is_visible(),"tap opens the finished morning list")
+  pg.locator('[data-jfsec="am"]').scroll_into_view_if_needed();pg.screenshot(path='shots/jf_amdone.png')
   chk(not errs,"no page errors "+str(errs[:2]))
 finally:
  srv.terminate();print(f"{ok} passed, {bad} failed")

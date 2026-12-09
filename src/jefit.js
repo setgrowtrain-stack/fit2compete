@@ -83,9 +83,9 @@ window.F2C_jfDecorate=function(v,w,day){const lst=v.querySelector(".jflist");if(
  try{window.F2C_trackDecorate&&F2C_trackDecorate(v,[lst],w,day)}catch(e){console.warn("[F2C] track",e)}};
 window.F2C_jfList=function(w,day){const U=units(w,day),L=T().LOG();if(!U.length)return "";
  const am=U.filter(u=>u.am),main=U.filter(u=>!u.am),two=am.length>0;
- const sec=(k,title,list)=>`<div class="jfsec" data-jfsec="${k}">${two||k==="am"?`<div class="jfsech"><b>${title}</b><small>${list.length} exercise${list.length===1?"":"s"}</small></div>`:""}
+ const sec=(k,title,list)=>{const fin=list.length&&list.every(u=>progress(u,w,day,L)>=u.sets);const open=!fin||(window._jfShow||{})[k];return `<div class="jfsec${fin?" fin":""}${open?"":" fold"}" data-jfsec="${k}">${two||k==="am"||fin?`<div class="jfsech"${fin?` data-jffold="${k}" role="button"`:""}><b>${fin?"✓ "+title.replace(/^\S+\s/,"")+" done":title}</b><small>${list.length} exercise${list.length===1?"":"s"}${fin?(open?" · hide":" · show"):""}</small></div>`:""}
   ${k==="am"&&window.F2C_AM_NOTE?`<p class="jfnote amfast" data-jfcue>${F2C_AM_NOTE}</p>`:""}
-  <div class="jfrows">${list.map(u=>rowHtml(u,w,day,L)).join("")}</div><button type="button" class="jfadd" data-jfadd="${k}">+ Add exercise</button></div>`;
+  <div class="jfrows">${list.map(u=>rowHtml(u,w,day,L)).join("")}</div><button type="button" class="jfadd" data-jfadd="${k}">+ Add exercise</button></div>`};
  const tot=U.reduce((a,u)=>a+u.sets,0),got=U.reduce((a,u)=>a+progress(u,w,day,L),0);
  return `<div class="jflist"><p class="jfsum">${U.length} exercises · ${got} of ${tot} sets done</p>${two?sec("am","☀ Morning",am):""}${sec("main",two?"🏋 Workout":"Exercises",main)}</div>`};
 
@@ -142,7 +142,7 @@ async function steps(p){const box=p.querySelector("[data-jfsteps]");if(!box||box
 /* ---------- logging: numbers in = done ---------- */
 function setVal(key,f,val){const L=T().LOG();L[key]=L[key]||{};if(val==="")delete L[key][f];else L[key][f]=val}
 function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;const key=row.dataset.jfk,C=cols(u),L=T().LOG();const v=L[key]||{};const was=!!v.done,now=doneBy(C,v);
- if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});T().touch();window.F2C_setChanged&&F2C_setChanged(key);window.F2C_setDone&&F2C_setDone(key,true);return true}
+ if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});T().touch();window.F2C_setChanged&&F2C_setChanged(key);window.F2C_setDone&&F2C_setDone(key,true);maybeFinish();return true}
  if(!now&&was){L[key].done=false;T().touch();return true}
  T().touch();return false}
 const timers={};
@@ -158,7 +158,8 @@ function logRow(row){const L=T().LOG(),key=row.dataset.jfk,v=L[key]||{};
  evalRow(row,true);rerenderScreen()}
 
 /* ---------- clicks ---------- */
-document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-jfcue]");if(c)c.classList.toggle("open")});
+document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-jfcue]");if(c)c.classList.toggle("open");
+ const f=e.target.closest&&e.target.closest("[data-jffold]");if(f){const k=f.dataset.jffold;window._jfShow=window._jfShow||{};window._jfShow[k]=!window._jfShow[k];try{const y=scrollY;T().show("workouts");requestAnimationFrame(()=>scrollTo(0,y))}catch(x){}}});
 document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-jfu],[data-jfback],[data-jfok],[data-jflog],[data-jfgo],[data-jfpanel],[data-jfaddset],[data-jfdelset],[data-jfadd],[data-jfrm],[data-jfmove],[data-jfpick],[data-jfaddgo]");if(!t)return;
  const ui=T().ui;
  if(t.dataset.jfu!=null&&!e.target.closest("[data-jfgrip]")){open(ui.week,ui.day,t.dataset.jfu);return}
@@ -219,7 +220,11 @@ document.addEventListener("pointerup",()=>{if(!DRAG)return;const {row,ph}=DRAG;D
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wkstart],[data-wkam],[data-wkpart]");if(!b)return;
  setTimeout(()=>{try{const ui=T().ui,A=window.F2C_wkActive&&F2C_wkActive();if(!A)return;const am=A.mode==="am",U=units(ui.week,ui.day),L=T().LOG();
   const pool=am?U.filter(u=>u.am):U.filter(u=>!u.am).concat(U.filter(u=>u.am)),u=pool.find(x=>progress(x,ui.week,ui.day,L)<x.sets);if(u)open(ui.week,ui.day,u.id)}catch(err){console.warn("[F2C] jf start",err)}},250)});
-/* the workout timer bar keeps showing above the screen; redraw the screen when a set changes elsewhere */
+/* v2.53.3: when the last set of the running part is logged, the part finishes by itself: no "Done?" question, the timer stops,
+   the summary shows. Morning part = the morning section; workout = everything not in the morning section. */
+window.F2C_jfAllDone=function(){try{const A=window.F2C_wkActive&&F2C_wkActive();if(!A)return false;const p=A.k.split("|"),w=+p[0].slice(1),day=p[1],L=T().LOG(),U=units(w,day);
+ const pool=A.mode==="am"?U.filter(u=>u.am):U.filter(u=>!u.am);return pool.length>0&&pool.every(u=>progress(u,w,day,L)>=u.sets)}catch(e){return false}};
+let finT=null;function maybeFinish(){clearTimeout(finT);finT=setTimeout(()=>{if(!window.F2C_jfAllDone()||!window.F2C_wkFinishNow)return;if(CUR)close();setTimeout(()=>F2C_wkFinishNow(),120)},900)}
 
 const css=document.createElement("style");css.textContent=`
 #v-workouts.jfon > .addbox,#v-workouts.jfon .wkn,#v-workouts.jfon .wksplit{display:none!important}
@@ -278,5 +283,10 @@ body.jfopen .wkbar2 .rest.idle .muted{display:none}body.jfopen .wkbar2 .fin{padd
 #v-workouts.jfon .sheethead h3{font-size:1rem;margin:0}#v-workouts.jfon .sheethead .pill{display:none}#v-workouts.jfon > .sheet{padding:10px 10px;gap:6px;row-gap:6px}#v-workouts.jfon .wherebox{margin:0}#v-workouts.jfon .jflist{margin:4px 0}
 #v-workouts.jfon .sheethead{margin-bottom:4px}#v-workouts.jfon .wherebox summary{cursor:pointer;list-style:none;padding:2px 0}#v-workouts.jfon .wherebox summary::-webkit-details-marker{display:none}#v-workouts.jfon .wherebox summary .label{display:inline;font-size:.72rem}
 #v-workouts.jfon .wkgo{min-height:40px;padding:6px 10px;font-size:.95rem}.jftx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.jfnote[data-jfcue]{line-height:1.45}.jfnote[data-jfcue]:not(.open){display:block;white-space:nowrap;text-overflow:ellipsis;max-height:none}
-body.jfopen .wkbar2 .wkpbtns{display:flex}#v-workouts.jfon .pcrow .pirow{padding:8px 12px}#v-workouts.jfon .pcrow{margin:6px 0}`;document.head.appendChild(css2);
+body.jfopen .wkbar2 .wkpbtns{display:flex}
+/* v2.53.3: nothing may push the page wider than the screen; a finished section is green and folds to one line */
+#v-workouts{overflow-x:hidden}#v-workouts.jfon > .sheet,#v-workouts.jfon > .sheet > *,.jflist,.jfsec,.jfrows,.jfrow,.jftx{min-width:0;max-width:100%}.jfrow{width:100%;box-sizing:border-box}.jfnote{overflow:hidden}
+#v-workouts .wkdone,#v-workouts .wdwhoop{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.jfsec.fin .jfsech{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.45);border-radius:10px;padding:8px 10px;cursor:pointer}.jfsec.fin .jfsech b{color:#22c55e!important}
+.jfsec.fold .jfrows,.jfsec.fold .jfadd,.jfsec.fold .jfnote{display:none}#v-workouts.jfon .pcrow .pirow{padding:8px 12px}#v-workouts.jfon .pcrow{margin:6px 0}`;document.head.appendChild(css2);
 })();

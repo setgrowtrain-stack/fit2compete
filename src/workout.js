@@ -64,9 +64,9 @@ window.F2C_wkLeft=function(w,day){try{const t=T(),p=t.rec().plan,d=p&&(p.days||[
 window.F2C_wkStart=function(w,day){if(!R())return "";load();const k=key(w,day),s=S()[k];
  if(s&&s.end){const left=window.F2C_wkLeft?F2C_wkLeft(w,day):0,np=(s.parts||[]).length+2;
   /* v2.33: a day can be done in parts (rowing in the morning, lifting at night). Finishing part 1 no longer locks the day. */
-  if(!ACTIVE&&left>0)return `<div class="wkdone part"><b>Part ${np-1} done · ${mmss(s.sec)}${s.autoClosed?" (closed on its own after your last set)":""}</b><span class="muted small">${left} exercise${left>1?"s":""} not checked off yet. Start part ${np} when you're ready; it opens on the first one you haven't done, with the timer and rest countdown on.</span><button type="button" class="btn primary wkgo" data-wkpart="${k}">▶ Start part ${np}</button><button type="button" class="linkbtn small" data-wkreset="${k}">Start over (clear the time)</button></div>`;
+  if(!ACTIVE&&left>0)return `<div class="wkdone part"><b>${np===2&&window.F2C_amCount&&F2C_amCount(w,day)?"☀ Morning":"Part "+(np-1)} done · ${mmss(s.sec)}</b><span class="muted small">${left} exercise${left>1?"s":""} left.</span><button type="button" class="btn primary wkgo" data-wkpart="${k}">▶ ${np===2&&window.F2C_amCount&&F2C_amCount(w,day)?"Start workout":"Start part "+np}</button><button type="button" class="linkbtn small" data-wkreset="${k}">Start over (clear the time)</button></div>`;
   return `<div class="wkdone"><b>Workout time ${mmss(s.sec)}${(s.parts||[]).length?` · ${(s.parts||[]).length+1} parts`:""}${s.autoClosed?" · closed on its own after your last set":""}</b><span class="muted small">${s.sets||0} sets${s.lb?" · "+Math.round(s.lb).toLocaleString("en-US")+" lb lifted":""}${s.avgRest?" · average rest "+mmss(s.avgRest):""}</span>${!ACTIVE?`<button type="button" class="linkbtn small" data-wkpart="${k}">Do more (start another part)</button>`:""}<button type="button" class="linkbtn small" data-wkreset="${k}">Start over</button></div>`}
- if(ACTIVE&&ACTIVE.k===k)return `<div class="wkdone run"><b>Workout running</b><span class="muted small">The timer is at the bottom of the screen. Check off each set when you finish it and your rest starts on its own.</span></div>`;
+ if(ACTIVE&&ACTIVE.k===k)return `<div class="wkdone run"><b>Workout running</b><span class="muted small">Timer at the bottom. Put in your numbers and rest starts on its own.</span></div>`;
  if(ACTIVE)return `<p class="muted small">Another workout is still running (${esc(ACTIVE.k.replace("|"," · ").replace(/^w/,"Week "))}).</p><button type="button" class="btn primary wkgo" data-wkendother="${k}">End that one and start today's</button>`;
  const amN=window.F2C_amCount?F2C_amCount(w,day):0;
  if(amN)return `<div class="wkstarts"><button type="button" class="btn wkgo amgo" data-wkam="${k}">☀ Start morning</button><button type="button" class="btn primary wkgo" data-wkstart="${k}">▶ Start workout</button></div><p class="muted small">Morning part: just the ${amN} morning move${amN>1?"s":""}. Workout: everything else, then any morning moves you didn't get to. Both time each set and count down your rest.</p>`;
@@ -95,7 +95,7 @@ function resetTime(){if(!ACTIVE||!confirm("Reset the workout time to 0:00? Your 
  Object.assign(ACTIVE,{start:now,setStart:now,last:now,pausedMs:0});delete ACTIVE.paused;delete ACTIVE.autoP;delete ACTIVE.lastRest;REST=null;WORK=null;
  const s=S()[ACTIVE.k];if(s){s.start=now;delete s.prevSec;delete s.parts;delete s.rests;delete s.done}
  saveActive();T().touch();keepAwake(true);tick();redraw()}
-window.F2C_wkResetTime=resetTime;
+window.F2C_wkResetTime=resetTime;window.F2C_wkFinishNow=()=>finish(null,{noAsk:true});
 window.F2C_wkPause=pause;window.F2C_wkResume=unpause;
 function endRest(){REST=null;if(ACTIVE){ACTIVE.setStart=Date.now();saveActive()}tick()}
 window.F2C_setDone=function(k,checked){if(!ACTIVE||!checked)return;if(ACTIVE.paused)unpause();const L=T().LOG(),v=L[k];if(!v)return;const now=Date.now(),info=(window.F2C_KI||{})[k]||{};
@@ -114,7 +114,7 @@ function bar(){let b=$("wkbar");if(!ACTIVE){if(b)b.remove();return null}
    else if(t.dataset.r==="resettime")resetTime();
    else if(t.dataset.r==="resume")unpause();
    else if(t.dataset.r==="voice"){window.F2C_voiceToggle&&F2C_voiceToggle();b._h="";tick()}
-   else if(t.dataset.r==="finish")finish()})}
+   else if(t.dataset.r==="finish")finish(null,{noAsk:!!(window.F2C_jfAllDone&&F2C_jfAllDone())})})}
  return b}
 let iv=null;
 function tick(){if(ACTIVE&&!load.busy&&autoCheck())return;const b=bar();if(!b){clearInterval(iv);iv=null;return}if(!iv)iv=setInterval(tick,200);
@@ -141,7 +141,8 @@ function start(k,mode){audio();beep(660,0.08,0.2);const now=Date.now();S()[k]={s
 function resume(k){const s=S()[k];if(!s||!s.end)return start(k);audio();beep(660,0.08,0.2);const now=Date.now();
  const ps=s.prevSec||0;s.parts=(s.parts||[]).concat([{end:s.end,sec:s.sec-ps}]);s.prevSec=s.sec;delete s.end;
  ACTIVE={k,start:now,setStart:now,step:0,part:s.parts.length+1,mode:"main"};saveActive();T().touch();keepAwake(true);tick();redraw()}
-function finish(at){if(!ACTIVE)return;if(!at&&!confirm("Done with this workout?"))return;const s=S()[ACTIVE.k]||{},now=at||Date.now(),L=T().LOG();if(at)s.autoClosed=1;
+/* v2.53.3: o.noAsk finishes without the "Done with this workout?" question (every set of the part is logged) */
+function finish(at,o){if(!ACTIVE)return;if(!at&&!(o&&o.noAsk)&&!confirm("Done with this workout?"))return;const s=S()[ACTIVE.k]||{},now=at||Date.now(),L=T().LOG();if(at)s.autoClosed=1;
  const keys=Object.keys(L).filter(k=>k.startsWith(ACTIVE.k+"|")&&L[k].done&&!/\|w\d+$/.test(k));let lb=0;
  keys.forEach(k=>{const info=(window.F2C_KI||{})[k]||{};lb+=window.F2C_setLoad?F2C_setLoad(info.ex||k.split("|")[2],L[k],info.range):0});
  const rests=s.rests||[];Object.assign(s,{start:s.parts&&s.parts.length?s.start:ACTIVE.start,end:now,sec:(s.prevSec||0)+Math.round(elapsedMs(ACTIVE,ACTIVE.paused?Math.min(now,ACTIVE.paused):now)/1000),sets:keys.length,lb:Math.round(lb),avgRest:rests.length?Math.round(rests.reduce((a,b)=>a+b,0)/rests.length):0});
