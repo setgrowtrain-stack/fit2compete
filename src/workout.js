@@ -277,6 +277,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  b.textContent="■ Stop · 0:00"});
 /* v2.30.6: which move a warm-up log key belongs to (key k = move index x rounds + round), and the move name saved on each entry,
    so the 3D body counts the muscles of each KOT move */
+window.F2C_warmItems=ex=>items(ex);
 window.F2C_warmMove=function(exName,sets,k){const it=items({name:exName});if(!it||!k)return null;const rounds=Math.max(1,Math.min(6,parseInt(sets)||1)),i=Math.floor((k-1)/rounds);return it[i]?it[i].name:null};
 const saveMv=e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.k)return;const row=t.closest(".warmrow");if(!row)return;const b=row.querySelector(":scope > div > b");if(!b)return;
  try{const L=window.F2C_T.LOG(),v=L[t.dataset.k];if(v&&v.mv!==b.textContent){v.mv=b.textContent;window.F2C_T.touch()}}catch(x){}};

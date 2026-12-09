@@ -14,7 +14,7 @@ const RULES=[
   note:"Morning works. Keep it 3+ hours before tonight's lifting so it doesn't cut into your strength.",why:"Schumann 2022: cardio 3+ hours from lifting barely affects strength or muscle gains."},
  {k:"mobility",re:/stretch|mobility|foam roll|yoga|couch|90.?90|hip flexor|cat.?cow|dislocat|thoracic|world.?s greatest|pigeon|band distraction|dead hang|shoulder prep|morning prep|pull.?apart/i,
   note:"Morning works. Wait 30 to 60 minutes after waking for anything that rounds your lower back.",why:"Snook 1998: discs are fullest right after waking; limiting early lower-back rounding cut back pain."},
- {k:"core",re:/plank|dead ?bug|bird ?dog|pallof|suitcase|farmer|carry|side bridge|copenhagen/i,
+ {k:"core",re:/plank|dead ?bug|bird ?dog|pallof|side bridge|copenhagen/i,
   note:"Morning works. Holds that keep your back still are fine first thing.",why:"Snook 1998 / McGill: still-spine core work is safe early; skip crunch-style moves the first hour."},
  {k:"small",re:/calf raise|lateral raise|rear delt|face pull|reverse fly|curl|tricep|pushdown|rear.?delt|skull|kickback|tibialis|band pull|shrug|wrist/i,
   note:"Can move to the morning. Splitting a day's sets between morning and night builds the same muscle.",why:"Schoenfeld 2019: with the weekly sets the same, spreading them out doesn't change growth."}
@@ -46,6 +46,8 @@ window.F2C_amDecorate=function(v,XS,cards,w,day){v.querySelectorAll(".amchip,.am
   :`<div class="amban done"><b>☀ Morning part done</b><span>${list.map(x=>e_(x.ex.name)).join(", ")} checked off.</span></div>`;
  cards[0].insertAdjacentHTML("beforebegin",h)};
 /* Today: before 2 pm on a training day, say what could be done this morning */
+/* v2.50: the fasted-morning note on every morning list (Nicholas, Dec 9) */
+window.F2C_AM_NOTE=`<b>Fasted is fine for these light moves.</b> Drink water before you start (add electrolytes for a 30 min row). Eat protein within 2 hours after you finish. Dizzy or lightheaded: stop and eat. Heavy lifts stay later, after you've eaten.`;
 const prev=window.F2C_todayExtras;
 window.F2C_todayExtras=function(){let h=prev?prev():"";try{const T=window.F2C_T;if(!T||!T.rec)return h;const now=new Date();if(now.getHours()>=14)return h;
  const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][now.getDay()],p=T.rec().plan,d=p&&(p.days||[]).find(x=>String(x.day).slice(0,3)===day);if(!d)return h;
@@ -53,8 +55,9 @@ window.F2C_todayExtras=function(){let h=prev?prev():"";try{const T=window.F2C_T;
  const items=(d.exercises||[]).map(ex=>{const s0=T.slug(ex.name),a=sw[`${day}|${s0}`];return a?Object.assign({},ex,{name:a}):ex}).map(ex=>({ex,r:tag(ex)})).filter(x=>x.r)
   .filter(x=>!Object.keys(L).some(k=>k.startsWith(`w${w}|${day}|${T.slug(x.ex.name)}|`)&&L[k].done));
  if(!items.length)return h;const tm=items.reduce((a,x)=>a+mins(x.ex,x.r),0);
- h+=`<div class="sheet amtoday"><span class="label">☀ This morning, if you want</span><p><b>${items.map(x=>e_(short(x.ex.name))).join(" · ")}</b> can be done now (about ${tm} min off tonight's workout). Open Workouts and check the sets off. If you start the timer, tapping Finish is fine: tonight you'll get a "Start part 2" button that opens on the first exercise left.</p></div>`}catch(e){console.warn("[F2C] am today",e)}return h};
+ h+=`<div class="sheet amtoday"><span class="label">☀ This morning, if you want</span><p><b>${items.map(x=>e_(short(x.ex.name))).join(" · ")}</b> can be done now (about ${tm} min off tonight's workout). Open Workouts and check the sets off. If you start the timer, tapping Finish is fine: tonight you'll get a "Start part 2" button that opens on the first exercise left.</p><p class="amfast">${window.F2C_AM_NOTE}</p></div>`}catch(e){console.warn("[F2C] am today",e)}return h};
 const css=document.createElement("style");css.textContent=`
+.amfast{font-size:.84rem;line-height:1.4;border-left:3px solid #f59e0b;padding:6px 10px;margin:8px 0 0;background:rgba(251,191,36,.08);border-radius:0 8px 8px 0}
 .amchip{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:600;color:#f59e0b;background:rgba(251,191,36,.16);border-radius:999px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
 .amban{border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.1);border-radius:14px;padding:10px 12px;display:grid;gap:4px;font-size:.88rem}.amban b{color:#f59e0b}.amban.done{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.1)}.amban.done b{color:#22c55e}
 .amnote{display:block;font-size:.78rem;color:var(--muted);margin-top:2px}#v-workouts.wkfocus .amnote{display:none}

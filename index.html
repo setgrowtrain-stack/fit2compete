@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796784441";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796828385";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -1529,7 +1529,16 @@ SPORT (NASM PES based)
 
 OUTPUT
 Reply with ONLY one JSON object, no prose outside it, in this shape (keep strings short; up to 7 days; up to 10 exercises per day):
-{"summary":"3-4 sentence bottom line","realism":"honest assessment of the goal with numbers","kpis":[{"label":"Target stage weight","value":"166-170 lb"}],"safety":["..."],"labNotes":["lab-related food changes and items to discuss with their doctor; empty if no labs"],"recommendations":[{"area":"Lose body fat before gaining","why":"...","basedOn":"scan and photos","conflict":"how it differs from the goal they chose, or empty"}],"priorities":[{"area":"Legs","why":"..."}],"photoNotes":"what the photos show, or empty if none","week":[{"day":"Mon","session":"Lower: hamstrings and glutes","cardio":"Zone 2 row 25 min"}],"volume":[{"muscle":"Quads","start":12,"target":18}],"days":[{"day":"Mon","title":"Lower B","exercises":[{"name":"Barbell Romanian deadlift","sets":3,"reps":"8-10","tempo":"3 sec down","notes":"..."}]}],"cardio":["..."],"recovery":["sleep and recovery advice, using app data if given"],"phases":[{"name":"Gain block 1","dates":"Nov 9 to Dec 13","focus":"...","weightChange":"+0.3 to 0.5 lb/week"}],"nutrition":{"calories":"...","protein":"...","carbs":"...","fat":"...","timing":["..."],"notes":["..."]},"foodSuggestions":[{"group":"Protein","foods":["..."]},{"group":"Carbs"},{"group":"Fats"},{"group":"Fruit and vegetables"},{"group":"Snacks"}],"supplements":[{"time":"12:00 PM","when":"With the first meal","items":[{"name":"Fish oil","dose":"as they take it","withFood":true}],"note":"short"}],"tracking":["..."],"openQuestions":["things to ask the athlete to improve the plan"]}`;
+{"summary":"3-4 sentence bottom line","realism":"honest assessment of the goal with numbers","kpis":[{"label":"Target stage weight","value":"166-170 lb"}],"safety":["..."],"labNotes":["lab-related food changes and items to discuss with their doctor; empty if no labs"],"recommendations":[{"area":"Lose body fat before gaining","why":"...","basedOn":"scan and photos","conflict":"how it differs from the goal they chose, or empty"}],"priorities":[{"area":"Legs","why":"..."}],"photoNotes":"what the photos show, or empty if none","week":[{"day":"Mon","session":"Lower: hamstrings and glutes","cardio":"Zone 2 row 25 min"}],"volume":[{"muscle":"Quads","start":12,"target":18}],"days":[{"day":"Mon","title":"Lower B","exercises":[{"name":"Barbell Romanian deadlift","sets":3,"reps":"8-10","tempo":"3 sec down","notes":"..."}]}],"cardio":["..."],"recovery":["sleep and recovery advice, using app data if given"],"phases":[{"name":"Gain block 1","dates":"Nov 9 to Dec 13","focus":"...","weightChange":"+0.3 to 0.5 lb/week"}],"nutrition":{"calories":"...","protein":"...","carbs":"...","fat":"...","timing":["..."],"notes":["..."]},"foodSuggestions":[{"group":"Protein","foods":["..."]},{"group":"Carbs"},{"group":"Fats"},{"group":"Fruit and vegetables"},{"group":"Snacks"}],"supplements":[{"time":"12:00 PM","when":"With the first meal","items":[{"name":"Fish oil","dose":"as they take it","withFood":true}],"note":"short"}],"tracking":["..."],"openQuestions":["things to ask the athlete to improve the plan"]}
+
+WEEK CHECK (the app checks every plan and sends it back if any of these fail):
+- Look at the whole week, warm-ups included. A loaded warm-up move (the KOT calf raise) counts as hard sets for that muscle; light band and bodyweight warm-up moves don't, but they still count as the same exercise. KOT knee warm-up = weighted calf raise, tibialis raise, ATG split squat, back extension, backward walk. KOT shoulder = external rotation, Powell raise, Trap-3 raise.
+- Never put a warm-up move again as a main exercise the same day (no calf raise after a KOT knee warm-up; a seated calf raise is a different emphasis and is OK).
+- A muscle trained hard (2+ sets on one day and 3+ on the other) must not be trained hard again the next day. About 48 hours between hard sessions for the same muscle. Forearms, abs and obliques are the exception (but abs/obliques at most 4 to 5 days a week).
+- The same exercise only once per day.
+- 10 to 20 hard sets per muscle per week for muscle gain; never over 25.
+- No hard leg day (8+ sets for quads, hamstrings, glutes) the day before sprints, speed, plyometrics or track practice.
+- Include a loaded carry (farmer's walk, 2 to 3 x 30 to 40 m, heavy dumbbells, weight is each hand) once a week for adults when equipment allows, counted as traps, grip and core work (it can replace a shrug set).`;
 
 const MEAL_PROMPT=`You are a sports nutritionist. Write a practical meal plan that hits this athlete's nutrition targets from their training plan. Rules: use only foods that fit every listed diet choice; never include a listed allergen or disliked food; favor foods they like; respect their eating window and meals per day; match their cooking time and budget; spread protein evenly at about 0.4 g/kg per meal; put more carbs around training. Use normal grocery-store foods with simple household measures (cups, oz, pieces). Day totals must add up to the targets within about 5%. Reply with ONLY one JSON object:
 {"targets":"one line with the daily targets used","days":[{"day":"Training day","meals":[{"time":"12:00 PM","name":"Meal name","items":["6 oz chicken breast","1 cup cooked rice"],"calories":650,"protein_g":50,"carbs_g":70,"fat_g":15}],"totals":{"calories":2900,"protein_g":190,"carbs_g":330,"fat_g":85}}],"groceryList":[{"group":"Protein","items":["..."]}],"prepTips":["..."],"swaps":["simple substitutions that keep the numbers close"]}`;
@@ -2061,7 +2070,7 @@ function rWorkouts(){const p=rec().plan,v=$("v-workouts"),W=weekCount();
  let h=`<div class="wkbar"><button class="btn icon" type="button" id="wPrev" aria-label="Previous week" ${w<=1?"disabled":""}>‹</button>
   <div class="wkmid"><b>Week ${w}</b><span>${weekDate(w).toLocaleDateString("en-US",{month:"short",day:"numeric"})}${ph?" · "+e_(ph):""}</span></div>
   <button class="btn icon" type="button" id="wNext" aria-label="Next week" ${w>=W?"disabled":""}>›</button></div>
-  <div class="daychips" role="tablist">${DAYS7.map(k=>{const r=weekRow(k);const rest=isRestDay(k);return `<button type="button" class="dchip${rest?" rest":""}" data-day="${k}" aria-selected="${k===ui.day}"><b>${k}</b><span>${e_(r?shortS(r.session):(rest?"Rest":""))}</span>${k===todayKey()&&w===currentWeek()?'<i aria-label="today"></i>':""}</button>`}).join("")}</div>`;
+  <div class="daychips" role="tablist">${DAYS7.map(k=>{const r=weekRow(k);const rest=isRestDay(k);return `<button type="button" class="dchip${rest?" rest":""}" data-day="${k}" aria-selected="${k===ui.day}"><b>${k}</b><span>${e_(r?shortS(r.session):(rest?"Rest":""))}</span>${k===todayKey()&&w===currentWeek()?'<i aria-label="today"></i>':""}</button>`}).join("")}</div>${window.F2C_planCheckRow?F2C_planCheckRow():""}`;
  h+=`<div class="sheet"><div class="sheethead"><div><span class="label">${ui.day} · Week ${w}</span><h3>${e_(d?d.title:(row?row.session:"Rest"))}</h3></div>${row&&row.cardio?`<span class="pill">${e_(row.cardio)}</span>`:""}</div>`;
  if(/deload|peak/i.test(ph))h+=`<div class="note">Deload week: half the sets at your normal weights.</div>`;
  else if(/prep|cut/i.test(ph))h+=`<div class="note">Prep phase: keep the weights heavy; one set less on exercises with 3 or more.</div>`;
@@ -3014,7 +3023,7 @@ window.F2C_per=function(ex){const n=String(ex.name||"").toLowerCase(),r=String(e
  const tip=hand&&side?"Enter the weight of one dumbbell and the reps for one side. Totals count both hands and both sides.":hand?"Enter the weight of one dumbbell. Totals count both hands.":side?"Enter the reps for one side. Totals count both sides.":"";
  return {hand,side,mult:(hand?2:1)*(side?2:1),tag,tip}};
 window.F2C_exKind=function(ex){const n=String(ex.name||"").toLowerCase(),r=String(ex.reps||"").toLowerCase();
- const loaded=/dumbbell|barbell|\bdb\b|kettlebell|cable|machine|weighted|plate|sled|carry|vest|med(icine)? ball/.test(n);
+ const loaded=/dumbbell|barbell|\bdb\b|kettlebell|cable|machine|weighted|plate|sled|carry|farmer|trap bar|vest|med(icine)? ball/.test(n);
  if(/warm.?up|cool.?down|mobility|foam roll/.test(n))return "stretch";
  if(/stretch|foam|mobility|warm.?up|cool.?down|ankle rock|hip switch|90\/90|breath|cat.?cow|child'?s pose|yoga|massage|lacrosse ball|walkover|drill|activation/.test(n)&&!loaded)return "stretch";
  if(/sprint|stride|ladder|\brun\b|jog|\d+\s*m\b|meters?\b|\bzone\s*2|interval|rower|rowing|bike|cycling|treadmill|elliptical|swim/.test(n)&&!/sled|sandbag/.test(n))return "stretch";
@@ -3744,6 +3753,7 @@ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest
  b.textContent="■ Stop · 0:00"});
 /* v2.30.6: which move a warm-up log key belongs to (key k = move index x rounds + round), and the move name saved on each entry,
    so the 3D body counts the muscles of each KOT move */
+window.F2C_warmItems=ex=>items(ex);
 window.F2C_warmMove=function(exName,sets,k){const it=items({name:exName});if(!it||!k)return null;const rounds=Math.max(1,Math.min(6,parseInt(sets)||1)),i=Math.floor((k-1)/rounds);return it[i]?it[i].name:null};
 const saveMv=e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.k)return;const row=t.closest(".warmrow");if(!row)return;const b=row.querySelector(":scope > div > b");if(!b)return;
  try{const L=window.F2C_T.LOG(),v=L[t.dataset.k];if(v&&v.mv!==b.textContent){v.mv=b.textContent;window.F2C_T.touch()}}catch(x){}};
@@ -5445,7 +5455,7 @@ function procWk(force){const v=$("v-workouts");if(!v)return;let old=false;try{ol
  let amBox=null;if(split){amBox=document.createElement("div");amBox.className="pilist nestix wkrows wkam";amBox.innerHTML=amR.map(r=>row(...r)).join("")}
  [box,amBox].forEach(bx=>{if(bx&&out.imgs)Object.entries(out.imgs).forEach(([k,src])=>{const ic=bx.querySelector(`[data-nk="${k}"] .piic`);if(ic&&src)ic.innerHTML=`<img src="${esc_(src)}" alt="" class="wkthumb">`})});
  out.cards[0].before(box);
- if(split){box.insertAdjacentHTML("beforebegin",`<p class="wksec nestix"><b>🏋 Workout</b> <span class="muted small">${mainR.length} exercises</span></p>`);box.previousElementSibling.before(amBox);amBox.insertAdjacentHTML("beforebegin",`<p class="wksec nestix am"><b>☀ Can be done in the morning</b> <span class="muted small">${amR.length} · any time before your workout, ideally 3+ hours before lifting</span></p>`)}
+ if(split){box.insertAdjacentHTML("beforebegin",`<p class="wksec nestix"><b>🏋 Workout</b> <span class="muted small">${mainR.length} exercises</span></p>`);box.previousElementSibling.before(amBox);amBox.insertAdjacentHTML("beforebegin",`<p class="wksec nestix am"><b>☀ Can be done in the morning</b> <span class="muted small">${amR.length} · any time before your workout, ideally 3+ hours before lifting</span></p>`);amBox.insertAdjacentHTML("beforebegin",`<p class="amfast nestix">${window.F2C_AM_NOTE||""}</p>`)}
  (amBox||box).insertAdjacentHTML("beforebegin",out.head);
  const ad=out.rows.find(r=>r[0]==="add");if(ad){const b2=document.createElement("div");b2.className="pilist nestix wkadd";b2.innerHTML=row(...ad);(v.querySelector(":scope > .addbox")).after(b2)}
  if(fresh&&cur&&cur.view==="workouts"&&!reopening)openKey("workouts",cur.key,true)}
@@ -5913,7 +5923,7 @@ const RULES=[
   note:"Morning works. Keep it 3+ hours before tonight's lifting so it doesn't cut into your strength.",why:"Schumann 2022: cardio 3+ hours from lifting barely affects strength or muscle gains."},
  {k:"mobility",re:/stretch|mobility|foam roll|yoga|couch|90.?90|hip flexor|cat.?cow|dislocat|thoracic|world.?s greatest|pigeon|band distraction|dead hang|shoulder prep|morning prep|pull.?apart/i,
   note:"Morning works. Wait 30 to 60 minutes after waking for anything that rounds your lower back.",why:"Snook 1998: discs are fullest right after waking; limiting early lower-back rounding cut back pain."},
- {k:"core",re:/plank|dead ?bug|bird ?dog|pallof|suitcase|farmer|carry|side bridge|copenhagen/i,
+ {k:"core",re:/plank|dead ?bug|bird ?dog|pallof|side bridge|copenhagen/i,
   note:"Morning works. Holds that keep your back still are fine first thing.",why:"Snook 1998 / McGill: still-spine core work is safe early; skip crunch-style moves the first hour."},
  {k:"small",re:/calf raise|lateral raise|rear delt|face pull|reverse fly|curl|tricep|pushdown|rear.?delt|skull|kickback|tibialis|band pull|shrug|wrist/i,
   note:"Can move to the morning. Splitting a day's sets between morning and night builds the same muscle.",why:"Schoenfeld 2019: with the weekly sets the same, spreading them out doesn't change growth."}
@@ -5945,6 +5955,8 @@ window.F2C_amDecorate=function(v,XS,cards,w,day){v.querySelectorAll(".amchip,.am
   :`<div class="amban done"><b>☀ Morning part done</b><span>${list.map(x=>e_(x.ex.name)).join(", ")} checked off.</span></div>`;
  cards[0].insertAdjacentHTML("beforebegin",h)};
 /* Today: before 2 pm on a training day, say what could be done this morning */
+/* v2.50: the fasted-morning note on every morning list (Nicholas, Dec 9) */
+window.F2C_AM_NOTE=`<b>Fasted is fine for these light moves.</b> Drink water before you start (add electrolytes for a 30 min row). Eat protein within 2 hours after you finish. Dizzy or lightheaded: stop and eat. Heavy lifts stay later, after you've eaten.`;
 const prev=window.F2C_todayExtras;
 window.F2C_todayExtras=function(){let h=prev?prev():"";try{const T=window.F2C_T;if(!T||!T.rec)return h;const now=new Date();if(now.getHours()>=14)return h;
  const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][now.getDay()],p=T.rec().plan,d=p&&(p.days||[]).find(x=>String(x.day).slice(0,3)===day);if(!d)return h;
@@ -5952,8 +5964,9 @@ window.F2C_todayExtras=function(){let h=prev?prev():"";try{const T=window.F2C_T;
  const items=(d.exercises||[]).map(ex=>{const s0=T.slug(ex.name),a=sw[`${day}|${s0}`];return a?Object.assign({},ex,{name:a}):ex}).map(ex=>({ex,r:tag(ex)})).filter(x=>x.r)
   .filter(x=>!Object.keys(L).some(k=>k.startsWith(`w${w}|${day}|${T.slug(x.ex.name)}|`)&&L[k].done));
  if(!items.length)return h;const tm=items.reduce((a,x)=>a+mins(x.ex,x.r),0);
- h+=`<div class="sheet amtoday"><span class="label">☀ This morning, if you want</span><p><b>${items.map(x=>e_(short(x.ex.name))).join(" · ")}</b> can be done now (about ${tm} min off tonight's workout). Open Workouts and check the sets off. If you start the timer, tapping Finish is fine: tonight you'll get a "Start part 2" button that opens on the first exercise left.</p></div>`}catch(e){console.warn("[F2C] am today",e)}return h};
+ h+=`<div class="sheet amtoday"><span class="label">☀ This morning, if you want</span><p><b>${items.map(x=>e_(short(x.ex.name))).join(" · ")}</b> can be done now (about ${tm} min off tonight's workout). Open Workouts and check the sets off. If you start the timer, tapping Finish is fine: tonight you'll get a "Start part 2" button that opens on the first exercise left.</p><p class="amfast">${window.F2C_AM_NOTE}</p></div>`}catch(e){console.warn("[F2C] am today",e)}return h};
 const css=document.createElement("style");css.textContent=`
+.amfast{font-size:.84rem;line-height:1.4;border-left:3px solid #f59e0b;padding:6px 10px;margin:8px 0 0;background:rgba(251,191,36,.08);border-radius:0 8px 8px 0}
 .amchip{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:600;color:#f59e0b;background:rgba(251,191,36,.16);border-radius:999px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
 .amban{border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.1);border-radius:14px;padding:10px 12px;display:grid;gap:4px;font-size:.88rem}.amban b{color:#f59e0b}.amban.done{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.1)}.amban.done b{color:#22c55e}
 .amnote{display:block;font-size:.78rem;color:var(--muted);margin-top:2px}#v-workouts.wkfocus .amnote{display:none}
@@ -6417,6 +6430,118 @@ const css=document.createElement("style");css.textContent=`
 .otrpe{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%}.otrpe button,.otrep button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:10px;font-weight:700;padding:8px 4px}.otrpe button.on,.otrep button.on{background:var(--accent,#22d3ee);color:#0b1220;border-color:transparent}
 .otrep{display:grid;grid-template-columns:1fr 1fr}.otrep button{font-weight:600;font-size:.85rem}
 .otcard.done{border-color:rgba(34,197,94,.45)}.otdone{display:grid;gap:2px}`;document.head.appendChild(css);
+})();
+
+/* ===== v2.50 Plan check: every plan, every person, the whole week, warm-ups included =====
+   Why: a calf raise was left on Wednesday the day after Tuesday's weighted KOT calf raises (Dec 9). Plan changes were made one
+   exercise at a time with nothing checking the whole week. This runs on every plan the app shows and answers:
+   - how many hard sets each muscle gets each day and across the week (warm-up moves count; "light" or band moves count half;
+     cardio, sprints and stretches don't count as lifting sets);
+   - the same muscle trained hard on back-to-back days (calves, biceps, quads...): about 48 hours between hard sessions for a
+     muscle is the rule (Schoenfeld, Ogborn and Krieger 2016: 2 times a week beats 1 for the same weekly sets);
+   - the same exercise twice in one day, or a warm-up move repeated as a main exercise ("double-dipping");
+   - a muscle over 20 hard sets a week (more gives little or nothing back: Schoenfeld, Ogborn and Krieger 2017; Pelland et al. 2024)
+     or a main muscle under 6 when the goal is muscle;
+   - a hard leg day the day before a sprint or speed day; abs or obliques worked more than 5 days a week.
+   Red = must fix: the app sends the problems to the coach as a plan change (once per set of problems) and the plan is fixed on
+   the next coach run. Yellow = worth a look. Shown on Workouts as "This week · Plan check" with a week-at-a-glance grid.
+   window.F2C_planCheck(plan, rec) -> {level, issues:[{lvl,day,text}], grid:{muscle:{Mon:n,...,tot}}, days} */
+(function(){
+const T=()=>window.F2C_T;
+const e_=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const NAMES={chest:"Chest",shoulders:"Shoulders",biceps:"Biceps",triceps:"Triceps",forearms:"Forearms",abs:"Abs",obliques:"Obliques",traps:"Traps",lats:"Lats",upperback:"Upper back",lowerback:"Lower back",glutes:"Glutes",quads:"Quads",hamstrings:"Hamstrings",calves:"Calves"};
+const SMALL=new Set(["forearms","abs","obliques"]);          // recover fast; checked by days a week instead
+const MAIN=["chest","shoulders","lats","upperback","quads","hamstrings","glutes"];
+/* the same movement in a warm-up and again as a main exercise */
+const CORE=[["calf raise",/calf raise/i,/seated calf/i],["back extension",/back extension|superman|hyperextension/i],["tibialis raise",/tibialis/i],
+ ["external rotation",/external rotation/i],["band pull-apart",/pull.?apart/i],["lateral raise",/lateral raise/i,/light lateral/i]];
+const core=n=>{for(const [k,re,not] of CORE)if(re.test(n)&&!(not&&not.test(n)))return k;return null};
+const num=v=>{const m=String(v==null?"":v).match(/\d+(\.\d+)?/);return m?+m[0]:1};
+const kindOf=name=>window.F2C_exKind?F2C_exKind({name}):"load";
+const SKIP=/sprint|stride|\bskips?\b|drill|leg swing|arm swing|backward walk|backward sled|bound|pogo|jog|walk(?!.*farmer)|zone ?2|interval|rower|rowing/i;
+const musc=name=>/plank/i.test(name)?{abs:1,obliques:.4}:window.F2C_musclesOf?F2C_musclesOf(name):{};
+const slug=s=>String(s||"").toLowerCase().replace(/\(.*?\)/g,"").replace(/[^a-z0-9]+/g," ").trim();
+/* one plan exercise -> the moves it is made of. KOT routines and "warm-up: a, b, c" / "shoulder prep: a, b" lists split into moves,
+   each done for the item's sets (rounds). */
+function moves(ex){const n=String(ex.name||""),sets=Math.max(1,Math.min(10,num(ex.sets)));
+ let it=window.F2C_warmItems?F2C_warmItems(ex):null;
+ if(!it&&/prep|warm.?up|mobility|activation/i.test(n)&&n.indexOf(":")>0)it=n.slice(n.indexOf(":")+1).split(/,|;|\band\b/i).map(s=>s.trim()).filter(Boolean).map(s=>({name:s}));
+ /* warm-up moves are light (not hard sets) except a calf raise, which is usually loaded */
+ if(it&&it.length)return it.map(m=>({name:m.name,sets,warm:true,light:!/calf raise/i.test(m.name)||/light|band|bodyweight|easy/i.test(m.name)}));
+ if(/warm.?up|cool.?down|stretch|mobility/i.test(n))return [];
+ return [{name:n,sets,warm:false,light:false}]}
+function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per={};
+ const week=(plan&&plan.week)||[],title=d=>{const w=week.find(x=>String(x.day).slice(0,3)===d);const pd=days.find(x=>String(x.day).slice(0,3)===d);return ((w&&w.session)||"")+" "+((pd&&pd.title)||"")};
+ const a=(rec&&rec.a)||{},age=+a.age||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain/i.test([a.goal,a.bodyGoal,a.goals,plan&&plan.summary].join(" "));
+ DAYS.forEach(d=>{per[d]={};});
+ days.forEach(pd=>{const d=String(pd.day||"").slice(0,3);if(!per[d])return;const seen={},warmCore={},mainCore={};
+  (pd.exercises||[]).forEach(ex=>{const s=slug(ex.name);if(s){if(seen[s])issues.push({lvl:"red",day:d,text:`${ex.name} is on ${d} twice.`});seen[s]=1}
+   moves(ex).forEach(m=>{const k=kindOf(m.name);if(SKIP.test(m.name)&&!/farmer|carry|sled push/i.test(m.name))return;if(k==="stretch"&&!m.warm)return;
+    const c=core(m.name);if(c){(m.warm?warmCore:mainCore)[c]=(m.warm?warmCore:mainCore)[c]||m.name}
+    const mm=musc(m.name);for(const [mu,w] of Object.entries(mm)){if(!NAMES[mu])continue;/* weekly: main muscle a full set, a helping muscle half a set at most (Pelland et al. 2024 count indirect sets as half) */
+     if(m.light)continue;const n=m.sets*(w>=0.8?1:Math.min(w,0.5));if(n<=0)continue;
+     grid[mu]=grid[mu]||{tot:0};grid[mu][d]=(grid[mu][d]||0)+n;grid[mu].tot+=n;if(w>=0.8&&!m.light)per[d][mu]=(per[d][mu]||0)+m.sets}})});
+  for(const c in mainCore)if(warmCore[c])issues.push({lvl:"red",day:d,text:`${d}: ${cap(c)} is in the warm-up (${warmCore[c]}) and again as "${mainCore[c]}". That's the same work twice; keep one.`})});
+ /* back-to-back days, Sunday wraps to Monday */
+ for(let i=0;i<7;i++){const d1=DAYS[i],d2=DAYS[(i+1)%7];
+  for(const mu in per[d1]){if(SMALL.has(mu))continue;const x=per[d1][mu]||0,y=per[d2][mu]||0;
+   if(x>=2&&y>=2&&Math.max(x,y)>=3)issues.push({lvl:"red",day:d2,text:`${NAMES[mu]} are worked hard on ${d1} (${r1(x)} sets) and again on ${d2} (${r1(y)} sets). Give a muscle about 48 hours between hard sessions.`})}}
+ /* hard legs the day before a sprint or speed day */
+ for(let i=0;i<7;i++){const d1=DAYS[i],d2=DAYS[(i+1)%7],legs=(per[d1].quads||0)+(per[d1].hamstrings||0)+(per[d1].glutes||0);
+  if(legs>=8&&/sprint|speed|track|plyo|jump|practice/i.test(title(d2))&&!/light|easy/i.test(title(d1)))issues.push({lvl:"yellow",day:d1,text:`${d1} is a hard leg day (${r1(legs)} sets) right before ${d2}'s speed work. Keep ${d1} light or move it.`})}
+ /* weekly sets per muscle */
+ for(const mu in grid){const t=grid[mu].tot;if(SMALL.has(mu))continue;
+  if(t>25)issues.push({lvl:"red",day:"",text:`${NAMES[mu]}: about ${r1(t)} hard sets this week. Over 20 gives little back and costs recovery.`});
+  else if(t>20)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]}: about ${r1(t)} hard sets this week, on the high side (10 to 20 is the usual target).`})}
+ if(goalMuscle&&age>=16)MAIN.forEach(mu=>{const t=grid[mu]?grid[mu].tot:0;if(t>0&&t<6)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]}: only about ${r1(t)} hard sets this week. For muscle gain aim for 10 or more.`})});
+ ["abs","obliques"].forEach(mu=>{const n=DAYS.filter(d=>(per[d][mu]||0)>=2).length;if(n>5)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]} are worked ${n} days a week. 2 to 4 days is plenty.`})});
+ const level=issues.some(x=>x.lvl==="red")?"red":issues.length?"yellow":"green";
+ issues.sort((x,y)=>(x.lvl==="red"?0:1)-(y.lvl==="red"?0:1));
+ return {level,issues,grid,per}}
+const r1=n=>Math.round(n*10)/10;const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+window.F2C_planCheck=check;
+window.F2C_PLAN_RULES=`WEEK CHECK (the app checks every plan and sends it back if any of these fail):
+- Look at the whole week, warm-ups included. A loaded warm-up move (the KOT calf raise) counts as hard sets for that muscle; light band and bodyweight warm-up moves don't, but they still count as the same exercise. KOT knee warm-up = weighted calf raise, tibialis raise, ATG split squat, back extension, backward walk. KOT shoulder = external rotation, Powell raise, Trap-3 raise.
+- Never put a warm-up move again as a main exercise the same day (no calf raise after a KOT knee warm-up; a seated calf raise is a different emphasis and is OK).
+- A muscle trained hard (2+ sets on one day and 3+ on the other) must not be trained hard again the next day. About 48 hours between hard sessions for the same muscle. Forearms, abs and obliques are the exception (but abs/obliques at most 4 to 5 days a week).
+- The same exercise only once per day.
+- 10 to 20 hard sets per muscle per week for muscle gain; never over 25.
+- No hard leg day (8+ sets for quads, hamstrings, glutes) the day before sprints, speed, plyometrics or track practice.
+- Include a loaded carry (farmer's walk, 2 to 3 x 30 to 40 m, heavy dumbbells, weight is each hand) once a week for adults when equipment allows, counted as traps, grip and core work (it can replace a shrug set).`;
+
+/* ---------- Workouts row and the week sheet ---------- */
+const DOT={green:"#22c55e",yellow:"#f59e0b",red:"#ef4444"};
+let LAST=null;
+function current(){const t=T();if(!t||!t.rec)return null;const r=t.rec();if(!r||!r.plan||!(r.plan.days||[]).length)return null;return check(r.plan,r)}
+window.F2C_planCheckRow=function(){try{const c=current();if(!c)return "";LAST=c;autoFix(c);
+ const reds=c.issues.filter(x=>x.lvl==="red").length,yel=c.issues.length-reds;
+ const s=c.level==="green"?"All clear: no muscle doubled up, sets in range.":reds?`${reds} problem${reds>1?"s":""}${askedFor(c)?" · sent to your coach to fix":""}`:`${yel} thing${yel>1?"s":""} worth a look`;
+ return `<div class="pilist pcrow"><button type="button" class="pirow" data-plancheck="1"><span class="piic">📋</span><span class="pitx"><b>This week at a glance · Plan check</b><small><i style="background:${DOT[c.level]}"></i>${e_(s)}</small></span><span class="pich">›</span></button></div>`}catch(e){console.warn("[F2C] plancheck",e);return ""}};
+function sheetHtml(c){const mus=Object.keys(NAMES).filter(m=>c.grid[m]&&c.grid[m].tot>=0.5);
+ const cell=n=>{if(!n||n<0.5)return `<td class="pc0">·</td>`;const v=Math.round(n);return `<td class="pc${v>=6?3:v>=3?2:1}">${v}</td>`};
+ return `<div id="pcSheet">${c.issues.length?`<ul class="pcis">${c.issues.map(x=>`<li class="${x.lvl}"><i style="background:${DOT[x.lvl]}"></i>${e_(x.text)}</li>`).join("")}</ul>`:`<p class="pcok">✓ All clear. No muscle is worked hard two days in a row, no warm-up move is repeated, and weekly sets are in range.</p>`}
+ ${c.level==="red"?`<p class="small muted">${askedFor(c)?"These went to your coach as a plan change. It's fixed on the next coach run (within about 3 hours).":"The app sends these to your coach to fix."}</p>`:""}
+ <p class="label" style="margin-top:12px">Hard sets per muscle</p>
+ <div class="pcwrap"><table class="pctab"><thead><tr><th></th>${DAYS.map(d=>`<th>${d.slice(0,2)}</th>`).join("")}<th>Wk</th></tr></thead><tbody>
+ ${mus.map(m=>`<tr><th>${NAMES[m]}</th>${DAYS.map(d=>cell(c.grid[m][d])).join("")}<td class="pctot">${Math.round(c.grid[m].tot)}</td></tr>`).join("")}</tbody></table></div>
+ <p class="small muted">Loaded warm-up moves count (the KOT calf raise); light band and bodyweight warm-up moves don't. A helping muscle counts half a set (a row is a full set for lats, half for biceps). Cardio, sprints and drills aren't counted as lifting sets. Two days in a row is checked on hard sets only.</p></div>`}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-plancheck]");if(!b)return;const c=current();if(!c)return;
+ let hold=document.getElementById("pcHold");if(!hold){hold=document.createElement("div");hold.id="pcHold";hold.hidden=true;document.body.appendChild(hold)}
+ hold.innerHTML=sheetHtml(c);const n=document.getElementById("pcSheet");n.hidden=true;window.F2C_pdOpen&&F2C_pdOpen("This week at a glance",[n],"",()=>{})});
+/* red problems go to the coach once per set of problems (same text = not asked again) */
+const sig=c=>{let h=0;const s=c.issues.filter(x=>x.lvl==="red").map(x=>x.text).join("|");for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h.toString(36)};
+function askedFor(c){try{return (T().rec().planCheckAsked||"")===sig(c)}catch(e){return false}}
+let asking=false;const tried=new Set();
+async function autoFix(c){try{if(c.level!=="red"||asking||askedFor(c)||!window.F2C_autoRevise||tried.has(sig(c)))return;const r=T().rec();
+ const wk=Math.floor((Date.now()/864e5+3)/7),n=r.planCheckWk===wk?(r.planCheckN||0):0;if(n>=2)return;
+ asking=true;tried.add(sig(c));const reds=c.issues.filter(x=>x.lvl==="red").map(x=>"- "+x.text).join("\n");
+ const change=`The app's week check found these problems in the current plan. Fix each one with the smallest change (move or remove the repeated work; keep everything else the same):\n${reds}\n\n${window.F2C_PLAN_RULES}`;
+ await F2C_autoRevise(change,"plancheck");r.planCheckAsked=sig(c);r.planCheckWk=wk;r.planCheckN=n+1;T().touch()}catch(e){console.warn("[F2C] plancheck ask",e)}finally{asking=false}}
+const css=document.createElement("style");css.textContent=`.pcrow{margin:10px 0}.pcrow .pirow{border-top:0}
+.pcis{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pcis li{display:grid;grid-template-columns:10px 1fr;gap:8px;font-size:.9rem;line-height:1.35}.pcis li i{width:10px;height:10px;border-radius:50%;margin-top:5px}
+.pcok{color:#22c55e;font-weight:600}.pcwrap{overflow-x:auto}.pctab{border-collapse:collapse;width:100%;font-size:.8rem}.pctab th,.pctab td{padding:5px 3px;text-align:center}.pctab tbody th{text-align:left;font-weight:600;white-space:nowrap;padding-right:6px}
+.pctab td.pc0{color:var(--muted);opacity:.5}.pctab td.pc1{background:rgba(34,211,238,.12)}.pctab td.pc2{background:rgba(34,211,238,.28)}.pctab td.pc3{background:rgba(34,211,238,.5);font-weight:700}.pctab td.pctot{font-weight:700;border-left:1px solid var(--line)}`;document.head.appendChild(css);
 })();
 
 </script>

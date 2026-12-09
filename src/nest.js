@@ -82,7 +82,7 @@ function procWk(force){const v=$("v-workouts");if(!v)return;let old=false;try{ol
  let amBox=null;if(split){amBox=document.createElement("div");amBox.className="pilist nestix wkrows wkam";amBox.innerHTML=amR.map(r=>row(...r)).join("")}
  [box,amBox].forEach(bx=>{if(bx&&out.imgs)Object.entries(out.imgs).forEach(([k,src])=>{const ic=bx.querySelector(`[data-nk="${k}"] .piic`);if(ic&&src)ic.innerHTML=`<img src="${esc_(src)}" alt="" class="wkthumb">`})});
  out.cards[0].before(box);
- if(split){box.insertAdjacentHTML("beforebegin",`<p class="wksec nestix"><b>🏋 Workout</b> <span class="muted small">${mainR.length} exercises</span></p>`);box.previousElementSibling.before(amBox);amBox.insertAdjacentHTML("beforebegin",`<p class="wksec nestix am"><b>☀ Can be done in the morning</b> <span class="muted small">${amR.length} · any time before your workout, ideally 3+ hours before lifting</span></p>`)}
+ if(split){box.insertAdjacentHTML("beforebegin",`<p class="wksec nestix"><b>🏋 Workout</b> <span class="muted small">${mainR.length} exercises</span></p>`);box.previousElementSibling.before(amBox);amBox.insertAdjacentHTML("beforebegin",`<p class="wksec nestix am"><b>☀ Can be done in the morning</b> <span class="muted small">${amR.length} · any time before your workout, ideally 3+ hours before lifting</span></p>`);amBox.insertAdjacentHTML("beforebegin",`<p class="amfast nestix">${window.F2C_AM_NOTE||""}</p>`)}
  (amBox||box).insertAdjacentHTML("beforebegin",out.head);
  const ad=out.rows.find(r=>r[0]==="add");if(ad){const b2=document.createElement("div");b2.className="pilist nestix wkadd";b2.innerHTML=row(...ad);(v.querySelector(":scope > .addbox")).after(b2)}
  if(fresh&&cur&&cur.view==="workouts"&&!reopening)openKey("workouts",cur.key,true)}

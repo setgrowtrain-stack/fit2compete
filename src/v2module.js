@@ -316,7 +316,7 @@ window.F2C_per=function(ex){const n=String(ex.name||"").toLowerCase(),r=String(e
  const tip=hand&&side?"Enter the weight of one dumbbell and the reps for one side. Totals count both hands and both sides.":hand?"Enter the weight of one dumbbell. Totals count both hands.":side?"Enter the reps for one side. Totals count both sides.":"";
  return {hand,side,mult:(hand?2:1)*(side?2:1),tag,tip}};
 window.F2C_exKind=function(ex){const n=String(ex.name||"").toLowerCase(),r=String(ex.reps||"").toLowerCase();
- const loaded=/dumbbell|barbell|\bdb\b|kettlebell|cable|machine|weighted|plate|sled|carry|vest|med(icine)? ball/.test(n);
+ const loaded=/dumbbell|barbell|\bdb\b|kettlebell|cable|machine|weighted|plate|sled|carry|farmer|trap bar|vest|med(icine)? ball/.test(n);
  if(/warm.?up|cool.?down|mobility|foam roll/.test(n))return "stretch";
  if(/stretch|foam|mobility|warm.?up|cool.?down|ankle rock|hip switch|90\/90|breath|cat.?cow|child'?s pose|yoga|massage|lacrosse ball|walkover|drill|activation/.test(n)&&!loaded)return "stretch";
  if(/sprint|stride|ladder|\brun\b|jog|\d+\s*m\b|meters?\b|\bzone\s*2|interval|rower|rowing|bike|cycling|treadmill|elliptical|swim/.test(n)&&!/sled|sandbag/.test(n))return "stretch";
