@@ -26,6 +26,20 @@ function cBase(ex){const r=String(ex.reps||"");return /sec|min|\bs\b/i.test(r)?"
 function cUnit(u){const r=R()||{};return ((r.carryUnit||{})[u.s])||cBase(u.ex)}
 function toUnit(val,from,to){const n=parseFloat(val);if(!n||from===to)return val;const m=from==="ft"?n/3.281:from==="sec"?n:n;const out=to==="ft"?m*3.281:to==="sec"?m:m;return String(Math.round(out))}
 const UL={m:"Meters",ft:"Feet",sec:"Sec"},US={m:"m",ft:"ft",sec:"sec"};
+/* v2.53.7 stairs (backward walk): steps on the person's staircase (rec.stairSteps, shared with the old screen) and step height
+   (rec.stairRise, inches, default 7) are saved once. Each round logs trips (one trip = up and back down).
+   Steps = trips x stairs x 2. Climb = trips x stairs x height. Energy: lifting the body costs mass x 9.81 x climb (J) at about 20%
+   efficiency; going down costs about a third of going up. Shown as "about". */
+const STAIRS=/backward walk/i;
+function stairInfo(u,w,day,L){const r=R()||{},n=+r.stairSteps||0,rise=+r.stairRise||7,lb=(window.F2C_bodyLb&&F2C_bodyLb())||175;let trips=0,min=0;const rows=[];
+ for(let k=1;k<=u.sets;k++){const v=L[keyOf(u,w,day,k)]||{},t=+v.trips||0,m=parseFloat(v.min)||0;trips+=t;min+=m;rows.push({k,t,m})}
+ const steps=trips*n*2,climbFt=trips*n*rise/12,kg=lb/2.2046,up=kg*9.81*(climbFt*0.3048)/4184/0.2,kcal=Math.round(up*4/3);
+ return {n,rise,lb,trips,min,steps,climbFt:Math.round(climbFt),kcal,spm:min?Math.round(steps/min):0,rows}}
+function stairHtml(u,w,day,L){const s=stairInfo(u,w,day,L);
+ return `<div class="jfstairs"><label>Steps on your stairs<input data-jfstair="n" inputmode="numeric" value="${s.n||""}" placeholder="14" aria-label="Steps on your staircase"></label><label>Step height (in)<input data-jfstair="rise" inputmode="decimal" value="${(R()||{}).stairRise||""}" placeholder="7" aria-label="Step height in inches"></label></div>
+  <p class="jfstairtot" data-jfstairtot>${stairTxt(s)}</p>`}
+function stairTxt(s){if(!s.n)return "Put in how many steps your stairs have to count your steps and work.";if(!s.trips)return `One trip = up ${s.n} steps and back down = ${s.n*2} steps. Log trips for each round.`;
+ return `<b>${s.trips} trips · ${s.steps.toLocaleString("en-US")} steps</b> · ${s.climbFt} ft climbed · about ${s.kcal} kcal${s.spm?` · ${s.spm} steps/min`:""}`}
 /* v2.53.1: RIR (reps in reserve) and tempo used are back on every lifting set (Nicholas likes logging tempo); optional, never needed for done */
 const RIRS=[["","RIR"],["0","0"],["1","1"],["2","2"],["3","3"],["4","4+"]];
 const TEMPOS=[["","Tempo"],["2s","2s down"],["3s","3s down"],["4s","4s down"],["5s","5s down"],["6s","6s down"],["pause","Pause"],["hold","Hold top"],["iso","Iso hold"]];
@@ -52,7 +66,7 @@ window.F2C_jfUnits=units;
 /* ---------- columns for a unit ---------- */
 function cols(u){const n=u.name,ex=u.ex;
  if(u.warm&&u.kot){
-  if(/backward walk/i.test(n))return [{f:"min",l:"Min",m:"decimal"},{f:"trips",l:"Trips"}];
+  if(/backward walk/i.test(n))return [{f:"min",l:"Min",m:"decimal"},{f:"trips",l:"Trips",opt:true}];
   const noWt=/tibialis|superman/i.test(n),arm=/rotation|raise|dumbbell|curl|press|row/i.test(n)&&!/tibialis|calf/i.test(n),leg=/split squat|lunge|single.?leg/i.test(n);
   return (noWt?[]:[{f:"wt",l:arm?"Lb each":"Lbs",m:"decimal",opt:true}]).concat([{f:"reps",l:leg?"Reps/leg":"Reps"}])}
  if(u.warm)return [{f:"reps",l:"Reps / min"}];
@@ -130,6 +144,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.fi
     <p><button type="button" class="linkbtn small" data-jfmove>${u.am?"Move to the workout":"Move to the morning"}</button></p></div>
    <div class="jfpanel" data-jfp="hist" hidden>${window.F2C_hist?F2C_hist(u.s,w,day,L):""}</div>
    <div class="jftab${xt?" xt":""}" style="--c:${C.length}"><div class="jfth"><span>Set</span>${C.map(c=>`<span>${e_(c.l)}</span>`).join("")}${xt?`<span title="Reps in reserve: how many more reps you could have done">RIR</span><span>Tempo</span>`:""}<span></span></div>${rows}
+    ${u.kot&&STAIRS.test(u.name)?stairHtml(u,w,day,L):""}
     ${xt?`<p class="jfleg">RIR = reps you had left in the tank. Tempo = how you lowered it. Both optional.</p>`:""}
     ${canSets?`<div class="jfsetbtns"><button type="button" class="linkbtn" data-jfaddset>+ Add set</button>${u.sets>1?`<button type="button" class="linkbtn" data-jfdelset>Delete last set</button>`:""}</div>`:""}</div>
   </div>
@@ -145,8 +160,9 @@ function open(w,day,id,push){const u=find(w,day,id);if(!u)return close();CUR={w,
  if(push!==false)try{history.pushState({jf:1},"")}catch(e){}
  const y=h.querySelector(".jfset.cur");if(y)setTimeout(()=>y.scrollIntoView({block:"nearest"}),30)}
 window.F2C_jfOpen=open;
-function rerenderScreen(){if(!CUR)return;const h=host(),sc=(h.querySelector(".jfbody")||{}).scrollTop||0,open1=[...h.querySelectorAll(".jfpanel:not([hidden])")].map(p=>p.dataset.jfp);
- const u=find(CUR.w,CUR.day,CUR.id);if(!u)return close();h.innerHTML=screenHtml(u,CUR.w,CUR.day);open1.forEach(k=>{const p=h.querySelector(`[data-jfp="${k}"]`);if(p){p.hidden=false;if(k==="how")steps(p)}});const b=h.querySelector(".jfbody");if(b)b.scrollTop=sc}
+function rerenderScreen(){if(!CUR)return;const h=host(),ae=document.activeElement,fk=ae&&ae.closest&&ae.closest(".jfset")?[ae.closest(".jfset").dataset.jfk,ae.dataset.f,ae.selectionStart]:ae&&ae.dataset&&ae.dataset.jfstair?["stair",ae.dataset.jfstair]:null,sc=(h.querySelector(".jfbody")||{}).scrollTop||0,open1=[...h.querySelectorAll(".jfpanel:not([hidden])")].map(p=>p.dataset.jfp);
+ const u=find(CUR.w,CUR.day,CUR.id);if(!u)return close();h.innerHTML=screenHtml(u,CUR.w,CUR.day);open1.forEach(k=>{const p=h.querySelector(`[data-jfp="${k}"]`);if(p){p.hidden=false;if(k==="how")steps(p)}});const b=h.querySelector(".jfbody");if(b)b.scrollTop=sc;
+ if(fk){const el=fk[0]==="stair"?h.querySelector(`[data-jfstair="${fk[1]}"]`):h.querySelector(`.jfset[data-jfk="${CSS.escape(fk[0])}"] [data-f="${fk[1]}"]`);if(el){el.focus({preventScroll:true});try{if(fk[2]!=null)el.setSelectionRange(fk[2],fk[2])}catch(e){}}}}
 function close(fromPop){if(!CUR&&!document.body.classList.contains("jfopen"))return;CUR=null;const h=$("jfHost");if(h){h.hidden=true;h.innerHTML=""}document.body.classList.remove("jfopen");
  if(!fromPop)try{if(history.state&&history.state.jf)history.back()}catch(e){}
  try{const y=scrollY;T().show("workouts");requestAnimationFrame(()=>scrollTo(0,y))}catch(e){}}
@@ -166,11 +182,14 @@ function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;co
  if(!now&&was){L[key].done=false;T().touch();return true}
  T().touch();return false}
 const timers={};
-document.addEventListener("input",e=>{const t=e.target;if(!t.classList||!t.classList.contains("jfin")||!CUR)return;const row=t.closest(".jfset");setVal(row.dataset.jfk,t.dataset.f,t.value.trim());
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.jfstair&&CUR){const r=R(),v=parseFloat(t.value);if(t.dataset.jfstair==="n"){if(v>0)r.stairSteps=Math.round(v);else delete r.stairSteps}else{if(v>0)r.stairRise=v;else delete r.stairRise}T().touch();
+  const p=document.querySelector("#jfHost [data-jfstairtot]"),u=find(CUR.w,CUR.day,CUR.id);if(p&&u)p.innerHTML=stairTxt(stairInfo(u,CUR.w,CUR.day,T().LOG()));return}
+ if(t.dataset&&t.dataset.f==="trips"&&CUR)setTimeout(()=>{const p=document.querySelector("#jfHost [data-jfstairtot]"),u=find(CUR.w,CUR.day,CUR.id);if(p&&u)p.innerHTML=stairTxt(stairInfo(u,CUR.w,CUR.day,T().LOG()))},0);
+ if(!t.classList||!t.classList.contains("jfin")||!CUR)return;const row=t.closest(".jfset");setVal(row.dataset.jfk,t.dataset.f,t.value.trim());
  clearTimeout(timers[row.dataset.jfk]);timers[row.dataset.jfk]=setTimeout(()=>{if(!CUR)return;const r2=document.querySelector(`.jfset[data-jfk="${CSS.escape(row.dataset.jfk)}"]`);if(r2&&!r2.contains(document.activeElement)&&evalRow(r2))rerenderScreen();else if(r2)evalRow(r2)},1500)});
 document.addEventListener("change",e=>{const t=e.target;if(t.classList&&t.classList.contains("jfsel")&&CUR){const row=t.closest(".jfset");setVal(row.dataset.jfk,t.dataset.f,t.value);t.classList.toggle("on",!!t.value);T().touch();return}
  if(!t.classList||!t.classList.contains("jfin")||!CUR)return;const row=t.closest(".jfset");clearTimeout(timers[row.dataset.jfk]);
- setTimeout(()=>{if(!CUR)return;const r2=document.querySelector(`.jfset[data-jfk="${CSS.escape(row.dataset.jfk)}"]`);if(!r2)return;const ch=evalRow(r2);if(ch&&!r2.contains(document.activeElement))rerenderScreen();else if(ch)r2.classList.toggle("done",!!(T().LOG()[r2.dataset.jfk]||{}).done)},0)});
+ setTimeout(()=>{if(!CUR)return;const r2=document.querySelector(`.jfset[data-jfk="${CSS.escape(row.dataset.jfk)}"]`);if(!r2)return;const ch=evalRow(r2);if(ch)rerenderScreen()},0)});
 function logRow(row){const L=T().LOG(),key=row.dataset.jfk,v=L[key]||{};
  if(v.done){v.done=false;T().touch();rerenderScreen();return}
  row.querySelectorAll(".jfin").forEach(i=>{const val=(i.value||i.placeholder||"").trim();if(val&&!/^(reps|lb|min|sec|bw)$/i.test(val))setVal(key,i.dataset.f,val)});
@@ -276,6 +295,8 @@ const css=document.createElement("style");css.textContent=`
 .jfcue{margin:2px 0 8px;font-size:.88rem;line-height:1.4;color:#c9d4e3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.jfcue.open{display:block}
 .jfchips .jfrest.on{background:#0e7490;color:#fff;font-weight:800}.jfchips .jfrest.last{background:#16a34a}
 .jfunit{display:flex;gap:6px;margin:6px 0 0}.jfunit button{flex:1;padding:6px 0;border-radius:8px;border:1px solid #2c3648;background:#151c2b;color:#9fb0c8;font:600 .85rem system-ui;cursor:pointer}.jfunit button.on{background:#1b2a46;border-color:#3b82f6;color:#fff}
+.jfstairs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}.jfstairs label{display:grid;gap:3px;font-size:.78rem;color:var(--muted)}#jfHost .jfstairs input{width:100%;height:36px;border-radius:8px;border:1px solid #2c3648;background:#151c2b;color:#fff;font:700 1.05rem system-ui;padding:0 8px}
+.jfstairtot{font-size:.86rem;margin:4px 2px;line-height:1.4}
 .jfleg{margin:6px 2px 0;font-size:.76rem;color:var(--muted)}
 .jfsetbtns{display:flex;justify-content:space-between;padding:10px 4px}
 .jffoot{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:52px 1fr 52px;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0f1522 30%)}
