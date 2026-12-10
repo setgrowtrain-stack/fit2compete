@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796867620";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796868466";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -6634,6 +6634,7 @@ function prevOf(u,w,day,k,L){const set=String(u.warm&&u.kot?u.move*u.rounds+k:k)
   const sc=v.at||(+p[0].slice(1))*10+(DAYI[p[1]]||0);if(sc>bs){bs=sc;best=v}}
  return best}
 function suggest(u,c,prev,first){if(prev&&prev[c.f])return String(prev[c.f]);if(first&&first[c.f])return String(first[c.f]);
+ if(c.f==="wt"&&c.opt)return "BW"; /* v2.53.5: blank = bodyweight (still counted as bodyweight in volume) */
  if(c.f==="reps"){const r=String(u.ex.reps||"");if(u.warm&&!u.kot)return num(r);const m=r.match(/(\d+)\s*(?:-|to)\s*(\d+)/);return m?m[2]:num(r)}
  if(c.f==="min"&&/zone|min/i.test(u.ex.reps||""))return num(u.ex.reps);return ""}
 function progress(u,w,day,L){let d=0;for(let k=1;k<=u.sets;k++)if((L[keyOf(u,w,day,k)]||{}).done)d++;return d}
@@ -6667,7 +6668,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.fi
  const rest=window.F2C_restSec?F2C_restSec(u.name,u.ex.rest):60,rs=rest>=60?Math.floor(rest/60)+":"+String(rest%60).padStart(2,"0"):rest+" s";
  let rows="";let nextOpen=0;const carry={};const XT=lifting(u);
  for(let k=1;k<=u.sets;k++){const key=keyOf(u,w,day,k),v=L[key]||{},pv=prevOf(u,w,day,k,L);if(!v.done&&!nextOpen)nextOpen=k;
-  const sug=c=>{const s=suggest(u,c,pv,k>1?L[keyOf(u,w,day,k-1)]:null)||carry[c.f]||"";carry[c.f]=v[c.f]||s;return s};
+  const sug=c=>{let s=suggest(u,c,pv,k>1?L[keyOf(u,w,day,k-1)]:null);if((!s||s==="BW")&&carry[c.f])s=carry[c.f];s=s||"";carry[c.f]=v[c.f]||(s!=="BW"?s:"");return s};
   rows+=`<div class="jfset${v.done?" done":""}${!v.done&&nextOpen===k?" cur":""}" data-jfk="${e_(key)}" data-n="${k}"><span class="jfn">${k}</span>${C.map(c=>`<input class="jfin" data-f="${c.f}" inputmode="${c.m||"numeric"}" value="${e_(v[c.f]||"")}" placeholder="${e_(sug(c))}" aria-label="${e_(c.l)}, set ${k}">`).join("")}${XT?sel("rir",RIRS,v.rir,"Reps in reserve, set "+k)+sel("t",TEMPOS,v.t,"Tempo used, set "+k):""}<button type="button" class="jfok" data-jfok aria-label="Log set ${k}">✓</button></div>`}
  const allDone=!nextOpen,canSets=!(u.warm&&u.kot),xt=lifting(u);
  const pv1=prevOf(u,w,day,1,L);

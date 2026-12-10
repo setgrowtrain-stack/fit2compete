@@ -69,6 +69,13 @@ try:
   pg.go_back();time.sleep(1)
   # add push-ups to the morning
   pg.locator('[data-jfadd="am"]').click();time.sleep(0.8);pg.locator('#jfAddF [data-jfpick="Push-up"]').click();pg.locator('#jfAddF [name=reps]').fill('20');pg.locator('#jfAddF [data-jfaddgo]').click();time.sleep(1.5)
+  pg.locator('[data-jfsec="am"] .jfrow',has_text='Push-up').last.click();time.sleep(0.8)
+  ph=pg.locator('#jfHost .jfset').nth(0).locator('[data-f=wt]').get_attribute('placeholder')
+  chk(ph=='BW',"bodyweight exercise shows BW in the weight box: "+str(ph))
+  pg.locator('#jfHost .jfset').nth(0).locator('[data-jfok]').click();time.sleep(0.5)
+  v=pg.evaluate(f"F2C_T.LOG()['{W}push-up|1']");load=pg.evaluate(f"F2C_setLoad('Push-up',F2C_T.LOG()['{W}push-up|1'],'20')")
+  chk(v and v.get('done') and not v.get('wt') and load>0,f"logged with BW: no weight stored, still counted as bodyweight volume ({load} lb)")
+  pg.evaluate("F2C_jfClose()");time.sleep(0.8)
   am=pg.locator('[data-jfsec="am"] .jfrow').all_inner_texts()
   chk(any('Push-up' in x and '20' in x for x in am),"push-ups added to the morning section: "+str([x.split(chr(10))[0] for x in am][-2:]))
   # drag push-ups to the top of the morning
