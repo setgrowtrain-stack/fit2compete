@@ -33,6 +33,9 @@ try:
   L=pg.evaluate("F2C_T.LOG()");k=[x for x in L if x==W+'cable-lateral-raise|1'];v=L[k[0]] if k else {}
   chk(v.get('done') and v.get('wt')=='22.5' and v.get('reps')=='15',"numbers in = set 1 done: "+str(v))
   chk(pg.locator('#jfHost .jfset').nth(0).get_attribute('class').find('done')>=0,"set 1 shows green")
+  st=pg.evaluate("[!!(window.F2C_wkActive&&F2C_wkActive()),!!(window.F2C_restLeft&&F2C_restLeft()),!!document.getElementById('wkbar')]")
+  chk(all(st),"logging a set with no workout running starts it and the rest countdown runs "+str(st))
+  time.sleep(0.6);chip=pg.locator('#jfHost .jfrest').inner_text();chk('Rest' in chip and 'on' in (pg.locator('#jfHost .jfrest').get_attribute('class') or ''),"rest chip counts down on the screen: "+chip)
   # one-tap log with suggestions
   pg.locator('#jfHost .jfset').nth(1).locator('[data-jfok]').click();time.sleep(0.5)
   L=pg.evaluate("F2C_T.LOG()");v2=[L[x] for x in L if x==W+'cable-lateral-raise|2']

@@ -95,7 +95,10 @@ function resetTime(){if(!ACTIVE||!confirm("Reset the workout time to 0:00? Your 
  Object.assign(ACTIVE,{start:now,setStart:now,last:now,pausedMs:0});delete ACTIVE.paused;delete ACTIVE.autoP;delete ACTIVE.lastRest;REST=null;WORK=null;
  const s=S()[ACTIVE.k];if(s){s.start=now;delete s.prevSec;delete s.parts;delete s.rests;delete s.done}
  saveActive();T().touch();keepAwake(true);tick();redraw()}
-window.F2C_wkResetTime=resetTime;window.F2C_wkFinishNow=()=>finish(null,{noAsk:true});
+window.F2C_wkResetTime=resetTime;
+/* v2.53.4: logging a set with no workout running starts one (like JEFIT), so the rest countdown always runs */
+window.F2C_wkBegin=function(k,mode){if(ACTIVE)return false;const s=S()[k];if(s&&s.end){resume(k);if(ACTIVE)ACTIVE.mode=mode||"main"}else start(k,mode);saveActive();return true};
+window.F2C_restLeft=()=>REST?{left:Math.max(0,(REST.end-Date.now())/1000),total:REST.total}:null;window.F2C_wkFinishNow=()=>finish(null,{noAsk:true});
 window.F2C_wkPause=pause;window.F2C_wkResume=unpause;
 function endRest(){REST=null;if(ACTIVE){ACTIVE.setStart=Date.now();saveActive()}tick()}
 window.F2C_setDone=function(k,checked){if(!ACTIVE||!checked)return;if(ACTIVE.paused)unpause();const L=T().LOG(),v=L[k];if(!v)return;const now=Date.now(),info=(window.F2C_KI||{})[k]||{};
@@ -129,7 +132,7 @@ function tick(){if(ACTIVE&&!load.busy&&autoCheck())return;const b=bar();if(!b){c
   const html=`${wt}<div class="rest work"><span class="label">Hard interval</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="wstop">Stop</button></div><button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;
   if(b._h!==html){b.innerHTML=html;b._h=html}return}
  if(REST){const left=(REST.end-Date.now())/1000,whole=Math.ceil(left);
-  for(const n of [3,2,1])if(whole===n&&!REST.beeped[n]){REST.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80)}
+  for(const n of [3,2,1])if(whole===n&&!REST.beeped[n]){REST.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80);window.F2C_say&&F2C_say(String(n))}
   if(whole===10&&REST.total>15&&!REST.beeped[10]){REST.beeped[10]=1;window.F2C_say&&F2C_say("10 seconds")}
   if(left<=0){if(!REST.beeped[0]){REST.beeped[0]=1;window.F2C_say&&F2C_say("Go");beep(1320,0.6,0.9);navigator.vibrate&&navigator.vibrate([200,80,200])}ACTIVE.lastRest=REST.total;endRest();b.classList.add("go");setTimeout(()=>b.classList.remove("go"),1500);return}
   const pct=Math.max(0,Math.min(100,100*left/REST.total));

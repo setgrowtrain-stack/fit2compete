@@ -109,7 +109,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.fi
    <div class="jfseg">${grp.map((x,i)=>`<i class="${i===ix?"on":progress(x,w,day,L)===x.sets?"ok":""}"></i>`).join("")}</div></div>
   <div class="jfbody">
    <div class="jfhead"><h3>${e_(u.name)}</h3>${pv1&&(pv1.wt||pv1.reps)?`<span class="jflast">Last: ${e_([pv1.wt,pv1.reps].filter(Boolean).join(" × "))}</span>`:""}</div>
-   <div class="jfchips"><span>⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
+   <div class="jfchips"><span class="jfrest" data-rs="${e_(rs)}">⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
    ${notes?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
    <div class="jfpanel" data-jfp="how" hidden><div class="jfsteps" data-jfsteps="${e_(u.lib||"")}"></div><p><a href="${e_(vid.url)}" target="_blank" rel="noopener">▶ Watch a video</a></p>
     ${u.added?`<p><button type="button" class="linkbtn small" data-jfrm="${e_(u.ex.addId)}">Remove this exercise</button></p>`:""}
@@ -125,6 +125,8 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.fi
 function host(){let h=$("jfHost");if(!h){h=document.createElement("div");h.id="jfHost";document.body.appendChild(h)}return h}
 function barH(){const b=$("wkbar");const r=b&&!b.hidden?b.getBoundingClientRect():null;document.body.style.setProperty("--wkbarh",r&&r.height?Math.max(0,innerHeight-r.top+6)+"px":"0px")}
 setInterval(()=>{if(CUR)barH()},1000);
+setInterval(()=>{if(!CUR)return;const c=document.querySelector("#jfHost .jfrest");if(!c)return;const r=window.F2C_restLeft&&F2C_restLeft();
+ if(r&&r.left>0){const s=Math.ceil(r.left);c.textContent=`⏱ Rest ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;c.classList.add("on");c.classList.toggle("last",s<=3)}else{c.textContent="⏱ Rest "+c.dataset.rs;c.classList.remove("on","last")}},250);
 function open(w,day,id,push){const u=find(w,day,id);if(!u)return close();CUR={w,day,id};const h=host();h.innerHTML=screenHtml(u,w,day);setTimeout(barH,50);h.hidden=false;document.body.classList.add("jfopen");
  if(push!==false)try{history.pushState({jf:1},"")}catch(e){}
  const y=h.querySelector(".jfset.cur");if(y)setTimeout(()=>y.scrollIntoView({block:"nearest"}),30)}
@@ -142,7 +144,10 @@ async function steps(p){const box=p.querySelector("[data-jfsteps]");if(!box||box
 /* ---------- logging: numbers in = done ---------- */
 function setVal(key,f,val){const L=T().LOG();L[key]=L[key]||{};if(val==="")delete L[key][f];else L[key][f]=val}
 function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;const key=row.dataset.jfk,C=cols(u),L=T().LOG();const v=L[key]||{};const was=!!v.done,now=doneBy(C,v);
- if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});T().touch();window.F2C_setChanged&&F2C_setChanged(key);window.F2C_setDone&&F2C_setDone(key,true);maybeFinish();return true}
+ if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});
+  window.F2C_KI=window.F2C_KI||{};F2C_KI[key]={ex:u.name,rest:u.ex.rest,range:u.ex.reps};
+  if(!(window.F2C_wkActive&&F2C_wkActive())&&window.F2C_wkBegin){F2C_wkBegin(`w${CUR.w}|${CUR.day}`,u.am?"am":"main");setTimeout(barH,100)}
+  T().touch();window.F2C_setChanged&&F2C_setChanged(key);window.F2C_setDone&&F2C_setDone(key,true);maybeFinish();return true}
  if(!now&&was){L[key].done=false;T().touch();return true}
  T().touch();return false}
 const timers={};
@@ -253,6 +258,7 @@ const css=document.createElement("style");css.textContent=`
 .jfok{width:38px;height:38px;border-radius:50%;border:2px solid #3a4558;background:transparent;color:#5b667a;font-size:1.3rem;cursor:pointer}.jfset.done .jfok{background:#22c55e;border-color:#22c55e;color:#06210f}.jfset.done .jfin{color:#a7f3d0}
 .jfsel{width:100%;min-width:0;height:34px;padding:0 4px;border-radius:8px;border:1px solid #2c3648;background:#151c2b;color:#7b879b;font:600 .78rem system-ui;appearance:none;-webkit-appearance:none;text-align:center}.jfsel.on{color:#fff;border-color:#3b82f6;background:#1b2a46}
 .jfcue{margin:2px 0 8px;font-size:.88rem;line-height:1.4;color:#c9d4e3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.jfcue.open{display:block}
+.jfchips .jfrest.on{background:#0e7490;color:#fff;font-weight:800}.jfchips .jfrest.last{background:#16a34a}
 .jfleg{margin:6px 2px 0;font-size:.76rem;color:var(--muted)}
 .jfsetbtns{display:flex;justify-content:space-between;padding:10px 4px}
 .jffoot{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:52px 1fr 52px;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0f1522 30%)}

@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796838869";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796867274";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -3589,7 +3589,10 @@ function resetTime(){if(!ACTIVE||!confirm("Reset the workout time to 0:00? Your 
  Object.assign(ACTIVE,{start:now,setStart:now,last:now,pausedMs:0});delete ACTIVE.paused;delete ACTIVE.autoP;delete ACTIVE.lastRest;REST=null;WORK=null;
  const s=S()[ACTIVE.k];if(s){s.start=now;delete s.prevSec;delete s.parts;delete s.rests;delete s.done}
  saveActive();T().touch();keepAwake(true);tick();redraw()}
-window.F2C_wkResetTime=resetTime;window.F2C_wkFinishNow=()=>finish(null,{noAsk:true});
+window.F2C_wkResetTime=resetTime;
+/* v2.53.4: logging a set with no workout running starts one (like JEFIT), so the rest countdown always runs */
+window.F2C_wkBegin=function(k,mode){if(ACTIVE)return false;const s=S()[k];if(s&&s.end){resume(k);if(ACTIVE)ACTIVE.mode=mode||"main"}else start(k,mode);saveActive();return true};
+window.F2C_restLeft=()=>REST?{left:Math.max(0,(REST.end-Date.now())/1000),total:REST.total}:null;window.F2C_wkFinishNow=()=>finish(null,{noAsk:true});
 window.F2C_wkPause=pause;window.F2C_wkResume=unpause;
 function endRest(){REST=null;if(ACTIVE){ACTIVE.setStart=Date.now();saveActive()}tick()}
 window.F2C_setDone=function(k,checked){if(!ACTIVE||!checked)return;if(ACTIVE.paused)unpause();const L=T().LOG(),v=L[k];if(!v)return;const now=Date.now(),info=(window.F2C_KI||{})[k]||{};
@@ -3623,7 +3626,7 @@ function tick(){if(ACTIVE&&!load.busy&&autoCheck())return;const b=bar();if(!b){c
   const html=`${wt}<div class="rest work"><span class="label">Hard interval</span><b class="${whole<=3?"last":""}">${mmss(left)}</b><div class="restbar"><i style="width:${pct}%"></i></div><button type="button" data-r="wstop">Stop</button></div><button type="button" class="btn small fin" data-r="finish">Done ✓</button>`;
   if(b._h!==html){b.innerHTML=html;b._h=html}return}
  if(REST){const left=(REST.end-Date.now())/1000,whole=Math.ceil(left);
-  for(const n of [3,2,1])if(whole===n&&!REST.beeped[n]){REST.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80)}
+  for(const n of [3,2,1])if(whole===n&&!REST.beeped[n]){REST.beeped[n]=1;beep(880,0.12,0.35);navigator.vibrate&&navigator.vibrate(80);window.F2C_say&&F2C_say(String(n))}
   if(whole===10&&REST.total>15&&!REST.beeped[10]){REST.beeped[10]=1;window.F2C_say&&F2C_say("10 seconds")}
   if(left<=0){if(!REST.beeped[0]){REST.beeped[0]=1;window.F2C_say&&F2C_say("Go");beep(1320,0.6,0.9);navigator.vibrate&&navigator.vibrate([200,80,200])}ACTIVE.lastRest=REST.total;endRest();b.classList.add("go");setTimeout(()=>b.classList.remove("go"),1500);return}
   const pct=Math.max(0,Math.min(100,100*left/REST.total));
@@ -6677,7 +6680,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.fi
    <div class="jfseg">${grp.map((x,i)=>`<i class="${i===ix?"on":progress(x,w,day,L)===x.sets?"ok":""}"></i>`).join("")}</div></div>
   <div class="jfbody">
    <div class="jfhead"><h3>${e_(u.name)}</h3>${pv1&&(pv1.wt||pv1.reps)?`<span class="jflast">Last: ${e_([pv1.wt,pv1.reps].filter(Boolean).join(" × "))}</span>`:""}</div>
-   <div class="jfchips"><span>⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
+   <div class="jfchips"><span class="jfrest" data-rs="${e_(rs)}">⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
    ${notes?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
    <div class="jfpanel" data-jfp="how" hidden><div class="jfsteps" data-jfsteps="${e_(u.lib||"")}"></div><p><a href="${e_(vid.url)}" target="_blank" rel="noopener">▶ Watch a video</a></p>
     ${u.added?`<p><button type="button" class="linkbtn small" data-jfrm="${e_(u.ex.addId)}">Remove this exercise</button></p>`:""}
@@ -6693,6 +6696,8 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.fi
 function host(){let h=$("jfHost");if(!h){h=document.createElement("div");h.id="jfHost";document.body.appendChild(h)}return h}
 function barH(){const b=$("wkbar");const r=b&&!b.hidden?b.getBoundingClientRect():null;document.body.style.setProperty("--wkbarh",r&&r.height?Math.max(0,innerHeight-r.top+6)+"px":"0px")}
 setInterval(()=>{if(CUR)barH()},1000);
+setInterval(()=>{if(!CUR)return;const c=document.querySelector("#jfHost .jfrest");if(!c)return;const r=window.F2C_restLeft&&F2C_restLeft();
+ if(r&&r.left>0){const s=Math.ceil(r.left);c.textContent=`⏱ Rest ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;c.classList.add("on");c.classList.toggle("last",s<=3)}else{c.textContent="⏱ Rest "+c.dataset.rs;c.classList.remove("on","last")}},250);
 function open(w,day,id,push){const u=find(w,day,id);if(!u)return close();CUR={w,day,id};const h=host();h.innerHTML=screenHtml(u,w,day);setTimeout(barH,50);h.hidden=false;document.body.classList.add("jfopen");
  if(push!==false)try{history.pushState({jf:1},"")}catch(e){}
  const y=h.querySelector(".jfset.cur");if(y)setTimeout(()=>y.scrollIntoView({block:"nearest"}),30)}
@@ -6710,7 +6715,10 @@ async function steps(p){const box=p.querySelector("[data-jfsteps]");if(!box||box
 /* ---------- logging: numbers in = done ---------- */
 function setVal(key,f,val){const L=T().LOG();L[key]=L[key]||{};if(val==="")delete L[key][f];else L[key][f]=val}
 function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;const key=row.dataset.jfk,C=cols(u),L=T().LOG();const v=L[key]||{};const was=!!v.done,now=doneBy(C,v);
- if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});T().touch();window.F2C_setChanged&&F2C_setChanged(key);window.F2C_setDone&&F2C_setDone(key,true);maybeFinish();return true}
+ if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});
+  window.F2C_KI=window.F2C_KI||{};F2C_KI[key]={ex:u.name,rest:u.ex.rest,range:u.ex.reps};
+  if(!(window.F2C_wkActive&&F2C_wkActive())&&window.F2C_wkBegin){F2C_wkBegin(`w${CUR.w}|${CUR.day}`,u.am?"am":"main");setTimeout(barH,100)}
+  T().touch();window.F2C_setChanged&&F2C_setChanged(key);window.F2C_setDone&&F2C_setDone(key,true);maybeFinish();return true}
  if(!now&&was){L[key].done=false;T().touch();return true}
  T().touch();return false}
 const timers={};
@@ -6821,6 +6829,7 @@ const css=document.createElement("style");css.textContent=`
 .jfok{width:38px;height:38px;border-radius:50%;border:2px solid #3a4558;background:transparent;color:#5b667a;font-size:1.3rem;cursor:pointer}.jfset.done .jfok{background:#22c55e;border-color:#22c55e;color:#06210f}.jfset.done .jfin{color:#a7f3d0}
 .jfsel{width:100%;min-width:0;height:34px;padding:0 4px;border-radius:8px;border:1px solid #2c3648;background:#151c2b;color:#7b879b;font:600 .78rem system-ui;appearance:none;-webkit-appearance:none;text-align:center}.jfsel.on{color:#fff;border-color:#3b82f6;background:#1b2a46}
 .jfcue{margin:2px 0 8px;font-size:.88rem;line-height:1.4;color:#c9d4e3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.jfcue.open{display:block}
+.jfchips .jfrest.on{background:#0e7490;color:#fff;font-weight:800}.jfchips .jfrest.last{background:#16a34a}
 .jfleg{margin:6px 2px 0;font-size:.76rem;color:var(--muted)}
 .jfsetbtns{display:flex;justify-content:space-between;padding:10px 4px}
 .jffoot{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:52px 1fr 52px;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0f1522 30%)}
