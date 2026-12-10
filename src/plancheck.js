@@ -76,7 +76,7 @@ window.F2C_PLAN_RULES=`WEEK CHECK (the app checks every plan and sends it back i
 - The same exercise only once per day.
 - 10 to 20 hard sets per muscle per week for muscle gain; never over 25.
 - No hard leg day (8+ sets for quads, hamstrings, glutes) the day before sprints, speed, plyometrics or track practice.
-- Include a loaded carry (farmer's walk, 2 to 3 x 30 to 40 m, heavy dumbbells, weight is each hand) once a week for adults when equipment allows, counted as traps, grip and core work (it can replace a shrug set).`;
+- Include a loaded carry (farmer's walk, 2 to 3 x 30 to 40 m, or 3 x 30 to 60 sec when the space is short, heavy dumbbells, weight is each hand) once a week for adults when equipment allows, counted as traps, grip and core work (it can replace a shrug set).`;
 
 /* ---------- Workouts row and the week sheet ---------- */
 const DOT={green:"#22c55e",yellow:"#f59e0b",red:"#ef4444"};

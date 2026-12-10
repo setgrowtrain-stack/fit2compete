@@ -17,6 +17,15 @@ const DAYI={Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7};
 const CARDIO=/rower|rowing|\bbike\b|cycling|treadmill|elliptical|stair ?climb|jump rope|zone ?2|\bjog\b|\brun\b|swim|ski ?erg/i;
 const num=v=>{const m=String(v==null?"":v).match(/\d+(\.\d+)?/);return m?m[0]:""};
 let CUR=null; // open exercise screen {w,day,id}
+/* v2.53.6 carries (farmer's walk): the plan target stays in meters; the screen can log in Meters, Feet or Time.
+   rec.carryUnit[slug] = "m"|"ft"|"sec"; each logged set keeps its unit in field u. Conversions: 1 m = 3.281 ft; a loaded carry
+   with turns moves about 1 m per second, so 40 m is about 40 sec. */
+const CARRY=/farmer|carry/i;
+const LANE_FT=30;
+function cBase(ex){const r=String(ex.reps||"");return /sec|min|\bs\b/i.test(r)?"sec":/ft|feet/i.test(r)?"ft":"m"}
+function cUnit(u){const r=R()||{};return ((r.carryUnit||{})[u.s])||cBase(u.ex)}
+function toUnit(val,from,to){const n=parseFloat(val);if(!n||from===to)return val;const m=from==="ft"?n/3.281:from==="sec"?n:n;const out=to==="ft"?m*3.281:to==="sec"?m:m;return String(Math.round(out))}
+const UL={m:"Meters",ft:"Feet",sec:"Sec"},US={m:"m",ft:"ft",sec:"sec"};
 /* v2.53.1: RIR (reps in reserve) and tempo used are back on every lifting set (Nicholas likes logging tempo); optional, never needed for done */
 const RIRS=[["","RIR"],["0","0"],["1","1"],["2","2"],["3","3"],["4","4+"]];
 const TEMPOS=[["","Tempo"],["2s","2s down"],["3s","3s down"],["4s","4s down"],["5s","5s down"],["6s","6s down"],["pause","Pause"],["hold","Hold top"],["iso","Iso hold"]];
@@ -49,7 +58,7 @@ function cols(u){const n=u.name,ex=u.ex;
  if(u.warm)return [{f:"reps",l:"Reps / min"}];
  const K=window.F2C_exKind?F2C_exKind(ex):"load",P=window.F2C_per?F2C_per(ex):{};
  if(CARDIO.test(n)&&!/cable|dumbbell|barbell|seated|t-?bar|sprint/i.test(n))return [{f:"min",l:"Min",m:"decimal"}].concat(/row|erg/i.test(n)?[{f:"strokes",l:"Strokes",opt:true}]:[]);
- if(/farmer|carry/i.test(n))return [{f:"wt",l:"Lb each",m:"decimal"},{f:"reps",l:/\bm\b|meter/i.test(ex.reps||"")?"Meters":"Steps"}];
+ if(CARRY.test(n))return [{f:"wt",l:"Lb each",m:"decimal"},{f:"reps",l:UL[cUnit(u)]}];
  if(K==="timed")return [{f:"reps",l:"Sec"}];
  if(K==="stretch")return [{f:"reps",l:/sprint|stride|run/i.test(n)?"Reps":"Reps / min"}];
  if(K==="bw")return [{f:"wt",l:"+ Lbs",m:"decimal",opt:true},{f:"reps",l:P.side?"Reps/side":"Reps"}];
@@ -62,7 +71,9 @@ function prevOf(u,w,day,k,L){const set=String(u.warm&&u.kot?u.move*u.rounds+k:k)
  for(const key in L){const p=key.split("|");if(p.length!==4||p[2]!==u.s||p[3]!==set||p[0]+"|"+p[1]===me)continue;const v=L[key];if(!v||!(v.wt||v.reps||v.min||v.trips))continue;
   const sc=v.at||(+p[0].slice(1))*10+(DAYI[p[1]]||0);if(sc>bs){bs=sc;best=v}}
  return best}
-function suggest(u,c,prev,first){if(prev&&prev[c.f])return String(prev[c.f]);if(first&&first[c.f])return String(first[c.f]);
+function suggest(u,c,prev,first){if(c.f==="reps"&&CARRY.test(u.name)){const cu=cUnit(u),src=prev&&prev.reps?prev:first&&first.reps?first:null;
+  if(src)return toUnit(src.reps,src.u||cBase(u.ex),cu);return toUnit(num(u.ex.reps),cBase(u.ex),cu)}
+ if(prev&&prev[c.f])return String(prev[c.f]);if(first&&first[c.f])return String(first[c.f]);
  if(c.f==="wt"&&c.opt)return "BW"; /* v2.53.5: blank = bodyweight (still counted as bodyweight in volume) */
  if(c.f==="reps"){const r=String(u.ex.reps||"");if(u.warm&&!u.kot)return num(r);const m=r.match(/(\d+)\s*(?:-|to)\s*(\d+)/);return m?m[2]:num(r)}
  if(c.f==="min"&&/zone|min/i.test(u.ex.reps||""))return num(u.ex.reps);return ""}
@@ -70,7 +81,8 @@ function progress(u,w,day,L){let d=0;for(let k=1;k<=u.sets;k++)if((L[keyOf(u,w,d
 
 /* ---------- list ---------- */
 const shortName=n=>String(n||"");
-function rx(u){const r=String(u.ex.reps||"");if(u.warm&&u.kot)return `${u.rounds} round${u.rounds>1?"s":""}${u.how?"":""}`;
+function rx(u){const r=String(u.ex.reps||"");
+ if(CARRY.test(u.name)&&!u.warm){const b=cBase(u.ex),n=num(r);if(n&&b==="m"){const ft=Math.round(n*3.281);return `${u.sets} x ${n} m (${ft} ft · ${Math.round(ft/LANE_FT*2)/2} lengths of ${LANE_FT} ft · about ${n} sec)`}}if(u.warm&&u.kot)return `${u.rounds} round${u.rounds>1?"s":""}${u.how?"":""}`;
  if(u.warm)return `${u.sets} x ${r||"go"}`;const unit=/sec|min|\bm\b|yd/i.test(r)?"":" reps";return `${u.sets} x ${r}${unit}`}
 function rowHtml(u,w,day,L){const d=progress(u,w,day,L),all=d===u.sets;
  const ph=u.lib?`<img src="${IMG(u.lib)}" alt="" loading="lazy">`:`<span class="jfph">${e_((u.name||"?").trim()[0]||"?")}</span>`;
@@ -110,6 +122,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.fi
    <div class="jfseg">${grp.map((x,i)=>`<i class="${i===ix?"on":progress(x,w,day,L)===x.sets?"ok":""}"></i>`).join("")}</div></div>
   <div class="jfbody">
    <div class="jfhead"><h3>${e_(u.name)}</h3>${pv1&&(pv1.wt||pv1.reps)?`<span class="jflast">Last: ${e_([pv1.wt,pv1.reps].filter(Boolean).join(" × "))}</span>`:""}</div>
+   ${CARRY.test(u.name)&&!u.warm?`<div class="jfunit" role="group" aria-label="Log in">${["m","ft","sec"].map(k=>`<button type="button" data-jfunit="${k}" class="${cUnit(u)===k?"on":""}">${UL[k]==="Sec"?"Time":UL[k]}</button>`).join("")}</div>`:""}
    <div class="jfchips"><span class="jfrest" data-rs="${e_(rs)}">⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
    ${notes?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
    <div class="jfpanel" data-jfp="how" hidden><div class="jfsteps" data-jfsteps="${e_(u.lib||"")}"></div><p><a href="${e_(vid.url)}" target="_blank" rel="noopener">▶ Watch a video</a></p>
@@ -143,7 +156,8 @@ let LIBD=null;async function lib(){if(LIBD)return LIBD;try{LIBD=await (await fet
 async function steps(p){const box=p.querySelector("[data-jfsteps]");if(!box||box.dataset.done||!box.dataset.jfsteps)return;box.dataset.done=1;const L=await lib(),x=L.find(z=>z.i===box.dataset.jfsteps);if(x&&x.t)box.innerHTML=`<ol>${x.t.map(s=>`<li>${e_(s)}</li>`).join("")}</ol>`}
 
 /* ---------- logging: numbers in = done ---------- */
-function setVal(key,f,val){const L=T().LOG();L[key]=L[key]||{};if(val==="")delete L[key][f];else L[key][f]=val}
+function setVal(key,f,val){const L=T().LOG();L[key]=L[key]||{};if(val==="")delete L[key][f];else L[key][f]=val;
+ if(f==="reps"&&CUR){const u=find(CUR.w,CUR.day,CUR.id);if(u&&CARRY.test(u.name)){if(val==="")delete L[key].u;else L[key].u=cUnit(u)}}}
 function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;const key=row.dataset.jfk,C=cols(u),L=T().LOG();const v=L[key]||{};const was=!!v.done,now=doneBy(C,v);
  if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});
   window.F2C_KI=window.F2C_KI||{};F2C_KI[key]={ex:u.name,rest:u.ex.rest,range:u.ex.reps};
@@ -164,7 +178,8 @@ function logRow(row){const L=T().LOG(),key=row.dataset.jfk,v=L[key]||{};
  evalRow(row,true);rerenderScreen()}
 
 /* ---------- clicks ---------- */
-document.addEventListener("click",e=>{const c=e.target.closest&&e.target.closest("[data-jfcue]");if(c)c.classList.toggle("open");
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-jfunit]");if(b&&CUR){const u=find(CUR.w,CUR.day,CUR.id),r=R();r.carryUnit=r.carryUnit||{};r.carryUnit[u.s]=b.dataset.jfunit;T().touch();rerenderScreen();return}
+ const c=e.target.closest&&e.target.closest("[data-jfcue]");if(c)c.classList.toggle("open");
  const f=e.target.closest&&e.target.closest("[data-jffold]");if(f){const k=f.dataset.jffold;window._jfShow=window._jfShow||{};window._jfShow[k]=!window._jfShow[k];try{const y=scrollY;T().show("workouts");requestAnimationFrame(()=>scrollTo(0,y))}catch(x){}}});
 document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-jfu],[data-jfback],[data-jfok],[data-jflog],[data-jfgo],[data-jfpanel],[data-jfaddset],[data-jfdelset],[data-jfadd],[data-jfrm],[data-jfmove],[data-jfpick],[data-jfaddgo]");if(!t)return;
  const ui=T().ui;
@@ -260,6 +275,7 @@ const css=document.createElement("style");css.textContent=`
 .jfsel{width:100%;min-width:0;height:34px;padding:0 4px;border-radius:8px;border:1px solid #2c3648;background:#151c2b;color:#7b879b;font:600 .78rem system-ui;appearance:none;-webkit-appearance:none;text-align:center}.jfsel.on{color:#fff;border-color:#3b82f6;background:#1b2a46}
 .jfcue{margin:2px 0 8px;font-size:.88rem;line-height:1.4;color:#c9d4e3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.jfcue.open{display:block}
 .jfchips .jfrest.on{background:#0e7490;color:#fff;font-weight:800}.jfchips .jfrest.last{background:#16a34a}
+.jfunit{display:flex;gap:6px;margin:6px 0 0}.jfunit button{flex:1;padding:6px 0;border-radius:8px;border:1px solid #2c3648;background:#151c2b;color:#9fb0c8;font:600 .85rem system-ui;cursor:pointer}.jfunit button.on{background:#1b2a46;border-color:#3b82f6;color:#fff}
 .jfleg{margin:6px 2px 0;font-size:.76rem;color:var(--muted)}
 .jfsetbtns{display:flex;justify-content:space-between;padding:10px 4px}
 .jffoot{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:52px 1fr 52px;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#0f1522 30%)}
