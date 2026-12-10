@@ -53,7 +53,15 @@ const MTH=[
  [/calf/i,[["bw","Bodyweight on a step",0,""],["db","Dumbbell in one hand",1,"Other hand on the rail. One leg at a time when two gets easy."],["belt","Dip belt with a plate",1,"Plate hangs from the belt. Hands on the rail for balance only."],["waist","Plate held at the waist",1,"Hug the plate against your hips. Hand on the rail if needed."],["mach","Calf machine",1,""],["smith","Smith machine on a plate or step",1,""],["legp","Leg press calf press",1,""]]],
  [/backward walk|backward sled|sled drag/i,[["stairs","Stairs",0,"Up backward. Down: backward one trip, forward the next."],["flat","Flat ground or hallway",0,""],["sled","Backward sled drag",1,"Log the sled weight in the box."],["tread","Treadmill walking backward",0,"Slow speed, hold the rails."]]],
  [/split squat|lunge/i,[["bw","Bodyweight",0,""],["db","Dumbbells",1,"Log the weight of one dumbbell."],["kb","Kettlebell",1,""],["vest","Weight vest",1,""],["smith","Smith machine",1,""]]],
- [/back extension|superman|hyperextension/i,[["bw","Bodyweight",0,""],["plate","Plate at the chest",1,""],["db","Dumbbell at the chest",1,""],["floor","Floor superman (no bench)",0,""]]],
+ [/back extension|superman|hyperextension/i,[
+  ["floor","Floor superman, 2-sec hold (no equipment)",0,"Lie face down, arms overhead. Lift chest, arms and legs, squeeze your glutes, hold 2 sec, lower slow.","Superman"],
+  ["rdl","Dumbbell Romanian deadlift (no machine)",1,"Soft knees, push your hips back with a flat back until you feel the hamstrings, squeeze glutes to stand. Log one dumbbell.","Stiff-Legged_Dumbbell_Deadlift"],
+  ["band","Band good morning (no machine)",0,"Band under your feet and behind your neck. Hinge at the hips with a flat back, squeeze glutes to stand.","Band_Good_Morning"],
+  ["bench","Flat bench, someone holds your legs",0,"Hips at the end of a flat bench, a partner or a heavy object holds your ankles. Lower, then lift to flat.","Hyperextensions_With_No_Hyperextension_Bench"],
+  ["revhyp","Reverse hyper off a bench or table",0,"Chest on a bench or sturdy table, hips at the edge. Lift both legs to flat, squeeze, hold 2 sec.","Reverse_Hyperextension"],
+  ["ball","Stability ball, feet against a wall",0,"Hips on the ball, feet braced on a wall. Lift your chest to a straight line, hold 2 sec.","Weighted_Ball_Hyperextension"],
+  ["bw","Back extension machine, bodyweight",0,"","Hyperextensions_Back_Extensions"],
+  ["plate","Back extension machine + plate at the chest",1,"","Hyperextensions_Back_Extensions"]]],
  [/external rotation/i,[["band","Band",0,""],["db","Light dumbbell",1,""],["cable","Cable",1,""]]],
  [/powell|trap.?3|rear raise|y raise|reverse fly/i,[["db","Dumbbells",1,""],["band","Band",0,""],["cable","Cable",1,""],["none","No weight",0,""]]],
  [/pull.?up|chin.?up/i,[["bw","Bodyweight",0,""],["belt","Dip belt with a plate",1,"Put the added weight in the box."],["vest","Weight vest",1,""],["band","Band assisted",0,""],["mach","Assisted machine",1,"Put the assist weight in the box."]]],
@@ -66,7 +74,7 @@ const MTH=[
  [/curl/i,[["db","Dumbbells",1,""],["bar","Barbell or EZ bar",1,""],["cable","Cable",1,""],["band","Band",0,""],["mach","Machine",1,""]]]];
 const mKey=u=>T().slug(u.main||u.name);
 function mList(u){const n=u.main||u.name;for(const m of MTH)if(m[0].test(n))return m[1];return []}
-function mCur(u){const v=((R()||{}).exMethod||{})[mKey(u)];if(!v)return null;if(v.k==="other")return {k:"other",l:v.l,wt:!!v.wt,how:""};const x=mList(u).find(o=>o[0]===v.k);return x?{k:x[0],l:x[1],wt:!!x[2],how:x[3]}:null}
+function mCur(u){const v=((R()||{}).exMethod||{})[mKey(u)];if(!v)return null;if(v.k==="other")return {k:"other",l:v.l,wt:!!v.wt,how:""};const x=mList(u).find(o=>o[0]===v.k);return x?{k:x[0],l:x[1],wt:!!x[2],how:x[3],lib:x[4]||null}:null}
 window.F2C_jfMethod=u=>mCur(u);
 
 /* ---------- the day's units ---------- */
@@ -148,9 +156,20 @@ function mthPanel(u){const ML=mList(u),mc=mCur(u),r=R()||{};
  let h=`<p class="jfmhd">How are you doing it?</p><p class="muted small">Same exercise, your history stays together.</p><div class="jfmopts">${ML.map(o=>`<button type="button" class="btn small${mc&&mc.k===o[0]?" primary":""}" data-jfmth="${o[0]}">${e_(o[1])}${o[2]?" ⚖":""}</button>`).join("")}</div>
   <div class="jfmother"><input data-jfmthtxt placeholder="Something else? Type it" value="${mc&&mc.k==="other"?e_(mc.l):""}" aria-label="Other method"><label class="small"><input type="checkbox" data-jfmthwt${mc&&mc.k==="other"&&mc.wt?" checked":""}> uses weight</label><button type="button" class="btn small" data-jfmth="other">Use</button></div>
   ${mc?`<p><button type="button" class="linkbtn small" data-jfmth="">Clear method</button></p>`:""}`;
- if(!u.warm&&window.F2C_swaps){const ex=u.ex,base=ex.orig?{name:ex.orig,alts:ex.alts}:ex;let opts=[];try{opts=F2C_swaps.options(base,r.a||{}).filter(o=>o.name!==ex.name)}catch(e){}
+ if(false){const ex=u.ex,base=ex.orig?{name:ex.orig,alts:ex.alts}:ex;let opts=[];try{opts=F2C_swaps.options(base,r.a||{}).filter(o=>o.name!==ex.name)}catch(e){}
   if(opts.length||ex.orig)h+=`<p class="jfmhd">Don't have the equipment?</p><p class="muted small">A different exercise for the same muscles. Your logs follow the one you pick.</p><div class="jfmopts">${ex.orig?`<button type="button" class="btn small primary" data-jfswap="">Back to ${e_(ex.orig)}</button>`:""}${opts.slice(0,8).map(o=>`<button type="button" class="btn small" data-jfswap="${e_(o.name)}">${e_(o.name)}</button>`).join("")}</div>`}
  return h}
+/* v2.54.1 "Don't have the equipment?": options that skip machines, then a different exercise for the same muscles, then type your own */
+const NEEDS=/machine|smith|leg press|cable/i,FREE=/no equipment|no machine/i;
+function swapsFor(u){if(u.warm||!window.F2C_swaps)return [];const ex=u.ex,base=ex.orig?{name:ex.orig,alts:ex.alts}:ex;try{return F2C_swaps.options(base,(R()||{}).a||{}).filter(o=>o.name!==ex.name)}catch(e){return []}}
+function noEqPanel(u){const mc=mCur(u),ex=u.ex;
+ const M=mList(u).filter(o=>FREE.test(o[1])||!NEEDS.test(o[1])).filter(o=>!(mc&&mc.k===o[0])).sort((a,b)=>(FREE.test(b[1])?2:0)+(b[2]?0:1)-((FREE.test(a[1])?2:0)+(a[2]?0:1)));
+ const S=swapsFor(u);
+ let h=`<p class="jfmhd">Pick what you can do instead</p>`;
+ if(M.length)h+=`<p class="muted small">Same exercise, other ways. Your history stays together.</p><div class="jfmopts">${M.map(o=>`<button type="button" class="btn small" data-jfmth="${o[0]}">${e_(o[1])}${o[2]?" ⚖":""}</button>`).join("")}</div>`;
+ if(S.length||ex.orig)h+=`<p class="muted small">A different exercise for the same muscles. Your logs follow the one you pick.</p><div class="jfmopts">${ex.orig?`<button type="button" class="btn small primary" data-jfswap="">Back to ${e_(ex.orig)}</button>`:""}${S.slice(0,8).map(o=>`<button type="button" class="btn small" data-jfswap="${e_(o.name)}">${e_(o.name)}</button>`).join("")}</div>`;
+ if(!M.length&&!S.length&&!ex.orig)h+=`<p class="muted small">No built-in swap for this one yet. Type what you'll do instead under Method.</p>`;
+ return h+`<p class="muted small">⚖ = uses weight. Something else? Tap Method and type it.</p>`}
 function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,day),grp=U.filter(x=>x.am===u.am),ix=grp.findIndex(x=>x.id===u.id);
  const first=L[keyOf(u,w,day,1)];
  const rest=window.F2C_restSec?F2C_restSec(u.name,u.ex.rest):60,rs=rest>=60?Math.floor(rest/60)+":"+String(rest%60).padStart(2,"0"):rest+" s";
@@ -163,19 +182,20 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
  const notes=[u.how,u.ex.notes&&!(u.warm&&u.kot)?u.ex.notes:""].filter(Boolean).join(" ");
  const vid=window.F2C_videos?F2C_videos.videoFor(u.name):{url:"https://www.youtube.com/results?search_query="+encodeURIComponent(u.name+" form shorts")};
  return `<div class="jfx" role="dialog" aria-label="${e_(u.name)}">
-  <div class="jfhero">${u.lib?`<img src="${IMG(u.lib)}" alt="">`:`<span class="jfph big">${e_((u.name||"?")[0])}</span>`}
+  <div class="jfhero">${(mc&&mc.lib)||u.lib?`<img src="${IMG((mc&&mc.lib)||u.lib)}" alt="">`:`<span class="jfph big">${e_((u.name||"?")[0])}</span>`}
    <button type="button" class="jfbtn jfback" data-jfback aria-label="Back to the list">‹</button>
    <div class="jftopr"><button type="button" class="jfbtn" data-jfpanel="how" aria-label="How to">ⓘ</button><button type="button" class="jfbtn" data-jfpanel="hist" aria-label="History">≡</button></div>
    <div class="jfseg">${grp.map((x,i)=>`<i class="${i===ix?"on":progress(x,w,day,L)===x.sets?"ok":""}"></i>`).join("")}</div></div>
   <div class="jfbody">
    <div class="jfhead"><h3>${e_(u.name)}</h3>${pv1&&(pv1.wt||pv1.reps)?`<span class="jflast">Last: ${e_([pv1.wt,pv1.reps].filter(Boolean).join(" × "))}${pv1.mth?` · ${e_(pv1.mth)}`:""}</span>`:""}</div>
-   <button type="button" class="jfmth" data-jfpanel="mth">⇄ ${mc?e_(mc.l):"Method or equipment"}<small>change</small></button>
+   <div class="jfmrow"><button type="button" class="jfmth" data-jfpanel="mth"><span style="overflow:hidden;text-overflow:ellipsis">⇄ ${mc?e_(mc.l.replace(/\s*\([^)]*\)\s*$/,"")):"Method: how you're doing it"}</span><small>change</small></button><button type="button" class="jfnoeq" data-jfpanel="noeq">🚫 Don't have the equipment?</button></div>
    ${mc&&mc.how?`<p class="jfmhow">${e_(mc.how)}</p>`:""}
    <div class="jfpanel" data-jfp="mth" hidden>${mthPanel(u)}</div>
+   <div class="jfpanel" data-jfp="noeq" hidden>${noEqPanel(u)}</div>
    ${CARRY.test(u.name)&&!u.warm?`<div class="jfunit" role="group" aria-label="Log in">${["m","ft","sec"].map(k=>`<button type="button" data-jfunit="${k}" class="${cUnit(u)===k?"on":""}">${UL[k]==="Sec"?"Time":UL[k]}</button>`).join("")}</div>`:""}
    <div class="jfchips"><span class="jfrest" data-rs="${e_(rs)}">⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
-   ${notes?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
-   <div class="jfpanel" data-jfp="how" hidden><div class="jfsteps" data-jfsteps="${e_(u.lib||"")}"></div><p><a href="${e_(vid.url)}" target="_blank" rel="noopener">▶ Watch a video</a></p>
+   ${notes&&!(mc&&mc.how)?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
+   <div class="jfpanel" data-jfp="how" hidden><div class="jfsteps" data-jfsteps="${e_((mc&&mc.lib)||u.lib||"")}"></div><p><a href="${e_(vid.url)}" target="_blank" rel="noopener">▶ Watch a video</a></p>
     ${u.added?`<p><button type="button" class="linkbtn small" data-jfrm="${e_(u.ex.addId)}">Remove this exercise</button></p>`:""}
     <p><button type="button" class="linkbtn small" data-jfmove>${u.am?"Move to the workout":"Move to the morning"}</button></p></div>
    <div class="jfpanel" data-jfp="hist" hidden>${window.F2C_hist?F2C_hist(u.s,w,day,L):""}</div>
@@ -245,7 +265,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
  if(t.dataset.jflog!=null){const row=host().querySelector(".jfset.cur")||host().querySelector(".jfset:not(.done)");if(row)logRow(row);return}
  if(t.dataset.jfgo){const U=units(CUR.w,CUR.day),u=U.find(x=>x.id===CUR.id),grp=U.filter(x=>x.am===u.am),ix=grp.findIndex(x=>x.id===u.id),nx=grp[ix+(+t.dataset.jfgo)];
   if(nx)open(CUR.w,CUR.day,nx.id,false);else close();return}
- if(t.dataset.jfpanel){const p=host().querySelector(`[data-jfp="${t.dataset.jfpanel}"]`);if(p){p.hidden=!p.hidden;if(!p.hidden)steps(p)}return}
+ if(t.dataset.jfpanel){if(/^(mth|noeq)$/.test(t.dataset.jfpanel))host().querySelectorAll(`[data-jfp="${t.dataset.jfpanel==="mth"?"noeq":"mth"}"]`).forEach(x=>x.hidden=true);const p=host().querySelector(`[data-jfp="${t.dataset.jfpanel}"]`);if(p){p.hidden=!p.hidden;if(!p.hidden)steps(p)}return}
  if(t.dataset.jfaddset!=null||t.dataset.jfdelset!=null){const u=find(CUR.w,CUR.day,CUR.id),r=R(),k=`w${CUR.w}|${CUR.day}|${u.s}`;r.extraSets=r.extraSets||{};
   const cur=r.extraSets[k]||0;if(t.dataset.jfaddset!=null)r.extraSets[k]=cur+1;else{if(u.sets<=1)return;const lk=keyOf(u,CUR.w,CUR.day,u.sets),L=T().LOG();delete L[lk];r.extraSets[k]=cur-1;if(!r.extraSets[k])delete r.extraSets[k]}
   T().touch();rerenderScreen();return}
@@ -255,11 +275,11 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   if(v==="other"){const tx=(host().querySelector("[data-jfmthtxt]")||{}).value||"";if(!tx.trim()){const i=host().querySelector("[data-jfmthtxt]");i&&i.focus();return}r.exMethod[k]={k:"other",l:tx.trim().slice(0,40),wt:!!(host().querySelector("[data-jfmthwt]")||{}).checked}}
   else if(v)r.exMethod[k]={k:v};else delete r.exMethod[k];
   const L=T().LOG(),m=mCur(u);for(let n=1;n<=u.sets;n++){const x=L[keyOf(u,CUR.w,CUR.day,n)];if(x&&!x.done){if(m)x.mth=m.l;else delete x.mth}}
-  {const pp=host().querySelector('[data-jfp="mth"]');if(pp)pp.hidden=true}T().touch();rerenderScreen();return}
+  host().querySelectorAll('[data-jfp="mth"],[data-jfp="noeq"]').forEach(pp=>pp.hidden=true);T().touch();rerenderScreen();return}
  if(t.dataset.jfswap!=null){const u=find(CUR.w,CUR.day,CUR.id),r=R(),base=u.ex.orig||u.ex.name,day=CUR.day,k=`${day}|${T().slug(base)}`;r.swaps=r.swaps||{};
   if(t.dataset.jfswap)r.swaps[k]=t.dataset.jfswap;else delete r.swaps[k];const nid=T().slug(t.dataset.jfswap||base);
   const o=(r.exOrder||{})[day];if(o){const i=o.indexOf(u.id);if(i>=0)o[i]=nid}const sc=(r.exSect||{})[day];if(sc&&sc[u.id]){sc[nid]=sc[u.id];delete sc[u.id]}
-  {const pp=host().querySelector('[data-jfp="mth"]');if(pp)pp.hidden=true}T().touch();CUR.id=nid;rerenderScreen();return}
+  host().querySelectorAll('[data-jfp="mth"],[data-jfp="noeq"]').forEach(pp=>pp.hidden=true);T().touch();CUR.id=nid;rerenderScreen();return}
  if(t.dataset.jfadd){addSheet(t.dataset.jfadd);return}
  if(t.dataset.jfpick!=null){const f=$("jfAddF");if(f){f.querySelector('[name="nm"]').value=t.dataset.jfpick;f.dataset.lib=t.dataset.lib||"";f.querySelectorAll("[data-jfpick]").forEach(b=>b.classList.toggle("on",b===t))}return}
  if(t.dataset.jfaddgo!=null){const f=$("jfAddF"),g=n=>f.querySelector(`[name="${n}"]`).value.trim(),name=g("nm");if(!name){f.querySelector('[name="nm"]').focus();return}
@@ -350,7 +370,8 @@ body.jfopen .jffoot{bottom:var(--wkbarh,0px)}.jfnav{height:52px;border-radius:14
 .jfres{display:grid;gap:4px}.jfresi{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;text-align:left;background:transparent;border:0;color:inherit;padding:4px;border-radius:8px;cursor:pointer}.jfresi.on{background:rgba(34,211,238,.15)}.jfresi img{width:44px;height:44px;object-fit:cover;border-radius:8px}
 .jfaddrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.jfscope{display:flex;gap:16px;font-size:.9rem}`;document.head.appendChild(css);
 /* v2.53.2 (Nicholas, Dec 9 11:41): see every set without scrolling; see the whole workout list with less scrolling */
-const css2=document.createElement("style");css2.textContent=`.jfmth{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 6px;padding:7px 10px;border-radius:10px;border:1px solid #2b3a52;background:#152033;color:#dbe7f7;font-size:.9rem;text-align:left;min-width:0}.jfmth small{margin-left:auto;color:#7fb2ff;flex:none}
+const css2=document.createElement("style");css2.textContent=`.jfmrow{display:flex;flex-direction:column;gap:5px;margin:0 0 6px;min-width:0}.jfmth,.jfnoeq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.jfnoeq{padding:6px 10px;border-radius:10px;border:1px solid #5b3a2b;background:#2a1a14;color:#ffd2b8;font-size:.85rem}
+.jfmth{display:flex;align-items:center;gap:8px;flex:1 1 auto;width:auto;margin:0;padding:7px 10px;border-radius:10px;border:1px solid #2b3a52;background:#152033;color:#dbe7f7;font-size:.9rem;text-align:left;min-width:0}.jfmth small{margin-left:auto;color:#7fb2ff;flex:none}
 .jfmhow{margin:0 0 6px;font-size:.82rem;color:#a9b8cc}.jfmhd{margin:8px 0 2px;font-weight:700}.jfmopts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jfmopts .btn{white-space:normal;text-align:left}
 .jfmother{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.jfmother input[data-jfmthtxt]{flex:1 1 160px;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid #2b3a52;background:#0f1726;color:#fff}
 
