@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796944527";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796945076";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -6618,6 +6618,29 @@ const TEMPOS=[["","Tempo"],["2s","2s down"],["3s","3s down"],["4s","4s down"],["
 const lifting=u=>{if(u.warm&&!u.kot)return false;const C=cols(u);return C.some(c=>c.f==="reps")&&!C.some(c=>c.f==="min")&&!/sec/i.test((C.find(c=>c.f==="reps")||{}).l||"")};
 const sel=(f,list,v,lbl)=>`<select class="jfsel${v?" on":""}" data-f="${f}" aria-label="${lbl}">${list.map(o=>`<option value="${o[0]}"${o[0]===(v||"")?" selected":""}>${o[1]}</option>`).join("")}</select>`;
 
+/* ---------- v2.54 methods: how you do it today (same exercise, logs stay together) ---------- */
+/* [key, label, weighted?, how] ; weighted methods add a needed weight box */
+const MTH=[
+ [/tibialis/i,[["wall","Wall, bodyweight",0,"Back against a wall, heels out, lift your toes."],["tib","Tib bar or tib machine",1,"Load it, pull the toes up hard, 2 sec down."],["db","Dumbbell between the feet",1,"Sit on a bench edge, dumbbell between your feet, lift the toes."],["band","Band",0,"Band over the top of the foot, anchored in front. Pull the toes back."],["plate","Plate on the toes (seated)",1,"Sit, plate resting on the tops of your feet, lift the toes."]]],
+ [/calf/i,[["bw","Bodyweight on a step",0,""],["db","Dumbbell in one hand",1,"Other hand on the rail. One leg at a time when two gets easy."],["belt","Dip belt with a plate",1,"Plate hangs from the belt. Hands on the rail for balance only."],["waist","Plate held at the waist",1,"Hug the plate against your hips. Hand on the rail if needed."],["mach","Calf machine",1,""],["smith","Smith machine on a plate or step",1,""],["legp","Leg press calf press",1,""]]],
+ [/backward walk|backward sled|sled drag/i,[["stairs","Stairs",0,"Up backward. Down: backward one trip, forward the next."],["flat","Flat ground or hallway",0,""],["sled","Backward sled drag",1,"Log the sled weight in the box."],["tread","Treadmill walking backward",0,"Slow speed, hold the rails."]]],
+ [/split squat|lunge/i,[["bw","Bodyweight",0,""],["db","Dumbbells",1,"Log the weight of one dumbbell."],["kb","Kettlebell",1,""],["vest","Weight vest",1,""],["smith","Smith machine",1,""]]],
+ [/back extension|superman|hyperextension/i,[["bw","Bodyweight",0,""],["plate","Plate at the chest",1,""],["db","Dumbbell at the chest",1,""],["floor","Floor superman (no bench)",0,""]]],
+ [/external rotation/i,[["band","Band",0,""],["db","Light dumbbell",1,""],["cable","Cable",1,""]]],
+ [/powell|trap.?3|rear raise|y raise|reverse fly/i,[["db","Dumbbells",1,""],["band","Band",0,""],["cable","Cable",1,""],["none","No weight",0,""]]],
+ [/pull.?up|chin.?up/i,[["bw","Bodyweight",0,""],["belt","Dip belt with a plate",1,"Put the added weight in the box."],["vest","Weight vest",1,""],["band","Band assisted",0,""],["mach","Assisted machine",1,"Put the assist weight in the box."]]],
+ [/\bdips?\b/i,[["bw","Bodyweight",0,""],["belt","Dip belt with a plate",1,""],["band","Band assisted",0,""],["bench","Bench dips",0,""],["mach","Assisted machine",1,""]]],
+ [/push.?up/i,[["bw","Bodyweight",0,""],["vest","Weight vest",1,""],["plate","Plate on the back",1,""],["incline","Hands raised (easier)",0,""],["decline","Feet raised (harder)",0,""]]],
+ [/plank/i,[["bw","Bodyweight",0,""],["plate","Plate on the back",1,""],["vest","Weight vest",1,""]]],
+ [/farmer|carry/i,[["db","Dumbbells",1,""],["kb","Kettlebells",1,""],["trap","Trap bar",1,"Put the total bar weight in the box."],["handles","Farmer handles",1,""],["plates","Plates (pinch grip)",1,""]]],
+ [/glute bridge|hip thrust/i,[["bw","Bodyweight",0,""],["bar","Barbell",1,""],["db","Dumbbell on the hips",1,""],["band","Band over the knees",0,""],["mach","Hip thrust machine",1,""]]],
+ [/squat/i,[["bw","Bodyweight",0,""],["goblet","Goblet (dumbbell or kettlebell)",1,""],["bar","Barbell",1,""],["smith","Smith machine",1,""],["vest","Weight vest",1,""]]],
+ [/curl/i,[["db","Dumbbells",1,""],["bar","Barbell or EZ bar",1,""],["cable","Cable",1,""],["band","Band",0,""],["mach","Machine",1,""]]]];
+const mKey=u=>T().slug(u.main||u.name);
+function mList(u){const n=u.main||u.name;for(const m of MTH)if(m[0].test(n))return m[1];return []}
+function mCur(u){const v=((R()||{}).exMethod||{})[mKey(u)];if(!v)return null;if(v.k==="other")return {k:"other",l:v.l,wt:!!v.wt,how:""};const x=mList(u).find(o=>o[0]===v.k);return x?{k:x[0],l:x[1],wt:!!x[2],how:x[3]}:null}
+window.F2C_jfMethod=u=>mCur(u);
+
 /* ---------- the day's units ---------- */
 function units(w,day){const t=T(),d=t.dayPlan(day),r=R()||{};
  const XS=((d&&d.exercises)||[]).concat(window.F2C_added?F2C_added(w,day):[]).map(x=>t.swapped?t.swapped(x):x);
@@ -6626,7 +6649,7 @@ function units(w,day){const t=T(),d=t.dayPlan(day),r=R()||{};
   const kind=window.F2C_exKind?F2C_exKind(ex):"load";
   const it=kind==="stretch"&&window.F2C_warmItems?F2C_warmItems(ex):null;
   if(it&&it.length){const rounds=Math.max(1,Math.min(6,n));
-   it.forEach((m,i)=>U.push({id:s+"#"+i,ex,s,name:m.name,how:m.how||"",lib:m.lib||null,kot:!!m.kot,move:i,rounds,sets:rounds,warm:true,am:false}))}
+   it.forEach((m,i)=>U.push({id:s+"#"+i,ex,s,name:m.name,how:m.how||"",lib:m.lib||null,kot:!!m.kot,main:m.main||"",move:i,rounds,sets:rounds,warm:true,am:false}))}
   else{const am=!!(window.F2C_amTag&&F2C_amTag(ex));U.push({id:s,ex,s,name:ex.name,how:"",lib:ex.lib||(window.F2C_libFind?F2C_libFind(ex.name):null),sets:n,warm:/warm.?up|cool.?down/i.test(ex.name),am,added:!!ex.addId})}});
  const sec=(r.exSect||{})[day]||{},ord=(r.exOrder||{})[day]||[];
  U.forEach((u,i)=>{if(sec[u.id])u.am=sec[u.id]==="am";u.i=i});
@@ -6636,7 +6659,10 @@ function units(w,day){const t=T(),d=t.dayPlan(day),r=R()||{};
 window.F2C_jfUnits=units;
 
 /* ---------- columns for a unit ---------- */
-function cols(u){const n=u.name,ex=u.ex;
+function cols(u){const C=cols0(u),m=mCur(u);if(!m)return C;const i=C.findIndex(c=>c.f==="wt");
+ if(m.wt){const c={f:"wt",l:i>=0?C[i].l.replace(/^\+ /,""):"Lbs",m:"decimal"};if(/belt|vest|plate on|assist/i.test(m.l)&&i<0)c.l="+ Lbs";if(/assist/i.test(m.l))c.l="Assist lb";return i>=0?C.map((x,j)=>j===i?c:x):[c].concat(C)}
+ if(i>=0&&C[i].opt)return C.filter((x,j)=>j!==i);return C}
+function cols0(u){const n=u.name,ex=u.ex;
  if(u.warm&&u.kot){
   if(/backward walk/i.test(n))return [{f:"min",l:"Min",m:"decimal"},{f:"trips",l:"Trips",opt:true}];
   const noWt=/tibialis|superman/i.test(n),arm=/rotation|raise|dumbbell|curl|press|row/i.test(n)&&!/tibialis|calf/i.test(n),leg=/split squat|lunge|single.?leg/i.test(n);
@@ -6690,7 +6716,14 @@ window.F2C_jfList=function(w,day){const U=units(w,day),L=T().LOG();if(!U.length)
 
 /* ---------- exercise screen ---------- */
 function find(w,day,id){return units(w,day).find(u=>u.id===id)}
-function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.filter(x=>x.am===u.am),ix=grp.findIndex(x=>x.id===u.id);
+function mthPanel(u){const ML=mList(u),mc=mCur(u),r=R()||{};
+ let h=`<p class="jfmhd">How are you doing it?</p><p class="muted small">Same exercise, your history stays together.</p><div class="jfmopts">${ML.map(o=>`<button type="button" class="btn small${mc&&mc.k===o[0]?" primary":""}" data-jfmth="${o[0]}">${e_(o[1])}${o[2]?" ⚖":""}</button>`).join("")}</div>
+  <div class="jfmother"><input data-jfmthtxt placeholder="Something else? Type it" value="${mc&&mc.k==="other"?e_(mc.l):""}" aria-label="Other method"><label class="small"><input type="checkbox" data-jfmthwt${mc&&mc.k==="other"&&mc.wt?" checked":""}> uses weight</label><button type="button" class="btn small" data-jfmth="other">Use</button></div>
+  ${mc?`<p><button type="button" class="linkbtn small" data-jfmth="">Clear method</button></p>`:""}`;
+ if(!u.warm&&window.F2C_swaps){const ex=u.ex,base=ex.orig?{name:ex.orig,alts:ex.alts}:ex;let opts=[];try{opts=F2C_swaps.options(base,r.a||{}).filter(o=>o.name!==ex.name)}catch(e){}
+  if(opts.length||ex.orig)h+=`<p class="jfmhd">Don't have the equipment?</p><p class="muted small">A different exercise for the same muscles. Your logs follow the one you pick.</p><div class="jfmopts">${ex.orig?`<button type="button" class="btn small primary" data-jfswap="">Back to ${e_(ex.orig)}</button>`:""}${opts.slice(0,8).map(o=>`<button type="button" class="btn small" data-jfswap="${e_(o.name)}">${e_(o.name)}</button>`).join("")}</div>`}
+ return h}
+function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,day),grp=U.filter(x=>x.am===u.am),ix=grp.findIndex(x=>x.id===u.id);
  const first=L[keyOf(u,w,day,1)];
  const rest=window.F2C_restSec?F2C_restSec(u.name,u.ex.rest):60,rs=rest>=60?Math.floor(rest/60)+":"+String(rest%60).padStart(2,"0"):rest+" s";
  let rows="";let nextOpen=0;const carry={};const XT=lifting(u);
@@ -6707,7 +6740,10 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),U=units(w,day),grp=U.fi
    <div class="jftopr"><button type="button" class="jfbtn" data-jfpanel="how" aria-label="How to">ⓘ</button><button type="button" class="jfbtn" data-jfpanel="hist" aria-label="History">≡</button></div>
    <div class="jfseg">${grp.map((x,i)=>`<i class="${i===ix?"on":progress(x,w,day,L)===x.sets?"ok":""}"></i>`).join("")}</div></div>
   <div class="jfbody">
-   <div class="jfhead"><h3>${e_(u.name)}</h3>${pv1&&(pv1.wt||pv1.reps)?`<span class="jflast">Last: ${e_([pv1.wt,pv1.reps].filter(Boolean).join(" × "))}</span>`:""}</div>
+   <div class="jfhead"><h3>${e_(u.name)}</h3>${pv1&&(pv1.wt||pv1.reps)?`<span class="jflast">Last: ${e_([pv1.wt,pv1.reps].filter(Boolean).join(" × "))}${pv1.mth?` · ${e_(pv1.mth)}`:""}</span>`:""}</div>
+   <button type="button" class="jfmth" data-jfpanel="mth">⇄ ${mc?e_(mc.l):"Method or equipment"}<small>change</small></button>
+   ${mc&&mc.how?`<p class="jfmhow">${e_(mc.how)}</p>`:""}
+   <div class="jfpanel" data-jfp="mth" hidden>${mthPanel(u)}</div>
    ${CARRY.test(u.name)&&!u.warm?`<div class="jfunit" role="group" aria-label="Log in">${["m","ft","sec"].map(k=>`<button type="button" data-jfunit="${k}" class="${cUnit(u)===k?"on":""}">${UL[k]==="Sec"?"Time":UL[k]}</button>`).join("")}</div>`:""}
    <div class="jfchips"><span class="jfrest" data-rs="${e_(rs)}">⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
    ${notes?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
@@ -6747,7 +6783,7 @@ async function steps(p){const box=p.querySelector("[data-jfsteps]");if(!box||box
 function setVal(key,f,val){const L=T().LOG();L[key]=L[key]||{};if(val==="")delete L[key][f];else L[key][f]=val;
  if(f==="reps"&&CUR){const u=find(CUR.w,CUR.day,CUR.id);if(u&&CARRY.test(u.name)){if(val==="")delete L[key].u;else L[key].u=cUnit(u)}}}
 function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;const key=row.dataset.jfk,C=cols(u),L=T().LOG();const v=L[key]||{};const was=!!v.done,now=doneBy(C,v);
- if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});
+ if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});{const m=mCur(u);if(m)L[key].mth=m.l;else delete L[key].mth}
   window.F2C_KI=window.F2C_KI||{};F2C_KI[key]={ex:u.name,rest:u.ex.rest,range:u.ex.reps};
   if(!(window.F2C_wkActive&&F2C_wkActive())&&window.F2C_wkBegin){F2C_wkBegin(`w${CUR.w}|${CUR.day}`,u.am?"am":"main");setTimeout(barH,100)}
   T().touch();window.F2C_setChanged&&F2C_setChanged(key);window.F2C_setDone&&F2C_setDone(key,true);maybeFinish();return true}
@@ -6772,7 +6808,7 @@ function logRow(row){const L=T().LOG(),key=row.dataset.jfk,v=L[key]||{};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-jfunit]");if(b&&CUR){const u=find(CUR.w,CUR.day,CUR.id),r=R();r.carryUnit=r.carryUnit||{};r.carryUnit[u.s]=b.dataset.jfunit;T().touch();rerenderScreen();return}
  const c=e.target.closest&&e.target.closest("[data-jfcue]");if(c)c.classList.toggle("open");
  const f=e.target.closest&&e.target.closest("[data-jffold]");if(f){const k=f.dataset.jffold;window._jfShow=window._jfShow||{};window._jfShow[k]=!window._jfShow[k];try{const y=scrollY;T().show("workouts");requestAnimationFrame(()=>scrollTo(0,y))}catch(x){}}});
-document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-jfu],[data-jfback],[data-jfok],[data-jflog],[data-jfgo],[data-jfpanel],[data-jfaddset],[data-jfdelset],[data-jfadd],[data-jfrm],[data-jfmove],[data-jfpick],[data-jfaddgo]");if(!t)return;
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-jfu],[data-jfback],[data-jfok],[data-jflog],[data-jfgo],[data-jfpanel],[data-jfaddset],[data-jfdelset],[data-jfadd],[data-jfrm],[data-jfmove],[data-jfpick],[data-jfaddgo],[data-jfmth],[data-jfswap]");if(!t)return;
  const ui=T().ui;
  if(t.dataset.jfu!=null&&!e.target.closest("[data-jfgrip]")){open(ui.week,ui.day,t.dataset.jfu);return}
  if(t.dataset.jfback!=null){close();return}
@@ -6787,6 +6823,15 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   T().touch();rerenderScreen();return}
  if(t.dataset.jfmove!=null){const u=find(CUR.w,CUR.day,CUR.id),r=R();r.exSect=r.exSect||{};r.exSect[CUR.day]=r.exSect[CUR.day]||{};r.exSect[CUR.day][u.id]=u.am?"main":"am";T().touch();rerenderScreen();return}
  if(t.dataset.jfrm){if(!confirm("Remove this exercise?"))return;const r=R(),a=r.addEx||{},id=t.dataset.jfrm;["all","wk"].forEach(sc=>{const o=a[sc]||{};for(const k in o)o[k]=(o[k]||[]).filter(x=>x.addId!==id)});T().touch();close();return}
+ if(t.dataset.jfmth!=null){const u=find(CUR.w,CUR.day,CUR.id),r=R(),k=mKey(u);r.exMethod=r.exMethod||{};const v=t.dataset.jfmth;
+  if(v==="other"){const tx=(host().querySelector("[data-jfmthtxt]")||{}).value||"";if(!tx.trim()){const i=host().querySelector("[data-jfmthtxt]");i&&i.focus();return}r.exMethod[k]={k:"other",l:tx.trim().slice(0,40),wt:!!(host().querySelector("[data-jfmthwt]")||{}).checked}}
+  else if(v)r.exMethod[k]={k:v};else delete r.exMethod[k];
+  const L=T().LOG(),m=mCur(u);for(let n=1;n<=u.sets;n++){const x=L[keyOf(u,CUR.w,CUR.day,n)];if(x&&!x.done){if(m)x.mth=m.l;else delete x.mth}}
+  {const pp=host().querySelector('[data-jfp="mth"]');if(pp)pp.hidden=true}T().touch();rerenderScreen();return}
+ if(t.dataset.jfswap!=null){const u=find(CUR.w,CUR.day,CUR.id),r=R(),base=u.ex.orig||u.ex.name,day=CUR.day,k=`${day}|${T().slug(base)}`;r.swaps=r.swaps||{};
+  if(t.dataset.jfswap)r.swaps[k]=t.dataset.jfswap;else delete r.swaps[k];const nid=T().slug(t.dataset.jfswap||base);
+  const o=(r.exOrder||{})[day];if(o){const i=o.indexOf(u.id);if(i>=0)o[i]=nid}const sc=(r.exSect||{})[day];if(sc&&sc[u.id]){sc[nid]=sc[u.id];delete sc[u.id]}
+  {const pp=host().querySelector('[data-jfp="mth"]');if(pp)pp.hidden=true}T().touch();CUR.id=nid;rerenderScreen();return}
  if(t.dataset.jfadd){addSheet(t.dataset.jfadd);return}
  if(t.dataset.jfpick!=null){const f=$("jfAddF");if(f){f.querySelector('[name="nm"]').value=t.dataset.jfpick;f.dataset.lib=t.dataset.lib||"";f.querySelectorAll("[data-jfpick]").forEach(b=>b.classList.toggle("on",b===t))}return}
  if(t.dataset.jfaddgo!=null){const f=$("jfAddF"),g=n=>f.querySelector(`[name="${n}"]`).value.trim(),name=g("nm");if(!name){f.querySelector('[name="nm"]').focus();return}
@@ -6877,7 +6922,10 @@ body.jfopen .jffoot{bottom:var(--wkbarh,0px)}.jfnav{height:52px;border-radius:14
 .jfres{display:grid;gap:4px}.jfresi{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;text-align:left;background:transparent;border:0;color:inherit;padding:4px;border-radius:8px;cursor:pointer}.jfresi.on{background:rgba(34,211,238,.15)}.jfresi img{width:44px;height:44px;object-fit:cover;border-radius:8px}
 .jfaddrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}.jfscope{display:flex;gap:16px;font-size:.9rem}`;document.head.appendChild(css);
 /* v2.53.2 (Nicholas, Dec 9 11:41): see every set without scrolling; see the whole workout list with less scrolling */
-const css2=document.createElement("style");css2.textContent=`
+const css2=document.createElement("style");css2.textContent=`.jfmth{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 6px;padding:7px 10px;border-radius:10px;border:1px solid #2b3a52;background:#152033;color:#dbe7f7;font-size:.9rem;text-align:left;min-width:0}.jfmth small{margin-left:auto;color:#7fb2ff;flex:none}
+.jfmhow{margin:0 0 6px;font-size:.82rem;color:#a9b8cc}.jfmhd{margin:8px 0 2px;font-weight:700}.jfmopts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jfmopts .btn{white-space:normal;text-align:left}
+.jfmother{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.jfmother input[data-jfmthtxt]{flex:1 1 160px;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid #2b3a52;background:#0f1726;color:#fff}
+
 .jfhero{height:min(22vh,180px)}.jfbtn{top:8px;width:40px;height:40px}.jftopr{top:8px}.jfseg{bottom:6px}
 .jfbody{padding:10px 14px calc(70px + var(--wkbarh,0px))}.jfhead h3{font-size:1.05rem}.jflast{font-size:.82rem;margin-top:2px}
 .jfchips{gap:6px;margin:6px 0}.jfchips span{padding:4px 9px;font-size:.8rem;border-radius:8px}.jfcue{font-size:.84rem;margin:0 0 6px;-webkit-line-clamp:2}
