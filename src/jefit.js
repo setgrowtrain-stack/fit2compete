@@ -222,7 +222,7 @@ document.addEventListener("pointerup",()=>{if(!DRAG)return;const {row,ph}=DRAG;D
  T().touch();setTimeout(()=>{try{const y=scrollY;T().show("workouts");requestAnimationFrame(()=>scrollTo(0,y))}catch(e){}},30)});
 
 /* ---------- starting a workout opens the first exercise left ---------- */
-document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wkstart],[data-wkam],[data-wkpart]");if(!b)return;
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wkstart],[data-wkam],[data-wkpart]");if(!b||!window.F2C_jfOn()||!document.querySelector("#v-workouts .jflist"))return;
  setTimeout(()=>{try{const ui=T().ui,A=window.F2C_wkActive&&F2C_wkActive();if(!A)return;const am=A.mode==="am",U=units(ui.week,ui.day),L=T().LOG();
   const pool=am?U.filter(u=>u.am):U.filter(u=>!u.am).concat(U.filter(u=>u.am)),u=pool.find(x=>progress(x,ui.week,ui.day,L)<x.sets);if(u)open(ui.week,ui.day,u.id)}catch(err){console.warn("[F2C] jf start",err)}},250)});
 /* v2.53.3: when the last set of the running part is logged, the part finishes by itself: no "Done?" question, the timer stops,
