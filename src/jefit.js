@@ -145,10 +145,10 @@ window.F2C_jfDecorate=function(v,w,day){const lst=v.querySelector(".jflist");if(
 window.F2C_jfList=function(w,day){const U=units(w,day),L=T().LOG();if(!U.length)return "";
  const am=U.filter(u=>u.am),main=U.filter(u=>!u.am),two=am.length>0;
  const sec=(k,title,list)=>{const fin=list.length&&list.every(u=>progress(u,w,day,L)>=u.sets);const open=!fin||(window._jfShow||{})[k];return `<div class="jfsec${fin?" fin":""}${open?"":" fold"}" data-jfsec="${k}">${two||k==="am"||fin?`<div class="jfsech"${fin?` data-jffold="${k}" role="button"`:""}><b>${fin?"✓ "+title.replace(/^\S+\s/,"")+" done":title}</b><small>${list.length} exercise${list.length===1?"":"s"}${fin?(open?" · hide":" · show"):""}</small></div>`:""}
-  ${k==="am"&&window.F2C_AM_NOTE?`<p class="jfnote amfast" data-jfcue>${F2C_AM_NOTE}</p>`:""}
+  ${k==="am"?`<p class="jfnote jfsplit">Optional: do these at a different time (like a morning routine), or with the workout.</p>${window.F2C_AM_NOTE?`<p class="jfnote amfast" data-jfcue>${F2C_AM_NOTE}</p>`:""}`:""}
   <div class="jfrows">${list.map(u=>rowHtml(u,w,day,L)).join("")}</div><button type="button" class="jfadd" data-jfadd="${k}">+ Add exercise</button></div>`};
  const tot=U.reduce((a,u)=>a+u.sets,0),got=U.reduce((a,u)=>a+progress(u,w,day,L),0);
- return `<div class="jflist"><p class="jfsum">${U.length} exercises · ${got} of ${tot} sets done</p>${two?sec("am","☀ Morning",am):""}${sec("main",two?"🏋 Workout":"Exercises",main)}</div>`};
+ return `<div class="jflist"><p class="jfsum">${U.length} exercises · ${got} of ${tot} sets done</p>${two?sec("am","✂ Optional split",am):""}${sec("main",two?"🏋 Workout":"Exercises",main)}</div>`};
 
 /* ---------- exercise screen ---------- */
 function find(w,day,id){return units(w,day).find(u=>u.id===id)}
@@ -220,7 +220,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
    ${notes&&!(mc&&mc.how)?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
    <div class="jfpanel" data-jfp="how" hidden><div class="jfsteps" data-jfsteps="${e_((mc&&mc.lib)||u.lib||"")}"></div><p><a href="${e_(vid.url)}" target="_blank" rel="noopener">▶ Watch a video</a></p>
     ${u.added?`<p><button type="button" class="linkbtn small" data-jfrm="${e_(u.ex.addId)}">Remove this exercise</button></p>`:""}
-    <p><button type="button" class="linkbtn small" data-jfmove>${u.am?"Move to the workout":"Move to the morning"}</button></p></div>
+    <p><button type="button" class="linkbtn small" data-jfmove>${u.am?"Move to the workout":"Move to the split part"}</button></p></div>
    <div class="jfpanel" data-jfp="hist" hidden>${window.F2C_hist?F2C_hist(u.s,w,day,L):""}</div>
    <div class="jftab${xt?" xt":""}" style="--c:${C.length}"><div class="jfth"><span>Set</span>${C.map(c=>`<span>${e_(c.l)}</span>`).join("")}${xt?`<span title="Reps in reserve: how many more reps you could have done">RIR</span><span>Tempo</span>`:""}<span></span></div>${rows}
     ${u.kot&&STAIRS.test(u.name)?stairHtml(u,w,day,L):""}
@@ -329,7 +329,7 @@ function addSheet(sect){let hold=$("jfAddHold");if(!hold){hold=document.createEl
   <div class="jfquick">${QUICK.map(([q,id])=>`<button type="button" class="jfchip" data-jfpick="${e_(q)}" data-lib="${e_(id)}">${e_(q)}</button>`).join("")}</div><div class="jfres" id="jfRes"></div>
   <div class="jfaddrow"><label class="small">Sets<input name="sets" type="number" inputmode="numeric" value="3" min="1"></label><label class="small">Reps<input name="reps" type="text" value="10"></label></div>
   <div class="jfscope"><label><input type="radio" name="sc" value="wk" checked> Today only</label><label><input type="radio" name="sc" value="all"> Every ${e_(day)}</label></div>
-  <p class="small muted">It goes at the end of ${sect==="am"?"the morning":"the workout"}. Drag ⋮⋮ to put it anywhere.</p>
+  <p class="small muted">It goes at the end of ${sect==="am"?"the split part":"the workout"}. Drag ⋮⋮ to put it anywhere.</p>
   <button type="button" class="btn primary" data-jfaddgo>Add</button></div>`;
  const n=$("jfAddF");n.hidden=true;window.F2C_pdOpen&&F2C_pdOpen("Add exercise",[n],"",()=>{});setTimeout(()=>{const i=n.querySelector('[name="nm"]');i&&i.focus()},200)}
 let sT=null;document.addEventListener("input",e=>{if(!e.target.matches||!e.target.matches("[data-jfsearch]"))return;const q=e.target.value.trim().toLowerCase(),f=$("jfAddF");if(f)f.dataset.lib="";

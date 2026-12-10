@@ -39,15 +39,15 @@ function doneCard(c){const b=[...c.querySelectorAll("[data-f='done']")];return b
 window.F2C_amDecorate=function(v,XS,cards,w,day){v.querySelectorAll(".amchip,.amban").forEach(x=>x.remove());const list=[];
  XS.forEach((ex,i)=>{const r=tag(ex),c=cards[i];if(!r||!c)return;list.push({ex,r,c,done:doneCard(c)});
   const host=c.querySelector(".exhead > div:not(.libthumb)")||c.querySelector(".exhead")||c;
-  host.insertAdjacentHTML("beforeend",`<span class="amchip" title="${e_(r.note)}">☀ Can do in the morning, if you want</span>`)});
+  host.insertAdjacentHTML("beforeend",`<span class="amchip" title="${e_(r.note)}">✂ Can be split off (optional)</span>`)});
  if(!list.length)return;const todo=list.filter(x=>!x.done),A=window.F2C_wkActive?F2C_wkActive():null;if(A&&A.k===`w${w}|${day}`)return;
  const tm=todo.reduce((a,x)=>a+mins(x.ex,x.r),0);
- const h=todo.length?`<div class="amban"><b>☀ Split your day: ${todo.length} can be done in the morning</b><span>${todo.map(x=>e_(short(x.ex.name))).join(" · ")}. About ${tm} min off tonight; tonight's workout skips what you've checked off.</span><details><summary>Why this is safe</summary><ul>${[...new Set(todo.map(x=>x.r.why))].map(y=>`<li>${e_(y)}</li>`).join("")}<li>The Knees Over Toes warm-up stays at night: it works best right before lifting.</li></ul></details></div>`
-  :`<div class="amban done"><b>☀ Morning part done</b><span>${list.map(x=>e_(x.ex.name)).join(", ")} checked off.</span></div>`;
+ const h=todo.length?`<div class="amban"><b>✂ Optional split: ${todo.length} can be done at a different time, like a morning routine</b><span>${todo.map(x=>e_(short(x.ex.name))).join(" · ")}. About ${tm} min off tonight; tonight's workout skips what you've checked off.</span><details><summary>Why this is safe</summary><ul>${[...new Set(todo.map(x=>x.r.why))].map(y=>`<li>${e_(y)}</li>`).join("")}<li>The Knees Over Toes warm-up stays at night: it works best right before lifting.</li></ul></details></div>`
+  :`<div class="amban done"><b>✂ Split part done</b><span>${list.map(x=>e_(x.ex.name)).join(", ")} checked off.</span></div>`;
  cards[0].insertAdjacentHTML("beforebegin",h)};
 /* Today: before 2 pm on a training day, say what could be done this morning */
 /* v2.50: the fasted-morning note on every morning list (Nicholas, Dec 9) */
-window.F2C_AM_NOTE=`<b>Fasted is fine for these light moves.</b> Drink water before you start (add electrolytes for a 30 min row). Eat protein within 2 hours after you finish. Dizzy or lightheaded: stop and eat. Heavy lifts stay later, after you've eaten.`;
+window.F2C_AM_NOTE=`<b>If you do these before eating:</b> fasted is fine for these light moves. Drink water before you start (add electrolytes for a 30 min row). Eat protein within 2 hours after you finish. Dizzy or lightheaded: stop and eat. Heavy lifts stay later, after you've eaten.`;
 const prev=window.F2C_todayExtras;
 window.F2C_todayExtras=function(){let h=prev?prev():"";try{const T=window.F2C_T;if(!T||!T.rec)return h;const now=new Date();if(now.getHours()>=14)return h;
  const day=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][now.getDay()],p=T.rec().plan,d=p&&(p.days||[]).find(x=>String(x.day).slice(0,3)===day);if(!d)return h;
@@ -55,7 +55,7 @@ window.F2C_todayExtras=function(){let h=prev?prev():"";try{const T=window.F2C_T;
  const items=(d.exercises||[]).map(ex=>{const s0=T.slug(ex.name),a=sw[`${day}|${s0}`];return a?Object.assign({},ex,{name:a}):ex}).map(ex=>({ex,r:tag(ex)})).filter(x=>x.r)
   .filter(x=>!Object.keys(L).some(k=>k.startsWith(`w${w}|${day}|${T.slug(x.ex.name)}|`)&&L[k].done));
  if(!items.length)return h;const tm=items.reduce((a,x)=>a+mins(x.ex,x.r),0);
- h+=`<div class="sheet amtoday"><span class="label">☀ This morning, if you want</span><p><b>${items.map(x=>e_(short(x.ex.name))).join(" · ")}</b> can be done now (about ${tm} min off tonight's workout). Open Workouts and check the sets off. If you start the timer, tapping Finish is fine: tonight you'll get a "Start part 2" button that opens on the first exercise left.</p><p class="amfast">${window.F2C_AM_NOTE}</p></div>`}catch(e){console.warn("[F2C] am today",e)}return h};
+ h+=`<div class="sheet amtoday"><span class="label">✂ Want to split today? Optional</span><p><b>${items.map(x=>e_(short(x.ex.name))).join(" · ")}</b> can be done now or any time before your workout (about ${tm} min off it), or just do everything together later. Open Workouts and check the sets off. If you start the timer, tapping Finish is fine: tonight you'll get a "Start part 2" button that opens on the first exercise left.</p><p class="amfast">${window.F2C_AM_NOTE}</p></div>`}catch(e){console.warn("[F2C] am today",e)}return h};
 const css=document.createElement("style");css.textContent=`
 .amfast{font-size:.84rem;line-height:1.4;border-left:3px solid #f59e0b;padding:6px 10px;margin:8px 0 0;background:rgba(251,191,36,.08);border-radius:0 8px 8px 0}
 .amchip{display:inline-block;margin-left:6px;font-size:.72rem;font-weight:600;color:#f59e0b;background:rgba(251,191,36,.16);border-radius:999px;padding:2px 8px;vertical-align:middle;white-space:nowrap}
