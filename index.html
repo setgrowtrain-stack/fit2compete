@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796947729";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796948220";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -1492,6 +1492,7 @@ SAFETY
 TRAINING
 - Build from weekly hard sets per muscle first: start around 10 to 12 for priority muscles and 6 to 8 for maintenance muscles, build about 1 set per week toward 14 to 20 for priorities. Train each muscle at least twice a week. Use the fewest exercises that hit the targets; no exercise stacking.
 - COVERAGE (never skip): every week, every one of these muscle groups gets direct or clear indirect work: chest, shoulders (front, side, rear), lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Weekly hard-set minimums (a helping muscle counts half): muscle gain, physique or bodybuilding: chest, lats, shoulders, quads 10+, upper back, hamstrings, glutes 8+, biceps, triceps, calves, abs 6+, traps 4+, obliques and lower back 3+; under 18: whole-body sessions, every group 2 to 4+ sets and abs 4+; everyone else: big groups 5 to 6+, arms 3+, calves and abs 4+. Abs get direct work (flexion such as sit-ups, crunches, leg raises, plus anti-extension and anti-rotation such as dead bugs, planks, Pallof presses) on 2 to 4 days unless an injury rules flexion out. Before you answer, add up the week per group and fix any group below its minimum.
+- Be specific about grip: every pull-up, chin-up, lat pulldown and cable or barbell row names its grip and width in the name and in a "grip" field: "wide" (wide overhand), "std" (shoulder-width overhand), "neutral" (palms facing, V-handle or parallel bars) or "under" (underhand, chin-up). Choose by goal (wide for lat width, neutral or underhand for lower lats and biceps, easier on shoulders) and vary grips across the week.
 - Most sets 1 to 3 reps in reserve; last set of isolation work may go to failure. Compound lifts first.
 - Use ONLY the listed equipment, including anything identified from equipment photos, and respect space limits. With little or no equipment, build an effective home plan: progress with reps, slower eccentrics, pauses, single-leg and single-arm work, and bands; say plainly which goals that setup limits and the single most useful piece of equipment to buy next. Fit sessions in the stated time and days.
 - Keep heavy hamstring and lower-body work at least 72 hours from sprint days and hard conditioning; do not put hard cardio right before heavy leg days.
@@ -6664,6 +6665,15 @@ const MTH=[
  [/glute bridge|hip thrust/i,[["bw","Bodyweight",0,""],["bar","Barbell",1,""],["db","Dumbbell on the hips",1,""],["band","Band over the knees",0,""],["mach","Hip thrust machine",1,""]]],
  [/squat/i,[["bw","Bodyweight",0,""],["goblet","Goblet (dumbbell or kettlebell)",1,""],["bar","Barbell",1,""],["smith","Smith machine",1,""],["vest","Weight vest",1,""]]],
  [/curl/i,[["db","Dumbbells",1,""],["bar","Barbell or EZ bar",1,""],["cable","Cable",1,""],["band","Band",0,""],["mach","Machine",1,""]]]];
+/* v2.57 grip: pull-ups, chin-ups, pulldowns and rows say which grip. Plan can set ex.grip; the person's pick is kept per exercise (rec.exGrip) and saved on each set (g). */
+const GRIPV=/pull.?up|chin.?up|pulldown|pull.?down/i,GRIPR=/\brow\b/i,GRIPNO=/rowing|rower|\berg\b|zone|upright|inverted|renegade/i;
+const GRIPS={wide:["Wide overhand","Hands about 1.5 times shoulder width, palms away. More upper lats and width, less biceps."],std:["Shoulder-width overhand","Hands just outside the shoulders, palms away. All-round lats and upper back."],neutral:["Neutral (palms facing)","Parallel handles or a V-handle. Easiest on shoulders and elbows; lats plus biceps."],under:["Underhand (chin-up)","Palms toward you, shoulder width. Most biceps, strong lower lats."]};
+function gripKind(u){if(u.warm)return null;const n=u.name;if(GRIPNO.test(n))return null;if(GRIPV.test(n))return "v";if(GRIPR.test(n)&&!/single.?arm|one.?arm|dumbbell|chest.?supported|t-?bar|landmine|kroc/i.test(n))return "r";return null}
+function gripOf(n){n=String(n||"");if(/chin.?up|underhand|reverse.?grip|supinat/i.test(n))return "under";if(/neutral|hammer|parallel|v.?(bar|handle)/i.test(n))return "neutral";if(/wide/i.test(n))return "wide";if(/shoulder.?width|standard grip|overhand|pronat/i.test(n))return "std";return ""}
+function gripCur(u){if(!gripKind(u))return "";const g=((R()||{}).exGrip||{})[T().slug(u.name)];return g||u.ex.grip&&gripOf(u.ex.grip)||u.ex.grip&&GRIPS[u.ex.grip]&&u.ex.grip||gripOf(u.name)}
+window.F2C_jfGrip=u=>gripCur(u);
+function gripHtml(u){if(!gripKind(u))return "";const g=gripCur(u);
+ return `<div class="jfgr" role="group" aria-label="Grip"><span>Grip</span>${Object.keys(GRIPS).map(k=>`<button type="button" data-jfgr="${k}" class="${g===k?"on":""}">${({wide:"Wide",std:"Standard",neutral:"Neutral",under:"Underhand"})[k]}</button>`).join("")}</div>${g?`<p class="jfmhow">${e_(GRIPS[g][0])}: ${e_(GRIPS[g][1])}</p>`:`<p class="jfmhow">Pick the grip you're using so your numbers line up next time.</p>`}`}
 const mKey=u=>T().slug(u.main||u.name);
 function mList(u){const n=u.main||u.name;for(const m of MTH)if(m[0].test(n))return m[1];return []}
 function mCur(u){const v=((R()||{}).exMethod||{})[mKey(u)];if(!v)return null;if(v.k==="other")return {k:"other",l:v.l,wt:!!v.wt,how:""};const x=mList(u).find(o=>o[0]===v.k);return x?{k:x[0],l:x[1],wt:!!x[2],how:x[3],lib:x[4]||null}:null}
@@ -6727,7 +6737,7 @@ function rx(u){const r=String(u.ex.reps||"");
 function rowHtml(u,w,day,L){const d=progress(u,w,day,L),all=d===u.sets;
  const ph=u.lib?`<img src="${IMG(u.lib)}" alt="" loading="lazy">`:`<span class="jfph">${e_((u.name||"?").trim()[0]||"?")}</span>`;
  return `<div class="jfrow${all?" done":""}" data-jfu="${e_(u.id)}"><span class="jfgrip" data-jfgrip aria-label="Drag to move">⋮⋮</span><span class="jfimg">${ph}</span>
-  <span class="jftx"><b>${e_(shortName(u.name))}</b><small>${u.warm?'<i class="jfwu">Warm-up</i>':""}${e_(rx(u))}${d&&!all?` · ${d}/${u.sets}`:""}</small></span><span class="jfst">${all?"✓":d?`<i style="--p:${Math.round(d/u.sets*100)}"></i>`:""}</span></div>`}
+  <span class="jftx"><b>${e_(shortName(u.name))}</b><small>${u.warm?'<i class="jfwu">Warm-up</i>':""}${e_(rx(u))}${(g=>g&&!gripOf(u.name)?" · "+e_(GRIPS[g][0].replace(/ \(.*\)$/,"").toLowerCase())+" grip":"")(gripCur(u))}${d&&!all?` · ${d}/${u.sets}`:""}</small></span><span class="jfst">${all?"✓":d?`<i style="--p:${Math.round(d/u.sets*100)}"></i>`:""}</span></div>`}
 /* the old card layout stays available (localStorage f2c-jf=0 or f2c-wkcards=1), mainly for the older tests */
 window.F2C_jfOn=()=>{try{return localStorage.getItem("f2c-jf")!=="0"&&localStorage.getItem("f2c-wkcards")!=="1"}catch(e){return true}};
 /* WHOOP box and "done in the track app / outside the app" cards, as the old layout had */
@@ -6801,9 +6811,10 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
    <div class="jftopr"><button type="button" class="jfbtn" data-jfpanel="how" aria-label="How to">ⓘ</button><button type="button" class="jfbtn" data-jfpanel="hist" aria-label="History">≡</button></div>
    <div class="jfseg">${grp.map((x,i)=>`<i class="${i===ix?"on":progress(x,w,day,L)===x.sets?"ok":""}"></i>`).join("")}</div></div>
   <div class="jfbody">
-   <div class="jfhead"><h3>${e_(u.name)}</h3>${pv1&&(pv1.wt||pv1.reps)?`<span class="jflast">Last: ${e_([pv1.wt,pv1.reps].filter(Boolean).join(" × "))}${pv1.mth?` · ${e_(pv1.mth)}`:""}</span>`:""}</div>
+   <div class="jfhead"><h3>${e_(u.name)}</h3>${pv1&&(pv1.wt||pv1.reps)?`<span class="jflast">Last: ${e_([pv1.wt,pv1.reps].filter(Boolean).join(" × "))}${pv1.mth?` · ${e_(pv1.mth)}`:""}${pv1.g&&GRIPS[pv1.g]?` · ${e_(GRIPS[pv1.g][0].replace(/ \(.*\)$/,""))}`:""}</span>`:""}</div>
    <div class="jfmrow"><button type="button" class="jfmth" data-jfpanel="mth"><span style="overflow:hidden;text-overflow:ellipsis">⇄ ${mc?e_(mc.l.replace(/\s*\([^)]*\)\s*$/,"")):"Method: how you're doing it"}</span><small>change</small></button><button type="button" class="jfnoeq" data-jfpanel="noeq">🚫 Don't have the equipment?</button></div>
    ${mc&&mc.how?`<p class="jfmhow">${e_(mc.how)}</p>`:""}
+   ${gripHtml(u)}
    <div class="jfpanel" data-jfp="mth" hidden>${mthPanel(u)}</div>
    <div class="jfpanel" data-jfp="noeq" hidden>${noEqPanel(u)}</div>
    ${CARRY.test(u.name)&&!u.warm?`<div class="jfunit" role="group" aria-label="Log in">${["m","ft","sec"].map(k=>`<button type="button" data-jfunit="${k}" class="${cUnit(u)===k?"on":""}">${UL[k]==="Sec"?"Time":UL[k]}</button>`).join("")}</div>`:""}
@@ -6846,7 +6857,7 @@ async function steps(p){const box=p.querySelector("[data-jfsteps]");if(!box||box
 function setVal(key,f,val){const L=T().LOG();L[key]=L[key]||{};if(val==="")delete L[key][f];else L[key][f]=val;
  if(f==="reps"&&CUR){const u=find(CUR.w,CUR.day,CUR.id);if(u&&CARRY.test(u.name)){if(val==="")delete L[key].u;else L[key].u=cUnit(u)}}}
 function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;const key=row.dataset.jfk,C=cols(u),L=T().LOG();const v=L[key]||{};const was=!!v.done,now=doneBy(C,v);
- if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});{const m=mCur(u);if(m)L[key].mth=m.l;else delete L[key].mth}
+ if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});{const m=mCur(u);if(m)L[key].mth=m.l;else delete L[key].mth;const g=gripCur(u);if(g)L[key].g=g;else delete L[key].g}
   window.F2C_KI=window.F2C_KI||{};F2C_KI[key]={ex:u.name,rest:u.ex.rest,range:u.ex.reps};
   if(!(window.F2C_wkActive&&F2C_wkActive())&&window.F2C_wkBegin){F2C_wkBegin(`w${CUR.w}|${CUR.day}`,u.am?"am":"main");setTimeout(barH,100)}
   T().touch();window.F2C_setChanged&&F2C_setChanged(key);window.F2C_setDone&&F2C_setDone(key,true);maybeFinish();return true}
@@ -6871,7 +6882,7 @@ function logRow(row){const L=T().LOG(),key=row.dataset.jfk,v=L[key]||{};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-jfunit]");if(b&&CUR){const u=find(CUR.w,CUR.day,CUR.id),r=R();r.carryUnit=r.carryUnit||{};r.carryUnit[u.s]=b.dataset.jfunit;T().touch();rerenderScreen();return}
  const c=e.target.closest&&e.target.closest("[data-jfcue]");if(c)c.classList.toggle("open");
  const f=e.target.closest&&e.target.closest("[data-jffold]");if(f){const k=f.dataset.jffold;window._jfShow=window._jfShow||{};window._jfShow[k]=!window._jfShow[k];try{const y=scrollY;T().show("workouts");requestAnimationFrame(()=>scrollTo(0,y))}catch(x){}}});
-document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-jfu],[data-jfback],[data-jfok],[data-jflog],[data-jfgo],[data-jfpanel],[data-jfaddset],[data-jfdelset],[data-jfadd],[data-jfrm],[data-jfmove],[data-jfpick],[data-jfaddgo],[data-jfmth],[data-jfswap],[data-jftmgo],[data-jftmstop],[data-jftmx]");if(!t)return;
+document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.closest("[data-jfu],[data-jfback],[data-jfok],[data-jflog],[data-jfgo],[data-jfpanel],[data-jfaddset],[data-jfdelset],[data-jfadd],[data-jfrm],[data-jfmove],[data-jfpick],[data-jfaddgo],[data-jfmth],[data-jfswap],[data-jfgr],[data-jftmgo],[data-jftmstop],[data-jftmx]");if(!t)return;
  const ui=T().ui;
  if(t.dataset.jfu!=null&&!e.target.closest("[data-jfgrip]")){open(ui.week,ui.day,t.dataset.jfu);return}
  if(t.dataset.jfback!=null){close();return}
@@ -6886,6 +6897,8 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
   T().touch();rerenderScreen();return}
  if(t.dataset.jfmove!=null){const u=find(CUR.w,CUR.day,CUR.id),r=R();r.exSect=r.exSect||{};r.exSect[CUR.day]=r.exSect[CUR.day]||{};r.exSect[CUR.day][u.id]=u.am?"main":"am";T().touch();rerenderScreen();return}
  if(t.dataset.jfrm){if(!confirm("Remove this exercise?"))return;const r=R(),a=r.addEx||{},id=t.dataset.jfrm;["all","wk"].forEach(sc=>{const o=a[sc]||{};for(const k in o)o[k]=(o[k]||[]).filter(x=>x.addId!==id)});T().touch();close();return}
+ if(t.dataset.jfgr){const u=find(CUR.w,CUR.day,CUR.id),r=R(),k=T().slug(u.name);r.exGrip=r.exGrip||{};r.exGrip[k]=t.dataset.jfgr;
+  const L=T().LOG();for(let n=1;n<=u.sets;n++){const x=L[keyOf(u,CUR.w,CUR.day,n)];if(x&&!x.done)x.g=t.dataset.jfgr}T().touch();rerenderScreen();return}
  if(t.dataset.jftmgo!=null){const u=find(CUR.w,CUR.day,CUR.id),tf=tmField(u),row=host().querySelector(".jfset.cur")||host().querySelector(".jfset:not(.done)");if(!tf||!row)return;
   try{window.F2C_beep&&F2C_beep(1,0.01,0.0001)}catch(e){}
   TM={id:u.id,w:CUR.w,day:CUR.day,key:row.dataset.jfk,f:tf.f,unit:tf.unit,target:tmTarget(row,tf.f,tf.unit),t0:Date.now()};try{navigator.wakeLock&&navigator.wakeLock.request("screen").then(l=>TM&&(TM.wl=l)).catch(()=>{})}catch(e){}
@@ -6996,6 +7009,7 @@ body.jfopen .jffoot{bottom:var(--wkbarh,0px)}.jfnav{height:52px;border-radius:14
 /* v2.53.2 (Nicholas, Dec 9 11:41): see every set without scrolling; see the whole workout list with less scrolling */
 const css2=document.createElement("style");css2.textContent=`.jftm{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 10px;border-radius:12px;background:#10243a;border:1px solid #1f4a73;min-width:0}.jftm.run{background:#0d2f2a;border-color:#1f7a6a}.jftm.over{background:#123b1d;border-color:#2fbf5a}
 .jftmclk{font:700 1.9rem/1 ui-monospace,Menlo,monospace;color:#fff;min-width:84px}.jftmlbl{flex:1;min-width:0;font-size:.8rem;color:#a9c2dd;overflow:hidden;text-overflow:ellipsis}.jftmb{flex:none;padding:8px 12px}.jftmx{flex:none;background:none;border:0;color:#9fb0c6;font-size:1.1rem;padding:4px}
+.jfgr{display:flex;align-items:center;gap:5px;margin:0 0 4px;flex-wrap:wrap}.jfgr>span{font-size:.78rem;color:#9fb0c6;margin-right:2px}.jfgr button{padding:5px 9px;border-radius:999px;border:1px solid #2b3a52;background:#101a2a;color:#cfe0f5;font-size:.8rem}.jfgr button.on{background:#22d3ee;border-color:#22d3ee;color:#04202a;font-weight:700}
 .jfmrow{display:flex;flex-direction:column;gap:5px;margin:0 0 6px;min-width:0}.jfmth,.jfnoeq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.jfnoeq{padding:6px 10px;border-radius:10px;border:1px solid #5b3a2b;background:#2a1a14;color:#ffd2b8;font-size:.85rem}
 .jfmth{display:flex;align-items:center;gap:8px;flex:1 1 auto;width:auto;margin:0;padding:7px 10px;border-radius:10px;border:1px solid #2b3a52;background:#152033;color:#dbe7f7;font-size:.9rem;text-align:left;min-width:0}.jfmth small{margin-left:auto;color:#7fb2ff;flex:none}
 .jfmhow{margin:0 0 6px;font-size:.82rem;color:#a9b8cc}.jfmhd{margin:8px 0 2px;font-weight:700}.jfmopts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jfmopts .btn{white-space:normal;text-align:left}
