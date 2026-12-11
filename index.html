@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796948220";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796948409";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -938,7 +938,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=out;else root.F2C_
 
 </script>
 <script>
-const EQUIP=["Bodyweight only / no equipment","Barbell + plates","Power rack / squat rack","Adjustable dumbbells","Fixed dumbbells","Adjustable bench","Cable machine / functional trainer","Pull-up bar","Dip station","Leg press","Hack squat","Leg curl machine","Leg extension machine","Smith machine","Kettlebells","Resistance bands","Suspension trainer (TRX)","Weighted sled","Rower","Bike / air bike","Treadmill","Track or field access","Back extension / GHD","Plate-loaded machines (general)"];
+const EQUIP=["Bodyweight only / no equipment","Barbell + plates","Power rack / squat rack","Adjustable dumbbells","Fixed dumbbells","Adjustable bench","Cable machine / functional trainer","Pull-up bar","Dip station","Leg press","Hack squat","Leg curl machine","Leg extension machine","Smith machine","Kettlebells","Resistance bands","Suspension trainer (TRX)","Weighted sled","Rower","Bike / air bike","Treadmill","Track or field access","Back extension / GHD","Plate-loaded machines (general)","Sit-up / decline ab bench","Stability ball or BOSU","Ab wheel","Dip belt","Weight vest","Plyo box or sturdy step","Stairs at home","Trap bar","EZ curl bar","Landmine","Medicine ball or slam ball","Tib bar or tib machine","Calf block","Foam roller"];
 const FOCUS=["Body change","Health change","Sport","Not sure, recommend for me"];
 const BODY=["Bodybuilding / physique competition","Build muscle","Lose body fat","Lose weight","Tone up / recomposition (lose fat, keep or add muscle)","Get stronger","Gain weight"];
 const AREAS=["Overall body","Use my photos","Arms","Shoulders","Chest","Back","Legs","Glutes","Calves","Core / waist"];
@@ -1023,7 +1023,7 @@ const SECTIONS=[
   {id:"lifts",l:"Recent working weights on key lifts",type:"textarea",wide:1,lvl:"d",h:"e.g. squat 205 x 10, bench 165 x 6, RDL 185 x 10."},
   {id:"otherActivity",l:"Other regular activity",type:"textarea",wide:1,lvl:"d",h:"Sports, running, coaching kids, physical job. Include days."}]},
  {k:"equipment",t:"Equipment",s:"The plan only uses what you have. Not sure what something is called? Add photos in Start here and Claude will identify it and tick the boxes below.",f:[
-  {id:"location",l:"Where you train",type:"select",o:["Home gym","Commercial gym","Both","Home with little or no equipment","Outdoors / park"],lvl:"q"},
+  {id:"location",l:"Where you train",type:"select",o:["Home gym","Commercial gym","Both","Home with little or no equipment","Outdoors / park"],lvl:"q",h:"Home gym: tick every piece below (or add photos and Claude ticks them). The plan only uses what you tick."},
   {id:"equipFoundView",l:"From your gym photos",type:"note",wide:1,lvl:"q",show:a=>!!a.equipFound},
   {id:"equip",l:"Equipment available",type:"multi",o:EQUIP,wide:1,lvl:"q"},
   {id:"dbMax",l:"Heaviest dumbbell (lb)",type:"number",lvl:"d"},
