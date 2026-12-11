@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796948409";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796949002";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -1491,7 +1491,7 @@ SAFETY
 
 TRAINING
 - Build from weekly hard sets per muscle first: start around 10 to 12 for priority muscles and 6 to 8 for maintenance muscles, build about 1 set per week toward 14 to 20 for priorities. Train each muscle at least twice a week. Use the fewest exercises that hit the targets; no exercise stacking.
-- COVERAGE (never skip): every week, every one of these muscle groups gets direct or clear indirect work: chest, shoulders (front, side, rear), lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Weekly hard-set minimums (a helping muscle counts half): muscle gain, physique or bodybuilding: chest, lats, shoulders, quads 10+, upper back, hamstrings, glutes 8+, biceps, triceps, calves, abs 6+, traps 4+, obliques and lower back 3+; under 18: whole-body sessions, every group 2 to 4+ sets and abs 4+; everyone else: big groups 5 to 6+, arms 3+, calves and abs 4+. Abs get direct work (flexion such as sit-ups, crunches, leg raises, plus anti-extension and anti-rotation such as dead bugs, planks, Pallof presses) on 2 to 4 days unless an injury rules flexion out. Before you answer, add up the week per group and fix any group below its minimum.
+- COVERAGE (never skip): every week, every one of these muscle groups gets direct or clear indirect work: chest, shoulders (front, side, rear), lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Weekly hard-set minimums (a helping muscle counts half): muscle gain, physique or bodybuilding: chest, lats, shoulders, quads 10+, upper back, hamstrings, glutes 8+, biceps, triceps, calves, abs 6+, traps 4+, obliques and lower back 3+; under 18: whole-body sessions, every group 2 to 4+ sets and abs 4+; everyone else: big groups 5 to 6+, arms 3+, calves and abs 4+. Muscle gain, physique or bodybuilding also covers what judges see: upper chest 3+ (incline) and mid or lower chest 3+ (flat press, dip or fly), side delts 6+, rear delts 6+, standing calves 4+ and seated calves 3+, adductors 3+ (cable adduction, Copenhagen plank or sumo work). Abs get direct work (flexion such as sit-ups, crunches, leg raises, plus anti-extension and anti-rotation such as dead bugs, planks, Pallof presses) on 2 to 4 days unless an injury rules flexion out. Before you answer, add up the week per group and fix any group below its minimum.
 - Be specific about grip: every pull-up, chin-up, lat pulldown and cable or barbell row names its grip and width in the name and in a "grip" field: "wide" (wide overhand), "std" (shoulder-width overhand), "neutral" (palms facing, V-handle or parallel bars) or "under" (underhand, chin-up). Choose by goal (wide for lat width, neutral or underhand for lower lats and biceps, easier on shoulders) and vary grips across the week.
 - Most sets 1 to 3 reps in reserve; last set of isolation work may go to failure. Compound lifts first.
 - Use ONLY the listed equipment, including anything identified from equipment photos, and respect space limits. With little or no equipment, build an effective home plan: progress with reps, slower eccentrics, pauses, single-leg and single-arm work, and bands; say plainly which goals that setup limits and the single most useful piece of equipment to buy next. Fit sessions in the stated time and days.
@@ -4981,7 +4981,13 @@ function addPicked(){const add=window.F2C_addEx;if(!add||!LIB)return;const n=L.s
 window.F2C_libOpen=()=>{L.detail=null;L.shown=60;draw()};
 /* v2.30.4: photos for plan exercises that didn't come from the library. A hand-checked list of name patterns -> library photo
    (first match wins). No guessing beyond this list: a wrong photo is worse than none. */
-const MATCH=[[/single.?leg.*(romanian|rdl|deadlift)|one.?leg.*deadlift/,"Kettlebell_One-Legged_Deadlift"],[/romanian deadlift|\brdl\b/,"Romanian_Deadlift"],
+const MATCH=[/* v2.57.2 core, flat press, adduction, sprints and more (checked against the library) */
+ [/reverse crunch/,"Decline_Reverse_Crunch"],[/sit.?up/,"Sit-Up"],[/cable crunch/,"Cable_Crunch"],[/decline crunch/,"Decline_Crunch"],[/crunch/,"Crunches"],
+ [/hanging (knee|leg) raise|toes.?to.?bar/,"Hanging_Leg_Raise"],[/knee raise/,"Knee_Hip_Raise_On_Parallel_Bars"],[/lying leg raise|^leg raise/,"Flat_Bench_Lying_Leg_Raise"],[/ab wheel|rollout/,"Ab_Roller"],
+ [/flat.*dumbbell press|dumbbell.*flat.*press|flat dumbbell bench/,"Dumbbell_Bench_Press"],[/hip adduction|cable adduction/,"Cable_Hip_Adduction"],
+ [/(dumbbell|bent.?over).*rear.?delt|rear.?delt.*dumbbell/,"Seated_Bent-Over_Rear_Delt_Raise"],[/external rotation/,"External_Rotation_with_Band"],[/pull.?apart/,"Band_Pull_Apart"],
+ [/superman/,"Superman"],[/push.?up plank|high plank/,"Plank"],[/sprint/,"Wind_Sprints"],[/standing calf raise/,"Calf_Raise_On_A_Dumbbell"],
+ [/single.?leg.*(romanian|rdl|deadlift)|one.?leg.*deadlift/,"Kettlebell_One-Legged_Deadlift"],[/romanian deadlift|\brdl\b/,"Romanian_Deadlift"],
  [/close.?grip.*bench/,"Close-Grip_Barbell_Bench_Press"],[/incline.*(barbell|bench) press|incline barbell/,"Barbell_Incline_Bench_Press_-_Medium_Grip"],[/incline.*dumbbell press|dumbbell.*incline press/,"Incline_Dumbbell_Press"],
  [/dumbbell bench press/,"Dumbbell_Bench_Press"],[/bench press/,"Barbell_Bench_Press_-_Medium_Grip"],
  [/box squat/,"Box_Squat"],[/goblet squat/,"Goblet_Squat"],[/split squat|bulgarian|rear.?foot/,"__split"],[/back squat|barbell squat|^squat/,"Barbell_Squat"],
@@ -4996,7 +5002,7 @@ const MATCH=[[/single.?leg.*(romanian|rdl|deadlift)|one.?leg.*deadlift/,"Kettleb
  [/low.?to.?high.*fly|low cable/,"Low_Cable_Crossover"],[/cable fly|crossover/,"Cable_Crossover"],[/chop/,"Standing_Cable_Wood_Chop"],[/hip flexor stretch/,"Kneeling_Hip_Flexor"],
  [/box jump/,"Front_Box_Jump"],[/broad jump/,"Standing_Long_Jump"],[/leg extension/,"Leg_Extensions"],[/leg curl/,"Lying_Leg_Curls"],[/nordic/,"Natural_Glute_Ham_Raise"],
  [/back extension|hyperextension/,"Hyperextensions_Back_Extensions"],[/lateral (band )?walk|band(ed)? lateral walk/,"Monster_Walk"],[/rowing machine|\brower\b|easy row/,"Rowing_Stationary"],[/\bbike\b/,"Bicycling_Stationary"],
- [/sled push/,"Sled_Push"],[/farmer/,"Farmers_Walk"],[/hanging leg raise/,"Hanging_Leg_Raise"]];
+ [/sled push/,"Sled_Push"],[/farmer/,"Farmers_Walk"],[/hanging leg raise/,"Hanging_Leg_Raise"],[/push.?up/,"Pushups"]];
 window.F2C_libFind=function(name){const n=String(name||"").toLowerCase();if(!n||/warm.?up|cool.?down|kot|knees over toes|:/.test(n))return null;
  for(const [re,id] of MATCH)if(re.test(n))return id==="__split"?(/dumbbell/.test(n)?"Split_Squat_with_Dumbbells":"Split_Squats"):id;return null};
 window.F2C_libImgBtn=function(id,label){if(!id)return "";return `<button type="button" class="libthumb" data-libshow="${e_(id)}" aria-label="Photos and steps for ${e_(label||"")}"><img src="${IMG(id,0)}" alt="" loading="lazy" width="56" height="56"></button>`};
@@ -6511,6 +6517,14 @@ function minsFor(age,gain){
  if(gain)return {chest:10,lats:10,upperback:8,shoulders:10,quads:10,hamstrings:8,glutes:8,biceps:6,triceps:6,calves:6,abs:6,obliques:3,lowerback:3,traps:4,forearms:2};
  return {chest:6,lats:6,upperback:5,shoulders:6,quads:6,hamstrings:5,glutes:5,biceps:3,triceps:3,calves:4,abs:4,obliques:2,lowerback:2,traps:2,forearms:1}}
 window.F2C_planMins=minsFor;
+const REGIONS=[["upperchest",/incline|low.?to.?high/i,/row|curl|walk|raise/i,3,"Upper chest (incline press or low-to-high fly)"],
+ ["midchest",/flat|bench press|\bdips?\b|decline (press|bench press)|push.?up(?! plank)|chest press|pec deck|crossover|(cable|machine) fly/i,/incline|low.?to.?high|plank|tricep/i,3,"Mid and lower chest (flat press, dip or fly)"],
+ ["sidedelt",/lateral raise|side raise|upright row|y.?raise/i,/light lateral/i,6,"Side delts (lateral raises)"],
+ ["reardelt",/rear.?delt|reverse fly|face pull|reverse pec/i,null,6,"Rear delts"],
+ ["calfstand",/calf/i,/seated/i,4,"Standing calf work (gastrocnemius)"],
+ ["calfseat",/seated calf/i,null,3,"Seated calf work (soleus)"],
+ ["adductor",/adduct|copenhagen|sumo/i,/abduct/i,3,"Inner thighs (adductors)"]];
+window.F2C_REGIONS=REGIONS;
 function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per={};
  const week=(plan&&plan.week)||[],title=d=>{const w=week.find(x=>String(x.day).slice(0,3)===d);const pd=days.find(x=>String(x.day).slice(0,3)===d);return ((w&&w.session)||"")+" "+((pd&&pd.title)||"")};
  const a=(rec&&rec.a)||{},age=+a.age||(a.dob?Math.floor((Date.now()-new Date(a.dob))/31557600000):0)||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain|bulk|compet|show|stage|ncaa?bf|nanbf|npc/i.test(JSON.stringify([a.goal,a.bodyGoal,a.goals,a.goalType,a.comp,a.competition,plan&&plan.summary,plan&&plan.realism]));
@@ -6540,6 +6554,10 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  const MIN=minsFor(age,goalMuscle),who=age&&age<18?"for a young athlete":goalMuscle?"for muscle gain":"for all-round strength";
  for(const mu in MIN){const t=grid[mu]?grid[mu].tot:0,m=MIN[mu];if(t>=m-0.25)continue;
   issues.push({lvl:"red",day:"",cov:mu,text:t<0.5?`${NAMES[mu]}: no sets this week. Every muscle group needs work; aim for at least ${m} ${who}.`:`${NAMES[mu]}: only about ${r1(t)} sets this week. Aim for at least ${m} ${who}.`})}
+ /* v2.57.2 stage detail for muscle-gain / physique goals: the 15 groups hide parts judges look at */
+ if(goalMuscle&&!(age&&age<18)){const R2={};days.forEach(pd=>(pd.exercises||[]).forEach(ex=>moves(ex).forEach(m=>{if(m.warm&&!/calf/i.test(m.name))return;const n=m.name;
+   for(const [k,re,not] of REGIONS)if(re.test(n)&&!(not&&not.test(n)))R2[k]=(R2[k]||0)+m.sets})));
+  for(const [k,,,min,txt] of REGIONS)if((R2[k]||0)<min)issues.push({lvl:"red",day:"",cov:k,text:`${txt}: ${Math.round(R2[k]||0)} sets this week, aim for ${min}+ for the stage.`})}
  {const n=DAYS.filter(d=>(per[d].abs||0)+(per[d].obliques||0)>=2).length;if(n<2)issues.push({lvl:"red",day:"",cov:"abs",text:`Abs and obliques are trained on ${n} day${n===1?"":"s"}. Train them directly on 3 to 4 days.`})}
  ["abs","obliques"].forEach(mu=>{const n=DAYS.filter(d=>(per[d][mu]||0)>=2).length;if(n>5)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]} are worked ${n} days a week. 2 to 4 days is plenty.`})});
  const level=issues.some(x=>x.lvl==="red")?"red":issues.length?"yellow":"green";
@@ -6553,7 +6571,7 @@ window.F2C_PLAN_RULES=`WEEK CHECK (the app checks every plan and sends it back i
 - A muscle trained hard (2+ sets on one day and 3+ on the other) must not be trained hard again the next day. About 48 hours between hard sessions for the same muscle. Forearms, abs and obliques are the exception (but abs/obliques at most 4 to 5 days a week).
 - The same exercise only once per day.
 - 10 to 20 hard sets per muscle per week for muscle gain; never over 25.
-- COVERAGE: every one of these gets at least its weekly minimum (a helping muscle counts half a set): chest, shoulders, lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Muscle gain or physique: big muscles 8 to 10+, biceps, triceps, calves and abs 6+, traps 4+, obliques and lower back 3+. Under 18: every group 2 to 4+ (abs 4+), whole-body sessions. Everyone else: big muscles 5 to 6+, arms 3+, calves and abs 4+. Abs and obliques trained directly on 2 to 4 days. No group may be left at zero.
+- COVERAGE: every one of these gets at least its weekly minimum (a helping muscle counts half a set): chest, shoulders, lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Muscle gain or physique: big muscles 8 to 10+, biceps, triceps, calves and abs 6+, traps 4+, obliques and lower back 3+. Under 18: every group 2 to 4+ (abs 4+), whole-body sessions. Everyone else: big muscles 5 to 6+, arms 3+, calves and abs 4+. Abs and obliques trained directly on 2 to 4 days. No group may be left at zero. Muscle gain or physique also needs, each week: upper chest 3+ sets (incline), mid or lower chest 3+ (flat press, dip or fly), side delts 6+ (lateral raises), rear delts 6+, standing calves 4+ and seated calves 3+, adductors 3+ (cable adduction, Copenhagen plank or sumo work).
 - No hard leg day (8+ sets for quads, hamstrings, glutes) the day before sprints, speed, plyometrics or track practice.
 - Include a loaded carry (farmer's walk, 2 to 3 x 30 to 40 m, or 3 x 30 to 60 sec when the space is short, heavy dumbbells, weight is each hand) once a week for adults when equipment allows, counted as traps, grip and core work (it can replace a shrug set).`;
 
@@ -6687,7 +6705,7 @@ function units(w,day){const t=T(),d=t.dayPlan(day),r=R()||{};
   const kind=window.F2C_exKind?F2C_exKind(ex):"load";
   const it=kind==="stretch"&&window.F2C_warmItems?F2C_warmItems(ex):null;
   if(it&&it.length){const rounds=Math.max(1,Math.min(6,n));
-   it.forEach((m,i)=>U.push({id:s+"#"+i,ex,s,name:m.name,how:m.how||"",lib:m.lib||null,kot:!!m.kot,main:m.main||"",move:i,rounds,sets:rounds,warm:true,am:false}))}
+   it.forEach((m,i)=>U.push({id:s+"#"+i,ex,s,name:m.name,how:m.how||"",lib:m.lib||(window.F2C_libFind?F2C_libFind(m.name):null)||null,kot:!!m.kot,main:m.main||"",move:i,rounds,sets:rounds,warm:true,am:false}))}
   else{const am=!!(window.F2C_amTag&&F2C_amTag(ex));U.push({id:s,ex,s,name:ex.name,how:"",lib:ex.lib||(window.F2C_libFind?F2C_libFind(ex.name):null),sets:n,warm:/warm.?up|cool.?down/i.test(ex.name),am,added:!!ex.addId})}});
  const sec=(r.exSect||{})[day]||{},ord=(r.exOrder||{})[day]||[];
  U.forEach((u,i)=>{if(sec[u.id])u.am=sec[u.id]==="am";u.i=i});
@@ -6806,7 +6824,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
  const notes=[u.how,u.ex.notes&&!(u.warm&&u.kot)?u.ex.notes:""].filter(Boolean).join(" ");
  const vid=window.F2C_videos?F2C_videos.videoFor(u.name):{url:"https://www.youtube.com/results?search_query="+encodeURIComponent(u.name+" form shorts")};
  return `<div class="jfx" role="dialog" aria-label="${e_(u.name)}">
-  <div class="jfhero">${(mc&&mc.lib)||u.lib?`<img src="${IMG((mc&&mc.lib)||u.lib)}" alt="">`:`<span class="jfph big">${e_((u.name||"?")[0])}</span>`}
+  <div class="jfhero">${(mc&&mc.lib)||u.lib?`<img src="${IMG((mc&&mc.lib)||u.lib)}" alt="">`:`<a class="jfvid" href="${e_(vid.url)}" target="_blank" rel="noopener"><b>▶</b><span>Watch how to do it</span></a>`}
    <button type="button" class="jfbtn jfback" data-jfback aria-label="Back to the list">‹</button>
    <div class="jftopr"><button type="button" class="jfbtn" data-jfpanel="how" aria-label="How to">ⓘ</button><button type="button" class="jfbtn" data-jfpanel="hist" aria-label="History">≡</button></div>
    <div class="jfseg">${grp.map((x,i)=>`<i class="${i===ix?"on":progress(x,w,day,L)===x.sets?"ok":""}"></i>`).join("")}</div></div>
@@ -7010,6 +7028,7 @@ body.jfopen .jffoot{bottom:var(--wkbarh,0px)}.jfnav{height:52px;border-radius:14
 const css2=document.createElement("style");css2.textContent=`.jftm{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 10px;border-radius:12px;background:#10243a;border:1px solid #1f4a73;min-width:0}.jftm.run{background:#0d2f2a;border-color:#1f7a6a}.jftm.over{background:#123b1d;border-color:#2fbf5a}
 .jftmclk{font:700 1.9rem/1 ui-monospace,Menlo,monospace;color:#fff;min-width:84px}.jftmlbl{flex:1;min-width:0;font-size:.8rem;color:#a9c2dd;overflow:hidden;text-overflow:ellipsis}.jftmb{flex:none;padding:8px 12px}.jftmx{flex:none;background:none;border:0;color:#9fb0c6;font-size:1.1rem;padding:4px}
 .jfgr{display:flex;align-items:center;gap:5px;margin:0 0 4px;flex-wrap:wrap}.jfgr>span{font-size:.78rem;color:#9fb0c6;margin-right:2px}.jfgr button{padding:5px 9px;border-radius:999px;border:1px solid #2b3a52;background:#101a2a;color:#cfe0f5;font-size:.8rem}.jfgr button.on{background:#22d3ee;border-color:#22d3ee;color:#04202a;font-weight:700}
+.jfvid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#0f2640,#16304f);color:#e6f6ff;text-decoration:none}.jfvid b{width:56px;height:56px;border-radius:50%;background:#22d3ee;color:#04202a;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding-left:4px}.jfvid span{font-weight:700}
 .jfmrow{display:flex;flex-direction:column;gap:5px;margin:0 0 6px;min-width:0}.jfmth,.jfnoeq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.jfnoeq{padding:6px 10px;border-radius:10px;border:1px solid #5b3a2b;background:#2a1a14;color:#ffd2b8;font-size:.85rem}
 .jfmth{display:flex;align-items:center;gap:8px;flex:1 1 auto;width:auto;margin:0;padding:7px 10px;border-radius:10px;border:1px solid #2b3a52;background:#152033;color:#dbe7f7;font-size:.9rem;text-align:left;min-width:0}.jfmth small{margin-left:auto;color:#7fb2ff;flex:none}
 .jfmhow{margin:0 0 6px;font-size:.82rem;color:#a9b8cc}.jfmhd{margin:8px 0 2px;font-weight:700}.jfmopts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jfmopts .btn{white-space:normal;text-align:left}

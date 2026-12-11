@@ -68,7 +68,13 @@ function addPicked(){const add=window.F2C_addEx;if(!add||!LIB)return;const n=L.s
 window.F2C_libOpen=()=>{L.detail=null;L.shown=60;draw()};
 /* v2.30.4: photos for plan exercises that didn't come from the library. A hand-checked list of name patterns -> library photo
    (first match wins). No guessing beyond this list: a wrong photo is worse than none. */
-const MATCH=[[/single.?leg.*(romanian|rdl|deadlift)|one.?leg.*deadlift/,"Kettlebell_One-Legged_Deadlift"],[/romanian deadlift|\brdl\b/,"Romanian_Deadlift"],
+const MATCH=[/* v2.57.2 core, flat press, adduction, sprints and more (checked against the library) */
+ [/reverse crunch/,"Decline_Reverse_Crunch"],[/sit.?up/,"Sit-Up"],[/cable crunch/,"Cable_Crunch"],[/decline crunch/,"Decline_Crunch"],[/crunch/,"Crunches"],
+ [/hanging (knee|leg) raise|toes.?to.?bar/,"Hanging_Leg_Raise"],[/knee raise/,"Knee_Hip_Raise_On_Parallel_Bars"],[/lying leg raise|^leg raise/,"Flat_Bench_Lying_Leg_Raise"],[/ab wheel|rollout/,"Ab_Roller"],
+ [/flat.*dumbbell press|dumbbell.*flat.*press|flat dumbbell bench/,"Dumbbell_Bench_Press"],[/hip adduction|cable adduction/,"Cable_Hip_Adduction"],
+ [/(dumbbell|bent.?over).*rear.?delt|rear.?delt.*dumbbell/,"Seated_Bent-Over_Rear_Delt_Raise"],[/external rotation/,"External_Rotation_with_Band"],[/pull.?apart/,"Band_Pull_Apart"],
+ [/superman/,"Superman"],[/push.?up plank|high plank/,"Plank"],[/sprint/,"Wind_Sprints"],[/standing calf raise/,"Calf_Raise_On_A_Dumbbell"],
+ [/single.?leg.*(romanian|rdl|deadlift)|one.?leg.*deadlift/,"Kettlebell_One-Legged_Deadlift"],[/romanian deadlift|\brdl\b/,"Romanian_Deadlift"],
  [/close.?grip.*bench/,"Close-Grip_Barbell_Bench_Press"],[/incline.*(barbell|bench) press|incline barbell/,"Barbell_Incline_Bench_Press_-_Medium_Grip"],[/incline.*dumbbell press|dumbbell.*incline press/,"Incline_Dumbbell_Press"],
  [/dumbbell bench press/,"Dumbbell_Bench_Press"],[/bench press/,"Barbell_Bench_Press_-_Medium_Grip"],
  [/box squat/,"Box_Squat"],[/goblet squat/,"Goblet_Squat"],[/split squat|bulgarian|rear.?foot/,"__split"],[/back squat|barbell squat|^squat/,"Barbell_Squat"],
@@ -83,7 +89,7 @@ const MATCH=[[/single.?leg.*(romanian|rdl|deadlift)|one.?leg.*deadlift/,"Kettleb
  [/low.?to.?high.*fly|low cable/,"Low_Cable_Crossover"],[/cable fly|crossover/,"Cable_Crossover"],[/chop/,"Standing_Cable_Wood_Chop"],[/hip flexor stretch/,"Kneeling_Hip_Flexor"],
  [/box jump/,"Front_Box_Jump"],[/broad jump/,"Standing_Long_Jump"],[/leg extension/,"Leg_Extensions"],[/leg curl/,"Lying_Leg_Curls"],[/nordic/,"Natural_Glute_Ham_Raise"],
  [/back extension|hyperextension/,"Hyperextensions_Back_Extensions"],[/lateral (band )?walk|band(ed)? lateral walk/,"Monster_Walk"],[/rowing machine|\brower\b|easy row/,"Rowing_Stationary"],[/\bbike\b/,"Bicycling_Stationary"],
- [/sled push/,"Sled_Push"],[/farmer/,"Farmers_Walk"],[/hanging leg raise/,"Hanging_Leg_Raise"]];
+ [/sled push/,"Sled_Push"],[/farmer/,"Farmers_Walk"],[/hanging leg raise/,"Hanging_Leg_Raise"],[/push.?up/,"Pushups"]];
 window.F2C_libFind=function(name){const n=String(name||"").toLowerCase();if(!n||/warm.?up|cool.?down|kot|knees over toes|:/.test(n))return null;
  for(const [re,id] of MATCH)if(re.test(n))return id==="__split"?(/dumbbell/.test(n)?"Split_Squat_with_Dumbbells":"Split_Squats"):id;return null};
 window.F2C_libImgBtn=function(id,label){if(!id)return "";return `<button type="button" class="libthumb" data-libshow="${e_(id)}" aria-label="Photos and steps for ${e_(label||"")}"><img src="${IMG(id,0)}" alt="" loading="lazy" width="56" height="56"></button>`};

@@ -94,7 +94,7 @@ function units(w,day){const t=T(),d=t.dayPlan(day),r=R()||{};
   const kind=window.F2C_exKind?F2C_exKind(ex):"load";
   const it=kind==="stretch"&&window.F2C_warmItems?F2C_warmItems(ex):null;
   if(it&&it.length){const rounds=Math.max(1,Math.min(6,n));
-   it.forEach((m,i)=>U.push({id:s+"#"+i,ex,s,name:m.name,how:m.how||"",lib:m.lib||null,kot:!!m.kot,main:m.main||"",move:i,rounds,sets:rounds,warm:true,am:false}))}
+   it.forEach((m,i)=>U.push({id:s+"#"+i,ex,s,name:m.name,how:m.how||"",lib:m.lib||(window.F2C_libFind?F2C_libFind(m.name):null)||null,kot:!!m.kot,main:m.main||"",move:i,rounds,sets:rounds,warm:true,am:false}))}
   else{const am=!!(window.F2C_amTag&&F2C_amTag(ex));U.push({id:s,ex,s,name:ex.name,how:"",lib:ex.lib||(window.F2C_libFind?F2C_libFind(ex.name):null),sets:n,warm:/warm.?up|cool.?down/i.test(ex.name),am,added:!!ex.addId})}});
  const sec=(r.exSect||{})[day]||{},ord=(r.exOrder||{})[day]||[];
  U.forEach((u,i)=>{if(sec[u.id])u.am=sec[u.id]==="am";u.i=i});
@@ -213,7 +213,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
  const notes=[u.how,u.ex.notes&&!(u.warm&&u.kot)?u.ex.notes:""].filter(Boolean).join(" ");
  const vid=window.F2C_videos?F2C_videos.videoFor(u.name):{url:"https://www.youtube.com/results?search_query="+encodeURIComponent(u.name+" form shorts")};
  return `<div class="jfx" role="dialog" aria-label="${e_(u.name)}">
-  <div class="jfhero">${(mc&&mc.lib)||u.lib?`<img src="${IMG((mc&&mc.lib)||u.lib)}" alt="">`:`<span class="jfph big">${e_((u.name||"?")[0])}</span>`}
+  <div class="jfhero">${(mc&&mc.lib)||u.lib?`<img src="${IMG((mc&&mc.lib)||u.lib)}" alt="">`:`<a class="jfvid" href="${e_(vid.url)}" target="_blank" rel="noopener"><b>▶</b><span>Watch how to do it</span></a>`}
    <button type="button" class="jfbtn jfback" data-jfback aria-label="Back to the list">‹</button>
    <div class="jftopr"><button type="button" class="jfbtn" data-jfpanel="how" aria-label="How to">ⓘ</button><button type="button" class="jfbtn" data-jfpanel="hist" aria-label="History">≡</button></div>
    <div class="jfseg">${grp.map((x,i)=>`<i class="${i===ix?"on":progress(x,w,day,L)===x.sets?"ok":""}"></i>`).join("")}</div></div>
@@ -417,6 +417,7 @@ body.jfopen .jffoot{bottom:var(--wkbarh,0px)}.jfnav{height:52px;border-radius:14
 const css2=document.createElement("style");css2.textContent=`.jftm{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 10px;border-radius:12px;background:#10243a;border:1px solid #1f4a73;min-width:0}.jftm.run{background:#0d2f2a;border-color:#1f7a6a}.jftm.over{background:#123b1d;border-color:#2fbf5a}
 .jftmclk{font:700 1.9rem/1 ui-monospace,Menlo,monospace;color:#fff;min-width:84px}.jftmlbl{flex:1;min-width:0;font-size:.8rem;color:#a9c2dd;overflow:hidden;text-overflow:ellipsis}.jftmb{flex:none;padding:8px 12px}.jftmx{flex:none;background:none;border:0;color:#9fb0c6;font-size:1.1rem;padding:4px}
 .jfgr{display:flex;align-items:center;gap:5px;margin:0 0 4px;flex-wrap:wrap}.jfgr>span{font-size:.78rem;color:#9fb0c6;margin-right:2px}.jfgr button{padding:5px 9px;border-radius:999px;border:1px solid #2b3a52;background:#101a2a;color:#cfe0f5;font-size:.8rem}.jfgr button.on{background:#22d3ee;border-color:#22d3ee;color:#04202a;font-weight:700}
+.jfvid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#0f2640,#16304f);color:#e6f6ff;text-decoration:none}.jfvid b{width:56px;height:56px;border-radius:50%;background:#22d3ee;color:#04202a;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding-left:4px}.jfvid span{font-weight:700}
 .jfmrow{display:flex;flex-direction:column;gap:5px;margin:0 0 6px;min-width:0}.jfmth,.jfnoeq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.jfnoeq{padding:6px 10px;border-radius:10px;border:1px solid #5b3a2b;background:#2a1a14;color:#ffd2b8;font-size:.85rem}
 .jfmth{display:flex;align-items:center;gap:8px;flex:1 1 auto;width:auto;margin:0;padding:7px 10px;border-radius:10px;border:1px solid #2b3a52;background:#152033;color:#dbe7f7;font-size:.9rem;text-align:left;min-width:0}.jfmth small{margin-left:auto;color:#7fb2ff;flex:none}
 .jfmhow{margin:0 0 6px;font-size:.82rem;color:#a9b8cc}.jfmhd{margin:8px 0 2px;font-weight:700}.jfmopts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jfmopts .btn{white-space:normal;text-align:left}

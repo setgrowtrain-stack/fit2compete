@@ -44,6 +44,14 @@ function minsFor(age,gain){
  if(gain)return {chest:10,lats:10,upperback:8,shoulders:10,quads:10,hamstrings:8,glutes:8,biceps:6,triceps:6,calves:6,abs:6,obliques:3,lowerback:3,traps:4,forearms:2};
  return {chest:6,lats:6,upperback:5,shoulders:6,quads:6,hamstrings:5,glutes:5,biceps:3,triceps:3,calves:4,abs:4,obliques:2,lowerback:2,traps:2,forearms:1}}
 window.F2C_planMins=minsFor;
+const REGIONS=[["upperchest",/incline|low.?to.?high/i,/row|curl|walk|raise/i,3,"Upper chest (incline press or low-to-high fly)"],
+ ["midchest",/flat|bench press|\bdips?\b|decline (press|bench press)|push.?up(?! plank)|chest press|pec deck|crossover|(cable|machine) fly/i,/incline|low.?to.?high|plank|tricep/i,3,"Mid and lower chest (flat press, dip or fly)"],
+ ["sidedelt",/lateral raise|side raise|upright row|y.?raise/i,/light lateral/i,6,"Side delts (lateral raises)"],
+ ["reardelt",/rear.?delt|reverse fly|face pull|reverse pec/i,null,6,"Rear delts"],
+ ["calfstand",/calf/i,/seated/i,4,"Standing calf work (gastrocnemius)"],
+ ["calfseat",/seated calf/i,null,3,"Seated calf work (soleus)"],
+ ["adductor",/adduct|copenhagen|sumo/i,/abduct/i,3,"Inner thighs (adductors)"]];
+window.F2C_REGIONS=REGIONS;
 function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per={};
  const week=(plan&&plan.week)||[],title=d=>{const w=week.find(x=>String(x.day).slice(0,3)===d);const pd=days.find(x=>String(x.day).slice(0,3)===d);return ((w&&w.session)||"")+" "+((pd&&pd.title)||"")};
  const a=(rec&&rec.a)||{},age=+a.age||(a.dob?Math.floor((Date.now()-new Date(a.dob))/31557600000):0)||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain|bulk|compet|show|stage|ncaa?bf|nanbf|npc/i.test(JSON.stringify([a.goal,a.bodyGoal,a.goals,a.goalType,a.comp,a.competition,plan&&plan.summary,plan&&plan.realism]));
@@ -73,6 +81,10 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  const MIN=minsFor(age,goalMuscle),who=age&&age<18?"for a young athlete":goalMuscle?"for muscle gain":"for all-round strength";
  for(const mu in MIN){const t=grid[mu]?grid[mu].tot:0,m=MIN[mu];if(t>=m-0.25)continue;
   issues.push({lvl:"red",day:"",cov:mu,text:t<0.5?`${NAMES[mu]}: no sets this week. Every muscle group needs work; aim for at least ${m} ${who}.`:`${NAMES[mu]}: only about ${r1(t)} sets this week. Aim for at least ${m} ${who}.`})}
+ /* v2.57.2 stage detail for muscle-gain / physique goals: the 15 groups hide parts judges look at */
+ if(goalMuscle&&!(age&&age<18)){const R2={};days.forEach(pd=>(pd.exercises||[]).forEach(ex=>moves(ex).forEach(m=>{if(m.warm&&!/calf/i.test(m.name))return;const n=m.name;
+   for(const [k,re,not] of REGIONS)if(re.test(n)&&!(not&&not.test(n)))R2[k]=(R2[k]||0)+m.sets})));
+  for(const [k,,,min,txt] of REGIONS)if((R2[k]||0)<min)issues.push({lvl:"red",day:"",cov:k,text:`${txt}: ${Math.round(R2[k]||0)} sets this week, aim for ${min}+ for the stage.`})}
  {const n=DAYS.filter(d=>(per[d].abs||0)+(per[d].obliques||0)>=2).length;if(n<2)issues.push({lvl:"red",day:"",cov:"abs",text:`Abs and obliques are trained on ${n} day${n===1?"":"s"}. Train them directly on 3 to 4 days.`})}
  ["abs","obliques"].forEach(mu=>{const n=DAYS.filter(d=>(per[d][mu]||0)>=2).length;if(n>5)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]} are worked ${n} days a week. 2 to 4 days is plenty.`})});
  const level=issues.some(x=>x.lvl==="red")?"red":issues.length?"yellow":"green";
@@ -86,7 +98,7 @@ window.F2C_PLAN_RULES=`WEEK CHECK (the app checks every plan and sends it back i
 - A muscle trained hard (2+ sets on one day and 3+ on the other) must not be trained hard again the next day. About 48 hours between hard sessions for the same muscle. Forearms, abs and obliques are the exception (but abs/obliques at most 4 to 5 days a week).
 - The same exercise only once per day.
 - 10 to 20 hard sets per muscle per week for muscle gain; never over 25.
-- COVERAGE: every one of these gets at least its weekly minimum (a helping muscle counts half a set): chest, shoulders, lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Muscle gain or physique: big muscles 8 to 10+, biceps, triceps, calves and abs 6+, traps 4+, obliques and lower back 3+. Under 18: every group 2 to 4+ (abs 4+), whole-body sessions. Everyone else: big muscles 5 to 6+, arms 3+, calves and abs 4+. Abs and obliques trained directly on 2 to 4 days. No group may be left at zero.
+- COVERAGE: every one of these gets at least its weekly minimum (a helping muscle counts half a set): chest, shoulders, lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Muscle gain or physique: big muscles 8 to 10+, biceps, triceps, calves and abs 6+, traps 4+, obliques and lower back 3+. Under 18: every group 2 to 4+ (abs 4+), whole-body sessions. Everyone else: big muscles 5 to 6+, arms 3+, calves and abs 4+. Abs and obliques trained directly on 2 to 4 days. No group may be left at zero. Muscle gain or physique also needs, each week: upper chest 3+ sets (incline), mid or lower chest 3+ (flat press, dip or fly), side delts 6+ (lateral raises), rear delts 6+, standing calves 4+ and seated calves 3+, adductors 3+ (cable adduction, Copenhagen plank or sumo work).
 - No hard leg day (8+ sets for quads, hamstrings, glutes) the day before sprints, speed, plyometrics or track practice.
 - Include a loaded carry (farmer's walk, 2 to 3 x 30 to 40 m, or 3 x 30 to 60 sec when the space is short, heavy dumbbells, weight is each hand) once a week for adults when equipment allows, counted as traps, grip and core work (it can replace a shrug set).`;
 
