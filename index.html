@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796949002";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1796949389";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -6634,9 +6634,13 @@ let CUR=null; // open exercise screen {w,day,id}
 const CARRY=/farmer|carry/i;
 const LANE_FT=30;
 function cBase(ex){const r=String(ex.reps||"");return /sec|min|\bs\b/i.test(r)?"sec":/ft|feet/i.test(r)?"ft":"m"}
-function cUnit(u){const r=R()||{};return ((r.carryUnit||{})[u.s])||cBase(u.ex)}
-function toUnit(val,from,to){const n=parseFloat(val);if(!n||from===to)return val;const m=from==="ft"?n/3.281:from==="sec"?n:n;const out=to==="ft"?m*3.281:to==="sec"?m:m;return String(Math.round(out))}
-const UL={m:"Meters",ft:"Feet",sec:"Sec"},US={m:"m",ft:"ft",sec:"sec"};
+/* v2.57.3 Lengths: trips across your own space (rec.laneFt, default 30 ft). Default unit for distance carries. */
+const laneFt=()=>+((R()||{}).laneFt)||LANE_FT;
+function laneTxt(u){const n=num(String(u.ex.reps||"")),b=cBase(u.ex);if(!n||b==="sec")return "One length = walk your space once. Turn under control.";const m=b==="ft"?n/3.281:n,ft=Math.round(m*3.281),lf=laneFt();return `${Math.round(m)} m = ${ft} ft = ${Math.round(ft/lf*2)/2} lengths of ${lf} ft. Turn under control; each turn counts as part of the walk.`}
+function cUnit(u){const r=R()||{};return ((r.carryUnit||{})[u.s])||(cBase(u.ex)==="sec"?"sec":"len")}
+function toUnit(val,from,to,lfFrom){const n=parseFloat(val);if(!n||from===to)return val;const lf=laneFt(),m=from==="ft"?n/3.281:from==="len"?n*(lfFrom||lf)/3.281:n;
+ if(to==="len"){const x=Math.round(m*3.281/lf*2)/2;return String(Math.max(0.5,x))}const out=to==="ft"?m*3.281:m;return String(Math.round(out))}
+const UL={len:"Lengths",m:"Meters",ft:"Feet",sec:"Sec"},US={len:"lengths",m:"m",ft:"ft",sec:"sec"};
 /* v2.53.7 stairs (backward walk): steps on the person's staircase (rec.stairSteps, shared with the old screen) and step height
    (rec.stairRise, inches, default 7) are saved once. Each round logs trips (one trip = up and back down).
    Steps = trips x stairs x 2. Climb = trips x stairs x height. Energy: lifting the body costs mass x 9.81 x climb (J) at about 20%
@@ -6740,7 +6744,7 @@ function prevOf(u,w,day,k,L){const set=String(u.warm&&u.kot?u.move*u.rounds+k:k)
   const sc=v.at||(+p[0].slice(1))*10+(DAYI[p[1]]||0);if(sc>bs){bs=sc;best=v}}
  return best}
 function suggest(u,c,prev,first){if(c.f==="reps"&&CARRY.test(u.name)){const cu=cUnit(u),src=prev&&prev.reps?prev:first&&first.reps?first:null;
-  if(src)return toUnit(src.reps,src.u||cBase(u.ex),cu);return toUnit(num(u.ex.reps),cBase(u.ex),cu)}
+  if(src)return toUnit(src.reps,src.u||cBase(u.ex),cu,src.lf);return toUnit(num(u.ex.reps),cBase(u.ex),cu)}
  if(prev&&prev[c.f])return String(prev[c.f]);if(first&&first[c.f])return String(first[c.f]);
  if(c.f==="wt"&&c.opt)return "BW"; /* v2.53.5: blank = bodyweight (still counted as bodyweight in volume) */
  if(c.f==="reps"){const r=String(u.ex.reps||"");if(u.warm&&!u.kot)return num(r);const m=r.match(/(\d+)\s*(?:-|to)\s*(\d+)/);return m?m[2]:num(r)}
@@ -6750,7 +6754,7 @@ function progress(u,w,day,L){let d=0;for(let k=1;k<=u.sets;k++)if((L[keyOf(u,w,d
 /* ---------- list ---------- */
 const shortName=n=>String(n||"");
 function rx(u){const r=String(u.ex.reps||"");
- if(CARRY.test(u.name)&&!u.warm){const b=cBase(u.ex),n=num(r);if(n&&b==="m"){const ft=Math.round(n*3.281);return `${u.sets} x ${n} m (${ft} ft · ${Math.round(ft/LANE_FT*2)/2} lengths of ${LANE_FT} ft · about ${n} sec)`}}if(u.warm&&u.kot)return `${u.rounds} round${u.rounds>1?"s":""}${u.how?"":""}`;
+ if(CARRY.test(u.name)&&!u.warm){const b=cBase(u.ex),n=num(r);if(n&&b==="m"){const ft=Math.round(n*3.281),lf=laneFt();return `${u.sets} x ${Math.round(ft/lf*2)/2} lengths of your ${lf} ft space (${n} m = ${ft} ft · about ${n} sec)`}}if(u.warm&&u.kot)return `${u.rounds} round${u.rounds>1?"s":""}${u.how?"":""}`;
  if(u.warm)return `${u.sets} x ${r||"go"}`;const unit=/sec|min|\bm\b|yd/i.test(r)?"":" reps";return `${u.sets} x ${r}${unit}`}
 function rowHtml(u,w,day,L){const d=progress(u,w,day,L),all=d===u.sets;
  const ph=u.lib?`<img src="${IMG(u.lib)}" alt="" loading="lazy">`:`<span class="jfph">${e_((u.name||"?").trim()[0]||"?")}</span>`;
@@ -6818,7 +6822,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
  let rows="";let nextOpen=0;const carry={};const XT=lifting(u);
  for(let k=1;k<=u.sets;k++){const key=keyOf(u,w,day,k),v=L[key]||{},pv=prevOf(u,w,day,k,L);if(!v.done&&!nextOpen)nextOpen=k;
   const sug=c=>{let s=suggest(u,c,pv,k>1?L[keyOf(u,w,day,k-1)]:null);if((!s||s==="BW")&&carry[c.f])s=carry[c.f];s=s||"";carry[c.f]=v[c.f]||(s!=="BW"?s:"");return s};
-  rows+=`<div class="jfset${v.done?" done":""}${!v.done&&nextOpen===k?" cur":""}" data-jfk="${e_(key)}" data-n="${k}"><span class="jfn">${k}</span>${C.map(c=>`<input class="jfin" data-f="${c.f}" inputmode="${c.m||"numeric"}" value="${e_(v[c.f]||"")}" placeholder="${e_(sug(c))}" aria-label="${e_(c.l)}, set ${k}">`).join("")}${XT?sel("rir",RIRS,v.rir,"Reps in reserve, set "+k)+sel("t",TEMPOS,v.t,"Tempo used, set "+k):""}<button type="button" class="jfok" data-jfok aria-label="Log set ${k}">✓</button></div>`}
+  rows+=`<div class="jfset${v.done?" done":""}${!v.done&&nextOpen===k?" cur":""}" data-jfk="${e_(key)}" data-n="${k}"><span class="jfn">${k}</span>${C.map(c=>`<input class="jfin" data-f="${c.f}" inputmode="${c.m||"numeric"}" value="${e_(c.f==="reps"&&CARRY.test(u.name)&&v.reps&&v.u&&v.u!==cUnit(u)?toUnit(v.reps,v.u,cUnit(u),v.lf):(v[c.f]||""))}" placeholder="${e_(sug(c))}" aria-label="${e_(c.l)}, set ${k}">`).join("")}${XT?sel("rir",RIRS,v.rir,"Reps in reserve, set "+k)+sel("t",TEMPOS,v.t,"Tempo used, set "+k):""}<button type="button" class="jfok" data-jfok aria-label="Log set ${k}">✓</button></div>`}
  const allDone=!nextOpen,canSets=!(u.warm&&u.kot),xt=lifting(u);
  const pv1=prevOf(u,w,day,1,L);
  const notes=[u.how,u.ex.notes&&!(u.warm&&u.kot)?u.ex.notes:""].filter(Boolean).join(" ");
@@ -6835,7 +6839,8 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
    ${gripHtml(u)}
    <div class="jfpanel" data-jfp="mth" hidden>${mthPanel(u)}</div>
    <div class="jfpanel" data-jfp="noeq" hidden>${noEqPanel(u)}</div>
-   ${CARRY.test(u.name)&&!u.warm?`<div class="jfunit" role="group" aria-label="Log in">${["m","ft","sec"].map(k=>`<button type="button" data-jfunit="${k}" class="${cUnit(u)===k?"on":""}">${UL[k]==="Sec"?"Time":UL[k]}</button>`).join("")}</div>`:""}
+   ${CARRY.test(u.name)&&!u.warm?`<div class="jfunit" role="group" aria-label="Log in">${["len","m","ft","sec"].map(k=>`<button type="button" data-jfunit="${k}" class="${cUnit(u)===k?"on":""}">${UL[k]==="Sec"?"Time":UL[k]}</button>`).join("")}</div>
+    ${cUnit(u)==="len"?`<div class="jflane"><label>Your space <input data-jflane inputmode="decimal" value="${e_((R()||{}).laneFt||"")}" placeholder="${LANE_FT}" aria-label="Length of your walking space in feet"> ft</label><span data-jflanetx>${laneTxt(u)}</span></div>`:""}`:""}
    <div class="jfchips"><span class="jfrest" data-rs="${e_(rs)}">⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
    ${tmHtml(u,nextOpen)}
    ${notes&&!(mc&&mc.how)?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
@@ -6873,7 +6878,7 @@ async function steps(p){const box=p.querySelector("[data-jfsteps]");if(!box||box
 
 /* ---------- logging: numbers in = done ---------- */
 function setVal(key,f,val){const L=T().LOG();L[key]=L[key]||{};if(val==="")delete L[key][f];else L[key][f]=val;
- if(f==="reps"&&CUR){const u=find(CUR.w,CUR.day,CUR.id);if(u&&CARRY.test(u.name)){if(val==="")delete L[key].u;else L[key].u=cUnit(u)}}}
+ if(f==="reps"&&CUR){const u=find(CUR.w,CUR.day,CUR.id);if(u&&CARRY.test(u.name)){if(val==="")delete L[key].u;else{L[key].u=cUnit(u);if(L[key].u==="len")L[key].lf=laneFt();else delete L[key].lf}}}}
 function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;const key=row.dataset.jfk,C=cols(u),L=T().LOG();const v=L[key]||{};const was=!!v.done,now=doneBy(C,v);
  if(now&&!was){L[key]=Object.assign(L[key]||{},{done:true});{const m=mCur(u);if(m)L[key].mth=m.l;else delete L[key].mth;const g=gripCur(u);if(g)L[key].g=g;else delete L[key].g}
   window.F2C_KI=window.F2C_KI||{};F2C_KI[key]={ex:u.name,rest:u.ex.rest,range:u.ex.reps};
@@ -6882,6 +6887,10 @@ function evalRow(row,fromTap){const u=find(CUR.w,CUR.day,CUR.id);if(!u)return;co
  if(!now&&was){L[key].done=false;T().touch();return true}
  T().touch();return false}
 const timers={};
+document.addEventListener("input",e=>{const t0=e.target;if(t0.dataset&&t0.dataset.jflane!=null&&CUR){const r=R(),v=parseFloat(t0.value);if(v>0)r.laneFt=v;else delete r.laneFt;T().touch();
+  const u=find(CUR.w,CUR.day,CUR.id),p=document.querySelector("#jfHost [data-jflanetx]");if(p&&u)p.textContent=laneTxt(u);
+  clearTimeout(window._jfLaneT);window._jfLaneT=setTimeout(()=>{if(CUR&&!document.activeElement.matches("[data-jflane]"))rerenderScreen()},800);return}});
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.jflane!=null&&CUR)rerenderScreen()});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.jfstair&&CUR){const r=R(),v=parseFloat(t.value);if(t.dataset.jfstair==="n"){if(v>0)r.stairSteps=Math.round(v);else delete r.stairSteps}else{if(v>0)r.stairRise=v;else delete r.stairRise}T().touch();
   const p=document.querySelector("#jfHost [data-jfstairtot]"),u=find(CUR.w,CUR.day,CUR.id);if(p&&u)p.innerHTML=stairTxt(stairInfo(u,CUR.w,CUR.day,T().LOG()));return}
  if(t.dataset&&t.dataset.f==="trips"&&CUR)setTimeout(()=>{const p=document.querySelector("#jfHost [data-jfstairtot]"),u=find(CUR.w,CUR.day,CUR.id);if(p&&u)p.innerHTML=stairTxt(stairInfo(u,CUR.w,CUR.day,T().LOG()))},0);
@@ -7029,6 +7038,7 @@ const css2=document.createElement("style");css2.textContent=`.jftm{display:flex;
 .jftmclk{font:700 1.9rem/1 ui-monospace,Menlo,monospace;color:#fff;min-width:84px}.jftmlbl{flex:1;min-width:0;font-size:.8rem;color:#a9c2dd;overflow:hidden;text-overflow:ellipsis}.jftmb{flex:none;padding:8px 12px}.jftmx{flex:none;background:none;border:0;color:#9fb0c6;font-size:1.1rem;padding:4px}
 .jfgr{display:flex;align-items:center;gap:5px;margin:0 0 4px;flex-wrap:wrap}.jfgr>span{font-size:.78rem;color:#9fb0c6;margin-right:2px}.jfgr button{padding:5px 9px;border-radius:999px;border:1px solid #2b3a52;background:#101a2a;color:#cfe0f5;font-size:.8rem}.jfgr button.on{background:#22d3ee;border-color:#22d3ee;color:#04202a;font-weight:700}
 .jfvid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#0f2640,#16304f);color:#e6f6ff;text-decoration:none}.jfvid b{width:56px;height:56px;border-radius:50%;background:#22d3ee;color:#04202a;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding-left:4px}.jfvid span{font-weight:700}
+.jflane{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;font-size:.82rem;color:#a9b8cc}.jflane label{display:flex;align-items:center;gap:6px;color:#dbe7f7}.jflane input{width:64px;padding:6px 8px;border-radius:8px;border:1px solid #2b3a52;background:#0f1726;color:#fff;font-size:1rem}
 .jfmrow{display:flex;flex-direction:column;gap:5px;margin:0 0 6px;min-width:0}.jfmth,.jfnoeq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.jfnoeq{padding:6px 10px;border-radius:10px;border:1px solid #5b3a2b;background:#2a1a14;color:#ffd2b8;font-size:.85rem}
 .jfmth{display:flex;align-items:center;gap:8px;flex:1 1 auto;width:auto;margin:0;padding:7px 10px;border-radius:10px;border:1px solid #2b3a52;background:#152033;color:#dbe7f7;font-size:.9rem;text-align:left;min-width:0}.jfmth small{margin-left:auto;color:#7fb2ff;flex:none}
 .jfmhow{margin:0 0 6px;font-size:.82rem;color:#a9b8cc}.jfmhd{margin:8px 0 2px;font-weight:700}.jfmopts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jfmopts .btn{white-space:normal;text-align:left}
