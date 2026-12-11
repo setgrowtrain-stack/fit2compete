@@ -20,8 +20,12 @@ const MAP=[
  [/trap.?3|\by raise\b/,{traps:1,upperback:.6,shoulders:.3}],
  /* v2.30.6: names that used to land on the wrong rule (Pallof "press" as chest, "fly sprints" as chest, cable "chop" as hops, "easy row" as a cable row, Copenhagen plank "on bench" as bench press) */
  [/copenhagen/,{obliques:1,abs:.3}],
- [/pallof|wood.?chop|cable chop|\bchop\b/,{obliques:1,abs:.5}],
+ /* v2.56: core comes before the chest and press rules ("push-up plank" and "decline bench reverse crunch" used to land on chest) */
+ [/\bneck\b/,{}],
  [/dead bug/,{abs:1,obliques:.4}],
+ [/bird.?dog/,{abs:.6,lowerback:.6,glutes:.3}],
+ [/pallof|wood.?chop|cable chop|\bchop\b|side plank|oblique|russian twist|suitcase|landmine (twist|rotation)|windshield/,{obliques:1,abs:.5}],
+ [/crunch|sit.?up|plank|leg raise|knee raise|knee tuck|toes.?to.?bar|hollow|rollout|ab wheel|\bab\b|\babs\b|\bcore\b|v.?up|mountain climber|flutter kick|l.?sit|jackknife|dragon flag/,{abs:1,obliques:.4}],
  [/easy row|row(ing)?,? zone|zone \d.*\brow/,{lats:1,upperback:.8,traps:.5,quads:.7,hamstrings:.6,glutes:.6,shoulders:.4,biceps:.3}],
  [/sprint|stride|tempo run|\b\d{2,3}\s?m\b|ladder|\b[ab].?skips?\b|event rehearsal/,{quads:.4,hamstrings:.5,glutes:.4,calves:.5}],
  [/lateral (band )?walk|band(ed)? lateral walk|monster walk|band walk/,{glutes:1}],
@@ -49,7 +53,7 @@ const MAP=[
  [/bench|chest press|push.?up|\bdip|incline press|press/,{chest:1,shoulders:.5,triceps:.5}],
  [/pallof|side plank|oblique|russian|woodchop|suitcase/,{obliques:1,abs:.5}],
  [/crunch|sit.?up|plank|dead bug|leg raise|hollow|rollout|\bab\b|abs|core|v.?up|mountain climber/,{abs:1,obliques:.4}],
- [/carry|farmer|dead hang|hang\b|grip/,{forearms:1,traps:.5}],
+ [/carry|farmer|dead hang|hang\b|grip/,{forearms:1,traps:.5,obliques:.3,abs:.2}],
  [/sprint|stride|\brun|jump|bound|\bhops?\b|skip/,{quads:.4,hamstrings:.5,glutes:.4,calves:.5}]
 ];
 function musclesOf(name){const n=String(name||"").toLowerCase();for(const [re,m] of MAP)if(re.test(n))return m;return {}}

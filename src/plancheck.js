@@ -37,9 +37,16 @@ function moves(ex){const n=String(ex.name||""),sets=Math.max(1,Math.min(10,num(e
  if(it&&it.length)return it.map(m=>({name:m.name,sets,warm:true,light:!/calf raise/i.test(m.name)||/light|band|bodyweight|easy/i.test(m.name)}));
  if(/warm.?up|cool.?down|stretch|mobility/i.test(n))return [];
  return [{name:n,sets,warm:false,light:false}]}
+/* weekly minimum hard sets (a helping muscle counts half). Schoenfeld 2017 / Pelland 2024 dose-response: 10+ for growth;
+   NSCA youth position: whole-body, every major group, 2 to 3 days. */
+function minsFor(age,gain){
+ if(age&&age<18)return {chest:4,lats:4,upperback:4,shoulders:4,quads:4,hamstrings:4,glutes:4,biceps:2,triceps:2,calves:3,abs:4,obliques:2,lowerback:2,traps:1,forearms:1};
+ if(gain)return {chest:10,lats:10,upperback:8,shoulders:10,quads:10,hamstrings:8,glutes:8,biceps:6,triceps:6,calves:6,abs:6,obliques:3,lowerback:3,traps:4,forearms:2};
+ return {chest:6,lats:6,upperback:5,shoulders:6,quads:6,hamstrings:5,glutes:5,biceps:3,triceps:3,calves:4,abs:4,obliques:2,lowerback:2,traps:2,forearms:1}}
+window.F2C_planMins=minsFor;
 function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per={};
  const week=(plan&&plan.week)||[],title=d=>{const w=week.find(x=>String(x.day).slice(0,3)===d);const pd=days.find(x=>String(x.day).slice(0,3)===d);return ((w&&w.session)||"")+" "+((pd&&pd.title)||"")};
- const a=(rec&&rec.a)||{},age=+a.age||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain/i.test([a.goal,a.bodyGoal,a.goals,plan&&plan.summary].join(" "));
+ const a=(rec&&rec.a)||{},age=+a.age||(a.dob?Math.floor((Date.now()-new Date(a.dob))/31557600000):0)||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain|bulk|compet|show|stage|ncaa?bf|nanbf|npc/i.test(JSON.stringify([a.goal,a.bodyGoal,a.goals,a.goalType,a.comp,a.competition,plan&&plan.summary,plan&&plan.realism]));
  DAYS.forEach(d=>{per[d]={};});
  days.forEach(pd=>{const d=String(pd.day||"").slice(0,3);if(!per[d])return;const seen={},warmCore={},mainCore={};
   /* a primer, activation or mobility day ("no lifting") is light work: shown, never counted as hard */
@@ -62,11 +69,15 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  for(const mu in grid){const t=grid[mu].tot;if(SMALL.has(mu))continue;
   if(t>25)issues.push({lvl:"red",day:"",text:`${NAMES[mu]}: about ${r1(t)} hard sets this week. Over 20 gives little back and costs recovery.`});
   else if(t>20)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]}: about ${r1(t)} hard sets this week, on the high side (10 to 20 is the usual target).`})}
- if(goalMuscle&&age>=16)MAIN.forEach(mu=>{const t=grid[mu]?grid[mu].tot:0;if(t>0&&t<6)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]}: only about ${r1(t)} hard sets this week. For muscle gain aim for 10 or more.`})});
+ /* v2.56 coverage: every muscle group gets its weekly minimum (the old check only caught too much, never too little or none) */
+ const MIN=minsFor(age,goalMuscle),who=age&&age<18?"for a young athlete":goalMuscle?"for muscle gain":"for all-round strength";
+ for(const mu in MIN){const t=grid[mu]?grid[mu].tot:0,m=MIN[mu];if(t>=m-0.25)continue;
+  issues.push({lvl:"red",day:"",cov:mu,text:t<0.5?`${NAMES[mu]}: no sets this week. Every muscle group needs work; aim for at least ${m} ${who}.`:`${NAMES[mu]}: only about ${r1(t)} sets this week. Aim for at least ${m} ${who}.`})}
+ {const n=DAYS.filter(d=>(per[d].abs||0)+(per[d].obliques||0)>=2).length;if(n<2)issues.push({lvl:"red",day:"",cov:"abs",text:`Abs and obliques are trained on ${n} day${n===1?"":"s"}. Train them directly on 3 to 4 days.`})}
  ["abs","obliques"].forEach(mu=>{const n=DAYS.filter(d=>(per[d][mu]||0)>=2).length;if(n>5)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]} are worked ${n} days a week. 2 to 4 days is plenty.`})});
  const level=issues.some(x=>x.lvl==="red")?"red":issues.length?"yellow":"green";
  issues.sort((x,y)=>(x.lvl==="red"?0:1)-(y.lvl==="red"?0:1));
- return {level,issues,grid,per}}
+ return {level,issues,grid,per,mins:MIN}}
 const r1=n=>Math.round(n*10)/10;const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 window.F2C_planCheck=check;
 window.F2C_PLAN_RULES=`WEEK CHECK (the app checks every plan and sends it back if any of these fail):
@@ -75,6 +86,7 @@ window.F2C_PLAN_RULES=`WEEK CHECK (the app checks every plan and sends it back i
 - A muscle trained hard (2+ sets on one day and 3+ on the other) must not be trained hard again the next day. About 48 hours between hard sessions for the same muscle. Forearms, abs and obliques are the exception (but abs/obliques at most 4 to 5 days a week).
 - The same exercise only once per day.
 - 10 to 20 hard sets per muscle per week for muscle gain; never over 25.
+- COVERAGE: every one of these gets at least its weekly minimum (a helping muscle counts half a set): chest, shoulders, lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Muscle gain or physique: big muscles 8 to 10+, biceps, triceps, calves and abs 6+, traps 4+, obliques and lower back 3+. Under 18: every group 2 to 4+ (abs 4+), whole-body sessions. Everyone else: big muscles 5 to 6+, arms 3+, calves and abs 4+. Abs and obliques trained directly on 2 to 4 days. No group may be left at zero.
 - No hard leg day (8+ sets for quads, hamstrings, glutes) the day before sprints, speed, plyometrics or track practice.
 - Include a loaded carry (farmer's walk, 2 to 3 x 30 to 40 m, or 3 x 30 to 60 sec when the space is short, heavy dumbbells, weight is each hand) once a week for adults when equipment allows, counted as traps, grip and core work (it can replace a shrug set).`;
 
@@ -86,13 +98,13 @@ window.F2C_planCheckRow=function(){try{const c=current();if(!c)return "";LAST=c;
  const reds=c.issues.filter(x=>x.lvl==="red").length,yel=c.issues.length-reds;
  const s=c.level==="green"?"All clear":reds?`${reds} problem${reds>1?"s":""}${askedFor(c)?" · coach fixing":""}`:`${yel} to look at`;
  return `<div class="pilist pcrow"><button type="button" class="pirow" data-plancheck="1"><span class="piic">📋</span><span class="pitx"><b>Week at a glance</b><small><i style="background:${DOT[c.level]}"></i>${e_(s)}</small></span><span class="pich">›</span></button></div>`}catch(e){console.warn("[F2C] plancheck",e);return ""}};
-function sheetHtml(c){const mus=Object.keys(NAMES).filter(m=>c.grid[m]&&c.grid[m].tot>=0.5);
+function sheetHtml(c){const mus=Object.keys(NAMES);
  const cell=n=>{if(!n||n<0.5)return `<td class="pc0">·</td>`;const v=Math.round(n);return `<td class="pc${v>=6?3:v>=3?2:1}">${v}</td>`};
- return `<div id="pcSheet">${c.issues.length?`<ul class="pcis">${c.issues.map(x=>`<li class="${x.lvl}"><i style="background:${DOT[x.lvl]}"></i>${e_(x.text)}</li>`).join("")}</ul>`:`<p class="pcok">✓ All clear. No muscle is worked hard two days in a row, no warm-up move is repeated, and weekly sets are in range.</p>`}
+ return `<div id="pcSheet">${c.issues.length?`<ul class="pcis">${c.issues.map(x=>`<li class="${x.lvl}"><i style="background:${DOT[x.lvl]}"></i>${e_(x.text)}</li>`).join("")}</ul>`:`<p class="pcok">✓ All clear. Every muscle group gets its weekly minimum, no muscle is worked hard two days in a row, no warm-up move is repeated, and weekly sets are in range.</p>`}
  ${c.level==="red"?`<p class="small muted">${askedFor(c)?"These went to your coach as a plan change. It's fixed on the next coach run (within about 3 hours).":"The app sends these to your coach to fix."}</p>`:""}
  <p class="label" style="margin-top:12px">Hard sets per muscle</p>
- <div class="pcwrap"><table class="pctab"><thead><tr><th></th>${DAYS.map(d=>`<th>${d.slice(0,2)}</th>`).join("")}<th>Wk</th></tr></thead><tbody>
- ${mus.map(m=>`<tr><th>${NAMES[m]}</th>${DAYS.map(d=>cell(c.grid[m][d])).join("")}<td class="pctot">${Math.round(c.grid[m].tot)}</td></tr>`).join("")}</tbody></table></div>
+ <div class="pcwrap"><table class="pctab"><thead><tr><th></th>${DAYS.map(d=>`<th>${d.slice(0,2)}</th>`).join("")}<th>Wk</th><th>Min</th></tr></thead><tbody>
+ ${mus.map(m=>{const g=c.grid[m]||{tot:0},mn=(c.mins||{})[m]||0,lo=g.tot<mn-0.25;return `<tr${lo?' class="pclow"':""}><th>${NAMES[m]}</th>${DAYS.map(d=>cell(g[d])).join("")}<td class="pctot">${Math.round(g.tot)}</td><td class="pcmin">${mn}</td></tr>`}).join("")}</tbody></table></div>
  <p class="small muted">Loaded warm-up moves count (the KOT calf raise); light band and bodyweight warm-up moves don't. A helping muscle counts half a set (a row is a full set for lats, half for biceps). Cardio, sprints and drills aren't counted as lifting sets. Two days in a row is checked on hard sets only.</p></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-plancheck]");if(!b)return;const c=current();if(!c)return;
  let hold=document.getElementById("pcHold");if(!hold){hold=document.createElement("div");hold.id="pcHold";hold.hidden=true;document.body.appendChild(hold)}
@@ -106,7 +118,7 @@ async function autoFix(c){try{if(c.level!=="red"||asking||askedFor(c)||!window.F
  asking=true;tried.add(sig(c));const reds=c.issues.filter(x=>x.lvl==="red").map(x=>"- "+x.text).join("\n");
  const change=`The app's week check found these problems in the current plan. Fix each one with the smallest change (move or remove the repeated work; keep everything else the same):\n${reds}\n\n${window.F2C_PLAN_RULES}`;
  await F2C_autoRevise(change,"plancheck");r.planCheckAsked=sig(c);r.planCheckWk=wk;r.planCheckN=n+1;T().touch()}catch(e){console.warn("[F2C] plancheck ask",e)}finally{asking=false}}
-const css=document.createElement("style");css.textContent=`.pcrow{margin:10px 0}.pcrow .pirow{border-top:0}
+const css=document.createElement("style");css.textContent=`.pcrow{margin:10px 0}.pctab tr.pclow th,.pctab tr.pclow .pctot{color:#f87171}.pcmin{color:#7f8ea3;font-size:.75rem}.pcrow .pirow{border-top:0}
 .pcis{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pcis li{display:grid;grid-template-columns:10px 1fr;gap:8px;font-size:.9rem;line-height:1.35}.pcis li i{width:10px;height:10px;border-radius:50%;margin-top:5px}
 .pcok{color:#22c55e;font-weight:600}.pcwrap{overflow-x:auto}.pctab{border-collapse:collapse;width:100%;font-size:.8rem}.pctab th,.pctab td{padding:5px 3px;text-align:center}.pctab tbody th{text-align:left;font-weight:600;white-space:nowrap;padding-right:6px}
 .pctab td.pc0{color:var(--muted);opacity:.5}.pctab td.pc1{background:rgba(34,211,238,.12)}.pctab td.pc2{background:rgba(34,211,238,.28)}.pctab td.pc3{background:rgba(34,211,238,.5);font-weight:700}.pctab td.pctot{font-weight:700;border-left:1px solid var(--line)}`;document.head.appendChild(css);

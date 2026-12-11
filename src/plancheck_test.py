@@ -49,7 +49,7 @@ try:
   # morning note
   pg.evaluate("F2C_T.show('today')");time.sleep(1.5)
   t=pg.locator('.amtoday').inner_text() if pg.locator('.amtoday').count() else ''
-  chk('Fasted is fine' in t and '2 hours' in t,"Today's morning card has the fasted note")
+  chk('fasted is fine' in t.lower() and '2 hours' in t,"Today's morning card has the fasted note")
   pg.evaluate("F2C_T.show('workouts')");time.sleep(1.5)
   chk(pg.locator('#v-workouts .jfnote, #v-workouts .amfast').count()>=1,"Workouts morning section has the fasted note")
   pg.screenshot(path='shots/amnote.png')
