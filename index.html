@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797517889";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797518138";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -2845,6 +2845,7 @@ async function flushSets(){if(!dirty.size||!TOKEN)return;const t=T(),L=t.LOG(),k
  catch(e){keys.forEach(k=>dirty.add(k));clearTimeout(syncT);syncT=setTimeout(flushSets,30e3)}}
 window.addEventListener("pagehide",()=>{if(dirty.size)flushSets()});
 const PL={increase:p=>`⬆ Next time: ${p.next} lb`,build:()=>"Build reps",hold:()=>"Hold the weight",drop:p=>`⬇ Drop to ${p.next} lb`,deload:()=>"Deload: same load",keep:()=>"Keep the load",track:()=>""};
+window.F2C_progOf=s=>X.prog[s]||null;
 window.F2C_chip=function(s){const p=X.prog[s];if(!p||!PL[p.status]||!PL[p.status](p))return `<div class="prog" data-prog="${e_(s)}" hidden></div>`;
  return `<div class="prog prog-${e_(p.status)}" data-prog="${e_(s)}"><b>${e_(PL[p.status](p))}</b><span>${e_(p.reason||"")}</span></div>`};
 function paintChip(s){document.querySelectorAll(`[data-prog="${CSS.escape(s)}"]`).forEach(el=>{const t=document.createElement("div");t.innerHTML=F2C_chip(s);el.replaceWith(t.firstChild)})}
@@ -6776,6 +6777,8 @@ function prevOf(u,w,day,k,L){const set=String(u.warm&&u.kot?u.move*u.rounds+k:k)
  return best}
 function suggest(u,c,prev,first){if(c.f==="reps"&&CARRY.test(u.name)){const cu=cUnit(u),src=prev&&prev.reps?prev:first&&first.reps?first:null;
   if(src)return toUnit(src.reps,src.u||cBase(u.ex),cu,src.lf);return toUnit(num(u.ex.reps),cBase(u.ex),cu)}
+ /* v2.58.2 the progression engine's call (2 sessions at the top of the range = add weight; 3 below = drop) sets the starting weight */
+ if(c.f==="wt"&&!(first&&first.wt)){const p=window.F2C_progOf?F2C_progOf(u.s):null;if(p&&(p.status==="increase"||p.status==="drop")&&+p.next>0)return String(p.next)}
  if(prev&&prev[c.f])return String(prev[c.f]);if(first&&first[c.f])return String(first[c.f]);
  if(c.f==="wt"&&c.opt)return "BW"; /* v2.53.5: blank = bodyweight (still counted as bodyweight in volume) */
  if(c.f==="reps"){const r=String(u.ex.reps||"");if(u.warm&&!u.kot)return num(r);const m=r.match(/(\d+)\s*(?:-|to)\s*(\d+)/);return m?m[2]:num(r)}
@@ -6875,6 +6878,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
    <div class="jfchips"><span class="jfrest" data-rs="${e_(rs)}">⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
    ${tmHtml(u,nextOpen)}
    ${notes&&!(mc&&mc.how)?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
+   ${!u.warm&&window.F2C_chip?F2C_chip(u.s):""}
    <div class="jfpanel" data-jfp="how" hidden><div class="jfsteps" data-jfsteps="${e_((mc&&mc.lib)||u.lib||"")}"></div><p><a href="${e_(vid.url)}" target="_blank" rel="noopener">▶ Watch a video</a></p>
     ${u.added?`<p><button type="button" class="linkbtn small" data-jfrm="${e_(u.ex.addId)}">Remove this exercise</button></p>`:""}
     <p><button type="button" class="linkbtn small" data-jfmove>${u.am?"Move to the workout":"Move to the split part"}</button></p></div>

@@ -117,6 +117,7 @@ async function flushSets(){if(!dirty.size||!TOKEN)return;const t=T(),L=t.LOG(),k
  catch(e){keys.forEach(k=>dirty.add(k));clearTimeout(syncT);syncT=setTimeout(flushSets,30e3)}}
 window.addEventListener("pagehide",()=>{if(dirty.size)flushSets()});
 const PL={increase:p=>`⬆ Next time: ${p.next} lb`,build:()=>"Build reps",hold:()=>"Hold the weight",drop:p=>`⬇ Drop to ${p.next} lb`,deload:()=>"Deload: same load",keep:()=>"Keep the load",track:()=>""};
+window.F2C_progOf=s=>X.prog[s]||null;
 window.F2C_chip=function(s){const p=X.prog[s];if(!p||!PL[p.status]||!PL[p.status](p))return `<div class="prog" data-prog="${e_(s)}" hidden></div>`;
  return `<div class="prog prog-${e_(p.status)}" data-prog="${e_(s)}"><b>${e_(PL[p.status](p))}</b><span>${e_(p.reason||"")}</span></div>`};
 function paintChip(s){document.querySelectorAll(`[data-prog="${CSS.escape(s)}"]`).forEach(el=>{const t=document.createElement("div");t.innerHTML=F2C_chip(s);el.replaceWith(t.firstChild)})}

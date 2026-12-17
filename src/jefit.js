@@ -137,6 +137,8 @@ function prevOf(u,w,day,k,L){const set=String(u.warm&&u.kot?u.move*u.rounds+k:k)
  return best}
 function suggest(u,c,prev,first){if(c.f==="reps"&&CARRY.test(u.name)){const cu=cUnit(u),src=prev&&prev.reps?prev:first&&first.reps?first:null;
   if(src)return toUnit(src.reps,src.u||cBase(u.ex),cu,src.lf);return toUnit(num(u.ex.reps),cBase(u.ex),cu)}
+ /* v2.58.2 the progression engine's call (2 sessions at the top of the range = add weight; 3 below = drop) sets the starting weight */
+ if(c.f==="wt"&&!(first&&first.wt)){const p=window.F2C_progOf?F2C_progOf(u.s):null;if(p&&(p.status==="increase"||p.status==="drop")&&+p.next>0)return String(p.next)}
  if(prev&&prev[c.f])return String(prev[c.f]);if(first&&first[c.f])return String(first[c.f]);
  if(c.f==="wt"&&c.opt)return "BW"; /* v2.53.5: blank = bodyweight (still counted as bodyweight in volume) */
  if(c.f==="reps"){const r=String(u.ex.reps||"");if(u.warm&&!u.kot)return num(r);const m=r.match(/(\d+)\s*(?:-|to)\s*(\d+)/);return m?m[2]:num(r)}
@@ -236,6 +238,7 @@ function screenHtml(u,w,day){const L=T().LOG(),C=cols(u),mc=mCur(u),U=units(w,da
    <div class="jfchips"><span class="jfrest" data-rs="${e_(rs)}">⏱ Rest ${rs}</span><span>${e_(rx(u))}</span>${u.ex.tempo?`<span>${e_(u.ex.tempo)}</span>`:""}${u.warm?'<span class="jfwu">Warm-up</span>':""}</div>
    ${tmHtml(u,nextOpen)}
    ${notes&&!(mc&&mc.how)?`<p class="jfcue" data-jfcue>${e_(notes)}</p>`:""}
+   ${!u.warm&&window.F2C_chip?F2C_chip(u.s):""}
    <div class="jfpanel" data-jfp="how" hidden><div class="jfsteps" data-jfsteps="${e_((mc&&mc.lib)||u.lib||"")}"></div><p><a href="${e_(vid.url)}" target="_blank" rel="noopener">▶ Watch a video</a></p>
     ${u.added?`<p><button type="button" class="linkbtn small" data-jfrm="${e_(u.ex.addId)}">Remove this exercise</button></p>`:""}
     <p><button type="button" class="linkbtn small" data-jfmove>${u.am?"Move to the workout":"Move to the split part"}</button></p></div>
