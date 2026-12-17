@@ -52,6 +52,22 @@ const REGIONS=[["upperchest",/incline|low.?to.?high/i,/row|curl|walk|raise/i,3,"
  ["calfseat",/seated calf/i,null,3,"Seated calf work (soleus)"],
  ["adductor",/adduct|copenhagen|sumo/i,/abduct/i,3,"Inner thighs (adductors)"]];
 window.F2C_REGIONS=REGIONS;
+/* minutes a day takes: lifts = sets x (about 45 s of work + rest: 2 min on big lifts, 75 s on small ones) + 1 min setup;
+   warm-up routines about 1 min per move per round (at least 5); cardio and sprints by their stated minutes (else 15);
+   sport practice is not counted (it isn't lifting time). */
+const BIG=/press|squat|deadlift|\brdl\b|romanian|row\b|pull.?up|chin.?up|leg press|lunge|split squat|hip thrust|dip\b|pulldown/i;
+function lenMin(v){const m=String(v||"").match(/(\d+(\.\d+)?)\s*(hour|hr|h\b)?/i);if(!m)return 0;return m[3]?Math.round(+m[1]*60):+m[1]}
+function dayMinutes(pd){let t=0,ss=false;(pd.exercises||[]).forEach(ex=>{const n=String(ex.name||""),inSS=ss||/superset/i.test(n);ss=/superset with the next/i.test(n);
+  if(/practice|windsteppers|\bmeet\b|game/i.test(n))return;
+  const mv=moves(ex);
+  if(!mv.length){t+=Math.max(5,num(String(ex.reps||"").match(/min/i)?ex.reps:5));return}
+  if(mv.length>1||mv[0].warm){t+=Math.max(5,mv.length*mv[0].sets*1);return}
+  const m=mv[0];
+  if(SKIP.test(n)){const mm=(String(ex.reps||"")+" "+n).match(/(\d+)\s*(?:to\s*\d+\s*)?min/i);t+=mm?+mm[1]:15;return}
+  const slow=/[3-6]\s*sec/i.test(String(ex.tempo||""))?0.25:0,each=/each (leg|side|arm)/i.test(String(ex.reps||""))?1.6:1;
+  t+=m.sets*each*(0.75+slow+(inSS?0.6:(BIG.test(n)?2:1.25)))+1});
+ return Math.round(t)}
+window.F2C_dayMinutes=dayMinutes;
 function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per={};
  const week=(plan&&plan.week)||[],title=d=>{const w=week.find(x=>String(x.day).slice(0,3)===d);const pd=days.find(x=>String(x.day).slice(0,3)===d);return ((w&&w.session)||"")+" "+((pd&&pd.title)||"")};
  const a=(rec&&rec.a)||{},age=+a.age||(a.dob?Math.floor((Date.now()-new Date(a.dob))/31557600000):0)||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain|bulk|compet|show|stage|ncaa?bf|nanbf|npc/i.test(JSON.stringify([a.goal,a.bodyGoal,a.goals,a.goalType,a.comp,a.competition,plan&&plan.summary,plan&&plan.realism]));
@@ -87,9 +103,19 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
   for(const [k,,,min,txt] of REGIONS)if((R2[k]||0)<min)issues.push({lvl:"red",day:"",cov:k,text:`${txt}: ${Math.round(R2[k]||0)} sets this week, aim for ${min}+ for the stage.`})}
  {const n=DAYS.filter(d=>(per[d].abs||0)+(per[d].obliques||0)>=2).length;if(n<2)issues.push({lvl:"red",day:"",cov:"abs",text:`Abs and obliques are trained on ${n} day${n===1?"":"s"}. Train them directly on 3 to 4 days.`})}
  ["abs","obliques"].forEach(mu=>{const n=DAYS.filter(d=>(per[d][mu]||0)>=2).length;if(n>5)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]} are worked ${n} days a week. 2 to 4 days is plenty.`})});
+ /* v2.58 time: each day must fit the time the person said they have (a.length), and lifting days must match a.days */
+ const MINS={};days.forEach(pd=>{const d=String(pd.day).slice(0,3);if(DAYS.indexOf(d)>=0)MINS[d]=dayMinutes(pd)});
+ const capMin=lenMin(a.length);
+ /* research-based sessions run about 4 to 8 main exercises; more is a sign the day should be split or trimmed */
+ days.forEach(pd=>{const d=String(pd.day).slice(0,3),n=(pd.exercises||[]).filter(e=>{const mv=moves(e);return mv.length===1&&!mv[0].warm&&!SKIP.test(e.name)&&!/practice|windsteppers|meet|game/i.test(e.name)}).length;
+  if(n>8)issues.push({lvl:"red",day:d,cov:"count",text:`${d} has ${n} exercises. Keep a session to 4 to 8 main exercises; move or cut the rest.`})});
+ if(capMin)DAYS.forEach(d=>{const m=MINS[d];if(!m)return;if(m>capMin*1.2)issues.push({lvl:"red",day:d,cov:"time",text:`${d} takes about ${m} min; you have ${capMin}. Move some exercises to a shorter day or trim sets.`});else if(m>capMin*1.05)issues.push({lvl:"yellow",day:d,text:`${d} runs about ${m} min, a little over your ${capMin}.`})});
+ {const lifts=DAYS.filter(d=>{const pd=days.find(x=>String(x.day).slice(0,3)===d);return pd&&(pd.exercises||[]).filter(e=>moves(e).some(m=>!m.warm&&!SKIP.test(m.name))).length>=2}),want=+a.days||0;
+  if(want&&lifts.length>want+1)issues.push({lvl:"yellow",day:"",text:`Lifting is on ${lifts.length} days (${lifts.join(", ")}); you said ${want} days a week.`})}
+ {const v=DAYS.filter(d=>{const pd=days.find(x=>String(x.day).slice(0,3)===d);return pd&&(pd.exercises||[]).filter(e=>moves(e).some(m=>!m.warm&&!SKIP.test(m.name))).length>=2}).map(d=>MINS[d]).filter(x=>x>=20);if(v.length>=3){const mx=Math.max(...v),mn=Math.min(...v);if(capMin&&mx>capMin&&mn<capMin*0.6)issues.push({lvl:"yellow",day:"",text:`Days are uneven: the longest is about ${mx} min, the shortest about ${mn}. Spread the work out.`})}}
  const level=issues.some(x=>x.lvl==="red")?"red":issues.length?"yellow":"green";
  issues.sort((x,y)=>(x.lvl==="red"?0:1)-(y.lvl==="red"?0:1));
- return {level,issues,grid,per,mins:MIN}}
+ return {level,issues,grid,per,mins:MIN,minutes:MINS,cap:capMin}}
 const r1=n=>Math.round(n*10)/10;const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 window.F2C_planCheck=check;
 window.F2C_PLAN_RULES=`WEEK CHECK (the app checks every plan and sends it back if any of these fail):
@@ -98,7 +124,7 @@ window.F2C_PLAN_RULES=`WEEK CHECK (the app checks every plan and sends it back i
 - A muscle trained hard (2+ sets on one day and 3+ on the other) must not be trained hard again the next day. About 48 hours between hard sessions for the same muscle. Forearms, abs and obliques are the exception (but abs/obliques at most 4 to 5 days a week).
 - The same exercise only once per day.
 - 10 to 20 hard sets per muscle per week for muscle gain; never over 25.
-- COVERAGE: every one of these gets at least its weekly minimum (a helping muscle counts half a set): chest, shoulders, lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Muscle gain or physique: big muscles 8 to 10+, biceps, triceps, calves and abs 6+, traps 4+, obliques and lower back 3+. Under 18: every group 2 to 4+ (abs 4+), whole-body sessions. Everyone else: big muscles 5 to 6+, arms 3+, calves and abs 4+. Abs and obliques trained directly on 2 to 4 days. No group may be left at zero. Muscle gain or physique also needs, each week: upper chest 3+ sets (incline), mid or lower chest 3+ (flat press, dip or fly), side delts 6+ (lateral raises), rear delts 6+, standing calves 4+ and seated calves 3+, adductors 3+ (cable adduction, Copenhagen plank or sumo work).
+- COVERAGE: every one of these gets at least its weekly minimum (a helping muscle counts half a set): chest, shoulders, lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Muscle gain or physique: big muscles 8 to 10+, biceps, triceps, calves and abs 6+, traps 4+, obliques and lower back 3+. Under 18: every group 2 to 4+ (abs 4+), whole-body sessions. Everyone else: big muscles 5 to 6+, arms 3+, calves and abs 4+. Abs and obliques trained directly on 2 to 4 days. No group may be left at zero. TIME: every day fits the time they said they have (count about 45 s per set plus rest: 2 min on big lifts, 75 s on small ones, 1 min setup per exercise, plus warm-up and cardio minutes); lifting days match the days a week they said; spread the work so days are about even. The stated time covers the whole day, split part and cardio included. 4 to 8 main exercises a day. Muscle gain or physique also needs, each week: upper chest 3+ sets (incline), mid or lower chest 3+ (flat press, dip or fly), side delts 6+ (lateral raises), rear delts 6+, standing calves 4+ and seated calves 3+, adductors 3+ (cable adduction, Copenhagen plank or sumo work).
 - No hard leg day (8+ sets for quads, hamstrings, glutes) the day before sprints, speed, plyometrics or track practice.
 - Include a loaded carry (farmer's walk, 2 to 3 x 30 to 40 m, or 3 x 30 to 60 sec when the space is short, heavy dumbbells, weight is each hand) once a week for adults when equipment allows, counted as traps, grip and core work (it can replace a shrug set).`;
 
@@ -114,6 +140,7 @@ function sheetHtml(c){const mus=Object.keys(NAMES);
  const cell=n=>{if(!n||n<0.5)return `<td class="pc0">·</td>`;const v=Math.round(n);return `<td class="pc${v>=6?3:v>=3?2:1}">${v}</td>`};
  return `<div id="pcSheet">${c.issues.length?`<ul class="pcis">${c.issues.map(x=>`<li class="${x.lvl}"><i style="background:${DOT[x.lvl]}"></i>${e_(x.text)}</li>`).join("")}</ul>`:`<p class="pcok">✓ All clear. Every muscle group gets its weekly minimum, no muscle is worked hard two days in a row, no warm-up move is repeated, and weekly sets are in range.</p>`}
  ${c.level==="red"?`<p class="small muted">${askedFor(c)?"These went to your coach as a plan change. It's fixed on the next coach run (within about 3 hours).":"The app sends these to your coach to fix."}</p>`:""}
+ ${c.minutes&&Object.keys(c.minutes).length?`<p class="label" style="margin-top:12px">About how long each day takes${c.cap?` (you have ${c.cap} min)`:""}</p><div class="pcwrap"><table class="pctab"><tbody><tr>${DAYS.map(d=>`<th>${d.slice(0,2)}</th>`).join("")}</tr><tr>${DAYS.map(d=>{const m=c.minutes[d];return `<td class="${m&&c.cap&&m>c.cap*1.2?"pclowc":""}">${m?m:"·"}</td>`}).join("")}</tr></tbody></table></div>`:""}
  <p class="label" style="margin-top:12px">Hard sets per muscle</p>
  <div class="pcwrap"><table class="pctab"><thead><tr><th></th>${DAYS.map(d=>`<th>${d.slice(0,2)}</th>`).join("")}<th>Wk</th><th>Min</th></tr></thead><tbody>
  ${mus.map(m=>{const g=c.grid[m]||{tot:0},mn=(c.mins||{})[m]||0,lo=g.tot<mn-0.25;return `<tr${lo?' class="pclow"':""}><th>${NAMES[m]}</th>${DAYS.map(d=>cell(g[d])).join("")}<td class="pctot">${Math.round(g.tot)}</td><td class="pcmin">${mn}</td></tr>`}).join("")}</tbody></table></div>
@@ -130,7 +157,7 @@ async function autoFix(c){try{if(c.level!=="red"||asking||askedFor(c)||!window.F
  asking=true;tried.add(sig(c));const reds=c.issues.filter(x=>x.lvl==="red").map(x=>"- "+x.text).join("\n");
  const change=`The app's week check found these problems in the current plan. Fix each one with the smallest change (move or remove the repeated work; keep everything else the same):\n${reds}\n\n${window.F2C_PLAN_RULES}`;
  await F2C_autoRevise(change,"plancheck");r.planCheckAsked=sig(c);r.planCheckWk=wk;r.planCheckN=n+1;T().touch()}catch(e){console.warn("[F2C] plancheck ask",e)}finally{asking=false}}
-const css=document.createElement("style");css.textContent=`.pcrow{margin:10px 0}.pctab tr.pclow th,.pctab tr.pclow .pctot{color:#f87171}.pcmin{color:#7f8ea3;font-size:.75rem}.pcrow .pirow{border-top:0}
+const css=document.createElement("style");css.textContent=`.pcrow{margin:10px 0}.pctab tr.pclow th,.pctab tr.pclow .pctot{color:#f87171}.pcmin{color:#7f8ea3;font-size:.75rem}.pctab td.pclowc{color:#f87171;font-weight:700}.pcrow .pirow{border-top:0}
 .pcis{list-style:none;margin:0;padding:0;display:grid;gap:8px}.pcis li{display:grid;grid-template-columns:10px 1fr;gap:8px;font-size:.9rem;line-height:1.35}.pcis li i{width:10px;height:10px;border-radius:50%;margin-top:5px}
 .pcok{color:#22c55e;font-weight:600}.pcwrap{overflow-x:auto}.pctab{border-collapse:collapse;width:100%;font-size:.8rem}.pctab th,.pctab td{padding:5px 3px;text-align:center}.pctab tbody th{text-align:left;font-weight:600;white-space:nowrap;padding-right:6px}
 .pctab td.pc0{color:var(--muted);opacity:.5}.pctab td.pc1{background:rgba(34,211,238,.12)}.pctab td.pc2{background:rgba(34,211,238,.28)}.pctab td.pc3{background:rgba(34,211,238,.5);font-weight:700}.pctab td.pctot{font-weight:700;border-left:1px solid var(--line)}`;document.head.appendChild(css);
