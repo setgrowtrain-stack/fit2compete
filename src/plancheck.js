@@ -46,6 +46,14 @@ function minsFor(age,gain){
  if(gain)return {chest:10,lats:10,upperback:8,shoulders:10,quads:10,hamstrings:8,glutes:8,biceps:8,triceps:8,calves:8,abs:6,obliques:3,lowerback:3,traps:4,forearms:2};
  return {chest:6,lats:6,upperback:5,shoulders:6,quads:6,hamstrings:5,glutes:5,biceps:3,triceps:3,calves:4,abs:4,obliques:2,lowerback:2,traps:2,forearms:1}}
 window.F2C_planMins=minsFor;
+/* v2.60 effort level (a.effort: Essential / Standard / Max) scales the weekly targets; focus areas (a.bodyAreas) get 4 more sets */
+const EFF={Essential:0.7,Standard:1,Max:1.3},FOCUSM={Arms:["biceps","triceps"],Shoulders:["shoulders"],Chest:["chest"],Back:["lats","upperback"],Legs:["quads","hamstrings"],Glutes:["glutes"],Calves:["calves"],"Core / waist":["abs","obliques"]};
+function effortOf(a){const e=String((a&&a.effort)||"");return /max/i.test(e)?"Max":/essential/i.test(e)?"Essential":"Standard"}
+function applyEffort(M,a,age){const f=EFF[effortOf(a)]*(age&&age<18&&effortOf(a)==="Max"?0.9:1),out={};
+ for(const k in M)out[k]=Math.max(1,Math.min(20,Math.round(M[k]*f)));
+ const areas=[].concat((a&&a.bodyAreas)||[]);areas.forEach(x=>(FOCUSM[x]||[]).forEach(mu=>{if(out[mu]!=null)out[mu]=Math.min(20,out[mu]+(age&&age<18?2:4))}));
+ return out}
+window.F2C_effortOf=effortOf;
 const REGIONS=[["upperchest",/incline|low.?to.?high/i,/row|curl|walk|raise/i,3,"Upper chest (incline press or low-to-high fly)"],
  ["midchest",/flat|bench press|\bdips?\b|decline (press|bench press)|push.?up(?! plank)|chest press|pec deck|crossover|(cable|machine) fly/i,/incline|low.?to.?high|plank|tricep/i,3,"Mid and lower chest (flat press, dip or fly)"],
  ["sidedelt",/lateral raise|side raise|upright row|y.?raise/i,/light lateral/i,6,"Side delts (lateral raises)"],
@@ -72,7 +80,7 @@ function dayMinutes(pd){let t=0,ss=false;(pd.exercises||[]).forEach(ex=>{const n
 window.F2C_dayMinutes=dayMinutes;
 function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per={};
  const week=(plan&&plan.week)||[],title=d=>{const w=week.find(x=>String(x.day).slice(0,3)===d);const pd=days.find(x=>String(x.day).slice(0,3)===d);return ((w&&w.session)||"")+" "+((pd&&pd.title)||"")};
- const a=(rec&&rec.a)||{},age=+a.age||(a.dob?Math.floor((Date.now()-new Date(a.dob))/31557600000):0)||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain|bulk|compet|show|stage|ncaa?bf|nanbf|npc/i.test(JSON.stringify([a.goal,a.bodyGoal,a.goals,a.goalType,a.comp,a.competition,plan&&plan.summary,plan&&plan.realism]));
+ const a=(rec&&rec.a)||{},age=+a.age||(a.dob?Math.floor((Date.now()-new Date(a.dob))/31557600000):0)||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain|bulk|compet|show|stage|ncaa?bf|nanbf|npc/i.test(JSON.stringify([a.goal,a.bodyGoal,a.bodyGoals,a.goals,a.goalType,a.goalNotes,a.comp,a.competition,plan&&plan.summary,plan&&plan.realism]));
  DAYS.forEach(d=>{per[d]={};});
  days.forEach(pd=>{const d=String(pd.day||"").slice(0,3);if(!per[d])return;const seen={},warmCore={},mainCore={};
   /* a primer, activation or mobility day ("no lifting") is light work: shown, never counted as hard */
@@ -96,8 +104,8 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
   if(t>25)issues.push({lvl:"red",day:"",text:`${NAMES[mu]}: about ${r1(t)} hard sets this week. Over 20 gives little back and costs recovery.`});
   else if(t>20)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]}: about ${r1(t)} hard sets this week, on the high side (10 to 20 is the usual target).`})}
  /* v2.56 coverage: every muscle group gets its weekly minimum (the old check only caught too much, never too little or none) */
- const stage=goalMuscle&&/physique|bodybuild|compet|show|stage|nanbf|npc|ncaa?bf/i.test(JSON.stringify([a.goal,a.bodyGoal,a.goals,a.goalType,a.comp,a.competition,a.division,plan&&plan.summary,plan&&plan.realism]));
- const MIN=minsFor(age,stage&&!(age&&age<18)?"stage":goalMuscle),who=age&&age<18?"for a young athlete":stage?"for the stage":goalMuscle?"for muscle gain":"for all-round strength";
+ const stage=goalMuscle&&/physique|bodybuild|compet|show|stage|nanbf|npc|ncaa?bf/i.test(JSON.stringify([a.goal,a.bodyGoal,a.bodyGoals,a.goals,a.goalType,a.goalNotes,a.comp,a.competition,a.division,plan&&plan.summary,plan&&plan.realism]));
+ const MIN=applyEffort(minsFor(age,stage&&!(age&&age<18)?"stage":goalMuscle),a,age),who=age&&age<18?"for a young athlete":stage?"for the stage":goalMuscle?"for muscle gain":"for all-round strength";
  for(const mu in MIN){const t=grid[mu]?grid[mu].tot:0,m=MIN[mu];if(t>=m-0.25)continue;
   issues.push({lvl:"red",day:"",cov:mu,text:t<0.5?`${NAMES[mu]}: no sets this week. Every muscle group needs work; aim for at least ${m} ${who}.`:`${NAMES[mu]}: only about ${r1(t)} sets this week. Aim for at least ${m} ${who}.`})}
  /* v2.59 each muscle trained on 2+ days for muscle gain (2 sessions beat 1 for the same weekly sets: Schoenfeld, Ogborn and Krieger 2016) */
@@ -118,6 +126,8 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  {const lifts=DAYS.filter(d=>{const pd=days.find(x=>String(x.day).slice(0,3)===d);return pd&&(pd.exercises||[]).filter(e=>moves(e).some(m=>!m.warm&&!SKIP.test(m.name))).length>=2}),want=+a.days||0;
   if(want&&lifts.length>want+1)issues.push({lvl:"yellow",day:"",text:`Lifting is on ${lifts.length} days (${lifts.join(", ")}); you said ${want} days a week.`})}
  {const v=DAYS.filter(d=>{const pd=days.find(x=>String(x.day).slice(0,3)===d);return pd&&(pd.exercises||[]).filter(e=>moves(e).some(m=>!m.warm&&!SKIP.test(m.name))).length>=2}).map(d=>MINS[d]).filter(x=>x>=20);if(v.length>=3){const mx=Math.max(...v),mn=Math.min(...v);if(capMin&&mx>capMin&&mn<capMin*0.6)issues.push({lvl:"yellow",day:"",text:`Days are uneven: the longest is about ${mx} min, the shortest about ${mn}. Spread the work out.`})}}
+ {const need=Object.values(MIN).reduce((x,y)=>x+y,0)*0.6*2.3,days=+a.days||0,have=days*capMin;
+  if(days&&need>have*0.9)issues.push({lvl:"yellow",day:"",text:`${effortOf(a)} level needs about ${Math.round(need/days+8)} min a session on your ${days} days; you set ${capMin}. Add time or choose a lower level.`})}
  const level=issues.some(x=>x.lvl==="red")?"red":issues.length?"yellow":"green";
  issues.sort((x,y)=>(x.lvl==="red"?0:1)-(y.lvl==="red"?0:1));
  return {level,issues,grid,per,mins:MIN,minutes:MINS,cap:capMin}}

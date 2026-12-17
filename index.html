@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797518829";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797519646";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -1014,6 +1014,7 @@ const SECTIONS=[
  {k:"training",t:"Training background",s:"Where you are starting from.",f:[
   {id:"days",l:"Days per week available to lift",type:"select",o:["2","3","4","5","6"],req:1,lvl:"q"},
   {id:"level",l:"Experience",type:"select",o:["Beginner (under 1 year)","Intermediate (1 to 3 years)","Advanced (3+ years)","Returning after a long break"],lvl:"q"},
+  {id:"effort",l:"How much do you want to put in?",type:"select",o:["Essential","Standard","Max"],req:1,lvl:"q",h:"Essential: shortest sessions, about 6 to 8 hard sets per muscle a week, simple eating targets. Standard (most people): about 10 to 12 sets per muscle, more for your focus areas, daily calorie and protein targets. Max: 13 to 20 sets per muscle, every muscle 2 to 3 times a week, protein at every meal and weekly diet adjustments; needs the most time, sleep and recovery."},
   {id:"length",l:"Time per session",type:"select",o:["30 min","45 min","60 min","75 min","90 min","2 hours"],req:1,lvl:"q",h:"The most time you have on a training day, warm-up and cardio included. Every day of your plan fits inside it."},
   {id:"years",l:"Years of consistent lifting",type:"number",lvl:"d"},
   {id:"timeOfDay",l:"Usual training start time",type:"text",h:"e.g. 2:30 PM. Pre-workout supplements are timed from this.",lvl:"q"},
@@ -1493,6 +1494,7 @@ TRAINING
 - Build from weekly hard sets per muscle first: start around 10 to 12 for priority muscles and 6 to 8 for maintenance muscles, build about 1 set per week toward 14 to 20 for priorities. Train each muscle at least twice a week. Use the fewest exercises that hit the targets; no exercise stacking.
 - COVERAGE (never skip): every week, every one of these muscle groups gets direct or clear indirect work: chest, shoulders (front, side, rear), lats, upper back, traps, biceps, triceps, forearms, abs, obliques, lower back, glutes, quads, hamstrings, calves. Weekly hard-set minimums (a helping muscle counts half). Bodybuilding or physique show (these are stage targets, not extras): chest, lats, shoulders, quads 12+, upper back, hamstrings, glutes, biceps, triceps, calves 10+, abs 8+, traps 6+, obliques and lower back 4+, and every one of those on 2+ days a week with direct work for arms, calves and delts twice a week; reach them inside the time limit with antagonist supersets (press with pull, curl with triceps) before cutting anything. Plain muscle gain: chest, lats, shoulders, quads 10+, upper back, hamstrings, glutes, biceps, triceps, calves 8+, abs 6+, traps 4+, obliques and lower back 3+, each big muscle on 2+ days; under 18: whole-body sessions, every group 2 to 4+ sets and abs 4+; everyone else: big groups 5 to 6+, arms 3+, calves and abs 4+. Muscle gain, physique or bodybuilding also covers what judges see: upper chest 3+ (incline) and mid or lower chest 3+ (flat press, dip or fly), side delts 6+, rear delts 6+, standing calves 4+ and seated calves 3+, adductors 3+ (cable adduction, Copenhagen plank or sumo work). Abs get direct work (flexion such as sit-ups, crunches, leg raises, plus anti-extension and anti-rotation such as dead bugs, planks, Pallof presses) on 2 to 4 days unless an injury rules flexion out. Before you answer, add up the week per group and fix any group below its minimum.
 - Be specific about grip: every pull-up, chin-up, lat pulldown and cable or barbell row names its grip and width in the name and in a "grip" field: "wide" (wide overhand), "std" (shoulder-width overhand), "neutral" (palms facing, V-handle or parallel bars) or "under" (underhand, chin-up). Choose by goal (wide for lat width, neutral or underhand for lower lats and biceps, easier on shoulders) and vary grips across the week.
+- EFFORT LEVEL (effort): Essential = about 70% of the weekly set targets, fewest exercises, simple eating targets (calories and protein most days). Standard (default) = the targets as written, daily calorie and protein targets. Max = about 130% of the targets (never over 20 hard sets per muscle), every muscle 2 to 3 times a week, protein at every meal, meal timing around training and weekly adjustments by weight and photo trend. Focus areas (bodyAreas) get about 4 more weekly sets than the level's target (2 for under 18). In the summary, say in one line what the chosen level means for them, and if their days and time can't hold it, say which level fits and what time the chosen one needs.
 - TIME AND DAYS (check before you answer): lift on the number of days a week they said (sport practice days are fixed; put lifting around them). Every day must fit their stated time per session: count about 45 s per set plus rest (2 min on big compound lifts, 75 s on isolation), 1 min setup per exercise, plus warm-up and cardio minutes. If the weekly sets don't fit, use supersets of unrelated small muscles, then trim the lowest-priority isolation sets, never a muscle group's minimum. Spread work so days are about even, and say the estimated minutes per day in the summary. The stated time is the whole day: warm-up, lifting, cardio and any optional split part together (the split part is moved out of the day, not added on). Each day has 4 to 8 main exercises (a warm-up routine counts as one); pair unrelated small muscles as supersets ("superset with the next exercise") to save time; no more than about 10 hard sets for one muscle in one session.
 - Most sets 1 to 3 reps in reserve; last set of isolation work may go to failure. Compound lifts first.
 - Use ONLY the listed equipment, including anything identified from equipment photos, and respect space limits. With little or no equipment, build an effective home plan: progress with reps, slower eccentrics, pauses, single-leg and single-arm work, and bands; say plainly which goals that setup limits and the single most useful piece of equipment to buy next. Fit sessions in the stated time and days.
@@ -6521,6 +6523,14 @@ function minsFor(age,gain){
  if(gain)return {chest:10,lats:10,upperback:8,shoulders:10,quads:10,hamstrings:8,glutes:8,biceps:8,triceps:8,calves:8,abs:6,obliques:3,lowerback:3,traps:4,forearms:2};
  return {chest:6,lats:6,upperback:5,shoulders:6,quads:6,hamstrings:5,glutes:5,biceps:3,triceps:3,calves:4,abs:4,obliques:2,lowerback:2,traps:2,forearms:1}}
 window.F2C_planMins=minsFor;
+/* v2.60 effort level (a.effort: Essential / Standard / Max) scales the weekly targets; focus areas (a.bodyAreas) get 4 more sets */
+const EFF={Essential:0.7,Standard:1,Max:1.3},FOCUSM={Arms:["biceps","triceps"],Shoulders:["shoulders"],Chest:["chest"],Back:["lats","upperback"],Legs:["quads","hamstrings"],Glutes:["glutes"],Calves:["calves"],"Core / waist":["abs","obliques"]};
+function effortOf(a){const e=String((a&&a.effort)||"");return /max/i.test(e)?"Max":/essential/i.test(e)?"Essential":"Standard"}
+function applyEffort(M,a,age){const f=EFF[effortOf(a)]*(age&&age<18&&effortOf(a)==="Max"?0.9:1),out={};
+ for(const k in M)out[k]=Math.max(1,Math.min(20,Math.round(M[k]*f)));
+ const areas=[].concat((a&&a.bodyAreas)||[]);areas.forEach(x=>(FOCUSM[x]||[]).forEach(mu=>{if(out[mu]!=null)out[mu]=Math.min(20,out[mu]+(age&&age<18?2:4))}));
+ return out}
+window.F2C_effortOf=effortOf;
 const REGIONS=[["upperchest",/incline|low.?to.?high/i,/row|curl|walk|raise/i,3,"Upper chest (incline press or low-to-high fly)"],
  ["midchest",/flat|bench press|\bdips?\b|decline (press|bench press)|push.?up(?! plank)|chest press|pec deck|crossover|(cable|machine) fly/i,/incline|low.?to.?high|plank|tricep/i,3,"Mid and lower chest (flat press, dip or fly)"],
  ["sidedelt",/lateral raise|side raise|upright row|y.?raise/i,/light lateral/i,6,"Side delts (lateral raises)"],
@@ -6547,7 +6557,7 @@ function dayMinutes(pd){let t=0,ss=false;(pd.exercises||[]).forEach(ex=>{const n
 window.F2C_dayMinutes=dayMinutes;
 function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per={};
  const week=(plan&&plan.week)||[],title=d=>{const w=week.find(x=>String(x.day).slice(0,3)===d);const pd=days.find(x=>String(x.day).slice(0,3)===d);return ((w&&w.session)||"")+" "+((pd&&pd.title)||"")};
- const a=(rec&&rec.a)||{},age=+a.age||(a.dob?Math.floor((Date.now()-new Date(a.dob))/31557600000):0)||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain|bulk|compet|show|stage|ncaa?bf|nanbf|npc/i.test(JSON.stringify([a.goal,a.bodyGoal,a.goals,a.goalType,a.comp,a.competition,plan&&plan.summary,plan&&plan.realism]));
+ const a=(rec&&rec.a)||{},age=+a.age||(a.dob?Math.floor((Date.now()-new Date(a.dob))/31557600000):0)||0,goalMuscle=/muscle|physique|bodybuild|hypertroph|size|gain|bulk|compet|show|stage|ncaa?bf|nanbf|npc/i.test(JSON.stringify([a.goal,a.bodyGoal,a.bodyGoals,a.goals,a.goalType,a.goalNotes,a.comp,a.competition,plan&&plan.summary,plan&&plan.realism]));
  DAYS.forEach(d=>{per[d]={};});
  days.forEach(pd=>{const d=String(pd.day||"").slice(0,3);if(!per[d])return;const seen={},warmCore={},mainCore={};
   /* a primer, activation or mobility day ("no lifting") is light work: shown, never counted as hard */
@@ -6571,8 +6581,8 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
   if(t>25)issues.push({lvl:"red",day:"",text:`${NAMES[mu]}: about ${r1(t)} hard sets this week. Over 20 gives little back and costs recovery.`});
   else if(t>20)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]}: about ${r1(t)} hard sets this week, on the high side (10 to 20 is the usual target).`})}
  /* v2.56 coverage: every muscle group gets its weekly minimum (the old check only caught too much, never too little or none) */
- const stage=goalMuscle&&/physique|bodybuild|compet|show|stage|nanbf|npc|ncaa?bf/i.test(JSON.stringify([a.goal,a.bodyGoal,a.goals,a.goalType,a.comp,a.competition,a.division,plan&&plan.summary,plan&&plan.realism]));
- const MIN=minsFor(age,stage&&!(age&&age<18)?"stage":goalMuscle),who=age&&age<18?"for a young athlete":stage?"for the stage":goalMuscle?"for muscle gain":"for all-round strength";
+ const stage=goalMuscle&&/physique|bodybuild|compet|show|stage|nanbf|npc|ncaa?bf/i.test(JSON.stringify([a.goal,a.bodyGoal,a.bodyGoals,a.goals,a.goalType,a.goalNotes,a.comp,a.competition,a.division,plan&&plan.summary,plan&&plan.realism]));
+ const MIN=applyEffort(minsFor(age,stage&&!(age&&age<18)?"stage":goalMuscle),a,age),who=age&&age<18?"for a young athlete":stage?"for the stage":goalMuscle?"for muscle gain":"for all-round strength";
  for(const mu in MIN){const t=grid[mu]?grid[mu].tot:0,m=MIN[mu];if(t>=m-0.25)continue;
   issues.push({lvl:"red",day:"",cov:mu,text:t<0.5?`${NAMES[mu]}: no sets this week. Every muscle group needs work; aim for at least ${m} ${who}.`:`${NAMES[mu]}: only about ${r1(t)} sets this week. Aim for at least ${m} ${who}.`})}
  /* v2.59 each muscle trained on 2+ days for muscle gain (2 sessions beat 1 for the same weekly sets: Schoenfeld, Ogborn and Krieger 2016) */
@@ -6593,6 +6603,8 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  {const lifts=DAYS.filter(d=>{const pd=days.find(x=>String(x.day).slice(0,3)===d);return pd&&(pd.exercises||[]).filter(e=>moves(e).some(m=>!m.warm&&!SKIP.test(m.name))).length>=2}),want=+a.days||0;
   if(want&&lifts.length>want+1)issues.push({lvl:"yellow",day:"",text:`Lifting is on ${lifts.length} days (${lifts.join(", ")}); you said ${want} days a week.`})}
  {const v=DAYS.filter(d=>{const pd=days.find(x=>String(x.day).slice(0,3)===d);return pd&&(pd.exercises||[]).filter(e=>moves(e).some(m=>!m.warm&&!SKIP.test(m.name))).length>=2}).map(d=>MINS[d]).filter(x=>x>=20);if(v.length>=3){const mx=Math.max(...v),mn=Math.min(...v);if(capMin&&mx>capMin&&mn<capMin*0.6)issues.push({lvl:"yellow",day:"",text:`Days are uneven: the longest is about ${mx} min, the shortest about ${mn}. Spread the work out.`})}}
+ {const need=Object.values(MIN).reduce((x,y)=>x+y,0)*0.6*2.3,days=+a.days||0,have=days*capMin;
+  if(days&&need>have*0.9)issues.push({lvl:"yellow",day:"",text:`${effortOf(a)} level needs about ${Math.round(need/days+8)} min a session on your ${days} days; you set ${capMin}. Add time or choose a lower level.`})}
  const level=issues.some(x=>x.lvl==="red")?"red":issues.length?"yellow":"green";
  issues.sort((x,y)=>(x.lvl==="red"?0:1)-(y.lvl==="red"?0:1));
  return {level,issues,grid,per,mins:MIN,minutes:MINS,cap:capMin}}
