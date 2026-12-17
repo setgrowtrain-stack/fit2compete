@@ -951,7 +951,7 @@ const SECTIONS=[
  {k:"training",t:"Training background",s:"Where you are starting from.",f:[
   {id:"days",l:"Days per week available to lift",type:"select",o:["2","3","4","5","6"],req:1,lvl:"q"},
   {id:"level",l:"Experience",type:"select",o:["Beginner (under 1 year)","Intermediate (1 to 3 years)","Advanced (3+ years)","Returning after a long break"],lvl:"q"},
-  {id:"length",l:"Time per session",type:"select",o:["30 min","45 min","60 min","75 min","90 min","2 hours"],lvl:"q"},
+  {id:"length",l:"Time per session",type:"select",o:["30 min","45 min","60 min","75 min","90 min","2 hours"],req:1,lvl:"q",h:"The most time you have on a training day, warm-up and cardio included. Every day of your plan fits inside it."},
   {id:"years",l:"Years of consistent lifting",type:"number",lvl:"d"},
   {id:"timeOfDay",l:"Usual training start time",type:"text",h:"e.g. 2:30 PM. Pre-workout supplements are timed from this.",lvl:"q"},
   {id:"wakeTime",l:"Usual wake-up time",type:"text",h:"e.g. 6:30 AM. Used to time morning supplements.",lvl:"q"},

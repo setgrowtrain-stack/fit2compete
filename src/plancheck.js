@@ -105,7 +105,7 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  ["abs","obliques"].forEach(mu=>{const n=DAYS.filter(d=>(per[d][mu]||0)>=2).length;if(n>5)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]} are worked ${n} days a week. 2 to 4 days is plenty.`})});
  /* v2.58 time: each day must fit the time the person said they have (a.length), and lifting days must match a.days */
  const MINS={};days.forEach(pd=>{const d=String(pd.day).slice(0,3);if(DAYS.indexOf(d)>=0)MINS[d]=dayMinutes(pd)});
- const capMin=lenMin(a.length);
+ const capMin=lenMin(a.length)||60; /* no answer yet: 60 min until they set it */
  /* research-based sessions run about 4 to 8 main exercises; more is a sign the day should be split or trimmed */
  days.forEach(pd=>{const d=String(pd.day).slice(0,3),n=(pd.exercises||[]).filter(e=>{const mv=moves(e);return mv.length===1&&!mv[0].warm&&!SKIP.test(e.name)&&!/practice|windsteppers|meet|game/i.test(e.name)}).length;
   if(n>8)issues.push({lvl:"red",day:d,cov:"count",text:`${d} has ${n} exercises. Keep a session to 4 to 8 main exercises; move or cut the rest.`})});

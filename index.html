@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797517369";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797517889";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -1014,7 +1014,7 @@ const SECTIONS=[
  {k:"training",t:"Training background",s:"Where you are starting from.",f:[
   {id:"days",l:"Days per week available to lift",type:"select",o:["2","3","4","5","6"],req:1,lvl:"q"},
   {id:"level",l:"Experience",type:"select",o:["Beginner (under 1 year)","Intermediate (1 to 3 years)","Advanced (3+ years)","Returning after a long break"],lvl:"q"},
-  {id:"length",l:"Time per session",type:"select",o:["30 min","45 min","60 min","75 min","90 min","2 hours"],lvl:"q"},
+  {id:"length",l:"Time per session",type:"select",o:["30 min","45 min","60 min","75 min","90 min","2 hours"],req:1,lvl:"q",h:"The most time you have on a training day, warm-up and cardio included. Every day of your plan fits inside it."},
   {id:"years",l:"Years of consistent lifting",type:"number",lvl:"d"},
   {id:"timeOfDay",l:"Usual training start time",type:"text",h:"e.g. 2:30 PM. Pre-workout supplements are timed from this.",lvl:"q"},
   {id:"wakeTime",l:"Usual wake-up time",type:"text",h:"e.g. 6:30 AM. Used to time morning supplements.",lvl:"q"},
@@ -6579,7 +6579,7 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  ["abs","obliques"].forEach(mu=>{const n=DAYS.filter(d=>(per[d][mu]||0)>=2).length;if(n>5)issues.push({lvl:"yellow",day:"",text:`${NAMES[mu]} are worked ${n} days a week. 2 to 4 days is plenty.`})});
  /* v2.58 time: each day must fit the time the person said they have (a.length), and lifting days must match a.days */
  const MINS={};days.forEach(pd=>{const d=String(pd.day).slice(0,3);if(DAYS.indexOf(d)>=0)MINS[d]=dayMinutes(pd)});
- const capMin=lenMin(a.length);
+ const capMin=lenMin(a.length)||60; /* no answer yet: 60 min until they set it */
  /* research-based sessions run about 4 to 8 main exercises; more is a sign the day should be split or trimmed */
  days.forEach(pd=>{const d=String(pd.day).slice(0,3),n=(pd.exercises||[]).filter(e=>{const mv=moves(e);return mv.length===1&&!mv[0].warm&&!SKIP.test(e.name)&&!/practice|windsteppers|meet|game/i.test(e.name)}).length;
   if(n>8)issues.push({lvl:"red",day:d,cov:"count",text:`${d} has ${n} exercises. Keep a session to 4 to 8 main exercises; move or cut the rest.`})});
