@@ -54,6 +54,46 @@ function applyEffort(M,a,age){const f=EFF[effortOf(a)]*(age&&age<18&&effortOf(a)
  const areas=[].concat((a&&a.bodyAreas)||[]);areas.forEach(x=>(FOCUSM[x]||[]).forEach(mu=>{if(out[mu]!=null)out[mu]=Math.min(20,out[mu]+(age&&age<18?2:4))}));
  return out}
 window.F2C_effortOf=effortOf;
+/* v2.61 sport science: what each kind of sport must have in a week. Each item: [key, what, exercise-name test, times a week, why (source)].
+   Practice days led by a coach count for the sport's own running, jumping and skill work, so those items aren't asked of the lifting plan. */
+const PRACTICE=/practice|windsteppers|\bmeet\b|\bgame\b|scrimmage/i;
+const COMP={
+ sprint:["Sprint work",/sprint|fly\b|flying|accelerat|block start|starts?\b.*(m|meter)|\b(10|20|30|40|60)\s?m\b|150 m|200 m|hill/i,2,"Speed is trained by sprinting fast with full rest; sprinters typically run max-velocity or acceleration work 2 to 3 times a week."],
+ plyo:["Plyometrics",/plyo|jump|bound|hop|pogo|skip|depth|box jump|broad jump|landing/i,2,"Plyometric training improves sprint speed and jump height (Markovic 2007; Slimani et al. 2016 review)."],
+ nordic:["Eccentric hamstring work (Nordic curl or slow leg curl)",/nordic|razor curl|eccentric.*hamstring|leg curl.*(3|4|5) sec|slider (leg )?curl|glute.?ham/i,1,"Nordic hamstring training cuts hamstring injuries by about half (van Dyk et al. 2019, BJSM meta-analysis)."],
+ strength:["Heavy lower-body strength",/squat|deadlift|\brdl\b|romanian|leg press|split squat|lunge|hip thrust|step.?up|trap bar/i,2,"Stronger legs mean more force into the ground for sprinting and jumping, and strength training cuts sports injuries to about a third (Lauersen et al. 2014, BJSM)."],
+ prevent:["Injury-prevention warm-up (landing, balance, single-leg strength, Copenhagen or Nordic)",/kot|fifa|11\+|prevent|landing|balance|single.?leg|copenhagen|nordic|activation|dynamic warm/i,2,"Structured neuromuscular warm-ups like FIFA 11+ lower injuries by about 30% (Soligard et al. 2008, BMJ) and ACL tears by about half in female athletes."],
+ cod:["Change of direction / agility",/agility|cone|shuttle|5-10-5|pro agility|cut(ting)?\b|change of direction|\bcod\b|lateral shuffle|defensive slide|ladder/i,1,"Court and field sports are decided by cutting and stopping; practising deceleration and change of direction makes it faster and safer."],
+ easy:["Easy aerobic sessions",/easy|zone ?2|recovery run|long run|aerobic|conversational|jog|steady/i,2,"Most of an endurance athlete's training (about 80%) is easy, with about 20% hard (Seiler's 80/20 intensity distribution)."],
+ long:["One long session",/long (run|ride|swim|row)|long run|long ride/i,1,"A weekly long session builds the aerobic base distance events depend on."],
+ endstr:["Strength training for endurance",/squat|deadlift|\brdl\b|leg press|split squat|lunge|step.?up|calf raise|hip thrust|plyo|jump/i,2,"Heavy and plyometric strength work twice a week improves running and cycling economy without adding bulk (Rønnestad and Mujika 2014; Blagrove et al. 2018)."],
+ shoulder:["Shoulder care (external rotation, scapular work)",/external rotation|\ber\b|face pull|y.?t.?w|trap.?3|pull.?apart|scap|thrower|band (row|pull)|powell|rear.?delt/i,2,"Shoulder injury-prevention programs cut shoulder problems in overhead athletes by about 28% (Andersson et al. 2017, BJSM)."],
+ rotate:["Rotational power and anti-rotation core",/rotation|rotational|med(icine)? ball|throw|chop|pallof|landmine/i,1,"Throwing, hitting and swinging power comes from the hips and trunk turning hard; train it and resist it."],
+ cardio:["Cardio for heart health (150+ min a week moderate, or 75+ vigorous)",/cardio|zone|walk|run|row|bike|cycl|swim|aerobic|class|interval|hiit|elliptical|stair/i,3,"ACSM and WHO: 150 to 300 min of moderate (or 75 to 150 vigorous) activity a week plus strength work on 2+ days."],
+ allbody:["Strength work for all major muscles",/press|row|squat|deadlift|lunge|pull|push.?up|curl|extension|raise/i,2,"ACSM and WHO: muscle-strengthening work for all major muscle groups on 2 or more days a week."],
+ comp:["Competition lifts, heavy",/squat|bench|deadlift|snatch|clean|jerk/i,3,"Strength is specific: the competition lifts trained 2 to 3 times a week each, much of it above 80% of max."],
+ neck:["Neck and trunk strength",/neck|shrug|plank|carry|farmer/i,1,"Neck and trunk strength helps absorb hits and is part of concussion-risk programs in contact and combat sports."]};
+function sportKind(a){const sp=String(a.sport||"")+" "+[].concat(a.position||[]).join(" ")+" "+(a.positionText||"")+" "+(a.sportOther||"");
+ const hl=[].concat(a.healthGoals||[]).join(" ");const k=[];
+ if(/sprint|hurdle|relay|jump/i.test(sp))k.push("sprint");
+ if(/distance|cross country|marathon|5k|10k|ultra|triathlon|cycling|middle distance|ironman|open water|distance freestyle/i.test(sp))k.push("endurance");
+ if(/football|basketball|soccer|volleyball|lacrosse|rugby|hockey|tennis|pickleball/i.test(sp))k.push("field");
+ if(/baseball|softball|pitcher|volleyball|tennis|swim|throws|quarterback/i.test(sp))k.push("overhead");
+ if(/baseball|softball|golf|tennis|throws|hitter|pickleball/i.test(sp))k.push("rotate");
+ if(/football|rugby|wrestling|boxing|mma|hockey|lacrosse|jiu|judo|kickboxing/i.test(sp))k.push("contact");
+ if(/powerlifting|olympic weightlifting/i.test(sp))k.push("strengthsport");
+ if(/aerobic|group fitness|class|zumba|hyrox|crossfit/i.test(sp)||/heart|blood pressure|blood sugar|longevity|overall body|endurance|vo2/i.test(hl))k.push("health");
+ return [...new Set(k)]}
+const KINDS={sprint:["sprint","plyo","nordic","strength"],field:["prevent","cod","plyo","strength"],endurance:["easy","long","endstr"],overhead:["shoulder"],rotate:["rotate"],contact:["neck","strength"],strengthsport:["comp"],health:["cardio","allbody"]};
+const COVERED_BY_PRACTICE=new Set(["sprint","plyo","cod","easy","long","rotate"]);
+function sportCheck(plan,a){const days=(plan&&plan.days)||[],kinds=sportKind(a),out=[];if(!kinds.length)return out;
+ const hasPractice=days.some(d=>(d.exercises||[]).some(e=>PRACTICE.test(e.name))||PRACTICE.test(d.title||""));
+ const need=new Set();kinds.forEach(k=>(KINDS[k]||[]).forEach(c=>need.add(c)));
+ need.forEach(c=>{const [what,re,n,why]=COMP[c];if(hasPractice&&COVERED_BY_PRACTICE.has(c))return;
+  const cnt=days.filter(d=>(d.exercises||[]).some(e=>re.test(String(e.name||"")+" "+String(e.reps||"")))||(c==="sprint"&&/sprint|speed/i.test(d.title||""))).length;
+  if(cnt<n)out.push({lvl:"red",day:"",cov:"sport-"+c,text:`${what}: on ${cnt} day${cnt===1?"":"s"} a week; this sport needs ${n}+. ${why}`})});
+ return out}
+window.F2C_sportKind=sportKind;
 const REGIONS=[["upperchest",/incline|low.?to.?high/i,/row|curl|walk|raise/i,3,"Upper chest (incline press or low-to-high fly)"],
  ["midchest",/flat|bench press|\bdips?\b|decline (press|bench press)|push.?up(?! plank)|chest press|pec deck|crossover|(cable|machine) fly/i,/incline|low.?to.?high|plank|tricep/i,3,"Mid and lower chest (flat press, dip or fly)"],
  ["sidedelt",/lateral raise|side raise|upright row|y.?raise/i,/light lateral/i,6,"Side delts (lateral raises)"],
@@ -73,6 +113,7 @@ function dayMinutes(pd){let t=0,ss=false;(pd.exercises||[]).forEach(ex=>{const n
   if(!mv.length){t+=Math.max(5,num(String(ex.reps||"").match(/min/i)?ex.reps:5));return}
   if(mv.length>1||mv[0].warm){t+=Math.max(5,mv.length*mv[0].sets*1);return}
   const m=mv[0];
+  if(/plyo|jump|pogo|bound|hop/i.test(n)&&!/min\b/i.test(String(ex.reps||""))){t+=m.sets*1.5+1;return}
   if(SKIP.test(n)){const mm=(String(ex.reps||"")+" "+n).match(/(\d+)\s*(?:to\s*\d+\s*)?min/i);t+=mm?+mm[1]:15;return}
   const slow=/[3-6]\s*sec/i.test(String(ex.tempo||""))?0.25:0,each=/each (leg|side|arm)/i.test(String(ex.reps||""))?1.6:1;
   t+=m.sets*each*(0.75+slow+(inSS?0.6:(BIG.test(n)?2:1.25)))+1});
@@ -126,6 +167,7 @@ function check(plan,rec){const days=(plan&&plan.days)||[],issues=[],grid={},per=
  {const lifts=DAYS.filter(d=>{const pd=days.find(x=>String(x.day).slice(0,3)===d);return pd&&(pd.exercises||[]).filter(e=>moves(e).some(m=>!m.warm&&!SKIP.test(m.name))).length>=2}),want=+a.days||0;
   if(want&&lifts.length>want+1)issues.push({lvl:"yellow",day:"",text:`Lifting is on ${lifts.length} days (${lifts.join(", ")}); you said ${want} days a week.`})}
  {const v=DAYS.filter(d=>{const pd=days.find(x=>String(x.day).slice(0,3)===d);return pd&&(pd.exercises||[]).filter(e=>moves(e).some(m=>!m.warm&&!SKIP.test(m.name))).length>=2}).map(d=>MINS[d]).filter(x=>x>=20);if(v.length>=3){const mx=Math.max(...v),mn=Math.min(...v);if(capMin&&mx>capMin&&mn<capMin*0.6)issues.push({lvl:"yellow",day:"",text:`Days are uneven: the longest is about ${mx} min, the shortest about ${mn}. Spread the work out.`})}}
+ try{sportCheck(plan,a).forEach(x=>issues.push(x))}catch(e){console.warn("[F2C] sport check",e)}
  {const need=Object.values(MIN).reduce((x,y)=>x+y,0)*0.6*2.3,days=+a.days||0,have=days*capMin;
   if(days&&need>have*0.9)issues.push({lvl:"yellow",day:"",text:`${effortOf(a)} level needs about ${Math.round(need/days+8)} min a session on your ${days} days; you set ${capMin}. Add time or choose a lower level.`})}
  const level=issues.some(x=>x.lvl==="red")?"red":issues.length?"yellow":"green";
