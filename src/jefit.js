@@ -468,4 +468,55 @@ body.jfopen .wkbar2 .wkpbtns{display:flex}
 #v-workouts .wkdone,#v-workouts .wdwhoop{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .jfsec.fin .jfsech{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.45);border-radius:10px;padding:8px 10px;cursor:pointer}.jfsec.fin .jfsech b{color:#22c55e!important}
 .jfsec.fold .jfrows,.jfsec.fold .jfadd,.jfsec.fold .jfnote{display:none}#v-workouts.jfon .pcrow .pirow{padding:8px 12px}#v-workouts.jfon .pcrow{margin:6px 0}`;document.head.appendChild(css2);
+
+/* ---------- v2.59 Weekly review: each exercise against the same day last week and the weeks before ----------
+   Best set per session as an estimated 1-rep max (Epley: weight x (1 + reps/30); reps alone when there's no weight).
+   Up / same / down against the last session; stalled = no gain in the best of the last 3 sessions over the session before them;
+   missed = fewer sets done than planned 2 weeks running. Weights already move set to set by the progression engine;
+   this looks at the whole exercise. "Send these to my coach" asks for the changes (nothing changes until then). */
+const DIDX=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function sessionsOf(slug){const L=T().LOG(),by={};for(const k in L){const m=k.match(/^w(\d+)\|(\w{3})\|([^|]+)\|(\d+)$/);if(!m||m[3]!==slug)continue;const v=L[k];if(!v||!(v.done||v.reps))continue;
+  const id=m[1]+"|"+m[2];(by[id]=by[id]||{wk:+m[1],day:m[2],sets:[]}).sets.push({n:+m[4],wt:parseFloat(v.wt)||0,reps:parseFloat(v.reps)||0,done:!!v.done})}
+ return Object.values(by).sort((a,b)=>a.wk-b.wk||DIDX.indexOf(a.day)-DIDX.indexOf(b.day))}
+function trained(wk,day){const L=T().LOG(),p="w"+wk+"|"+day+"|";for(const k in L)if(k.startsWith(p)&&L[k]&&L[k].done)return true;return false}
+const score=se=>Math.max(0,...se.sets.map(x=>x.wt?x.wt*(1+Math.min(x.reps,15)/30):x.reps));
+const best=se=>{let b=null;se.sets.forEach(x=>{if(!b||score({sets:[x]})>score({sets:[b]}))b=x});return b};
+const fmtSet=x=>x?(x.wt?`${x.wt} x ${x.reps}`:`${x.reps} reps`):"";
+function reviewData(){const t=T(),W=t.currentWeek?t.currentWeek():T().ui.week,out=[];
+ DIDX.forEach(day=>{let U=[];try{U=units(W,day)}catch(e){}
+  U.filter(u=>!u.warm&&!/sprint|track|row(ing)? machine|zone|walk(?!.*farmer)|stride|skip|practice/i.test(u.name)).forEach(u=>{
+   const S=sessionsOf(u.s).filter(x=>x.wk<W||(x.wk===W&&DIDX.indexOf(x.day)<=DIDX.indexOf(day)));if(!S.length)return;
+   const last=S[S.length-1],prev=S[S.length-2],sc=S.map(score);let st="new";
+   if(prev){const d=(sc[sc.length-1]-sc[sc.length-2])/(sc[sc.length-2]||1);st=d>0.01?"up":d<-0.03?"down":"same"}
+   if(S.length>=4){const b3=Math.max(...sc.slice(-3)),before=sc[sc.length-4];if(b3<=before*1.01)st="stalled"}
+   /* missed only counts a week where that day was trained (something else logged that day) */
+   let miss=0;[W-1,W-2].forEach(wk=>{if(wk<1||!trained(wk,day))return;const se=S.find(x=>x.wk===wk&&x.day===day);const done=se?se.sets.filter(x=>x.done).length:0;if(done<u.sets)miss++});
+   out.push({day,name:u.name,s:u.s,st,last:fmtSet(best(last)),lastWk:last.wk,prev:prev?fmtSet(best(prev)):"",n:S.length,missed:miss>=2})})});
+ return {W,rows:out}}
+window.F2C_review=reviewData;
+const RVI={up:"⬆",same:"=",down:"⬇",stalled:"⏸",new:"•"};
+function reviewRow(){let r;try{r=reviewData()}catch(e){return ""}if(!r.rows.length)return "";
+ const c=k=>r.rows.filter(x=>x.st===k).length,mis=r.rows.filter(x=>x.missed).length,bad=c("stalled")+mis;
+ return `<button type="button" class="rvrow${bad?" warn":""}" data-rvopen><span class="rvic">📈</span><span><b>This week vs last week</b><small>${c("up")} up · ${c("same")} same · ${c("down")} down${c("stalled")?` · ${c("stalled")} stalled`:""}${mis?` · ${mis} missed`:""}</small></span><span class="rvgo">›</span></button>`}
+function reviewSheet(){const r=reviewData(),st=r.rows.filter(x=>x.st==="stalled"),mi=r.rows.filter(x=>x.missed);
+ const asked=((R()||{}).reviewAsked||"")===("w"+r.W);
+ const rows=DIDX.map(d=>{const L=r.rows.filter(x=>x.day===d);if(!L.length)return "";return `<p class="rvday">${d}</p>`+L.map(x=>`<div class="rvex rv-${x.st}"><i>${RVI[x.st]}</i><span>${e_(x.name.replace(/,? superset with the next exercise/i,""))}<small>${x.prev?`${e_(x.prev)} → `:""}${e_(x.last)}${x.st==="stalled"?" · no gain in 3 sessions":""}${x.missed?" · sets missed 2 weeks running":""}</small></span></div>`).join("")}).join("");
+ return `<div id="rvSheet" class="rvsheet" role="dialog" aria-label="Weekly review"><div class="rvbox"><div class="rvhd"><b>This week vs last week</b><button type="button" data-rvclose aria-label="Close">✕</button></div>
+  <p class="muted small">Each exercise's best set, last time against the time before. Weights already go up set by set when you hit the top of the range; this looks for whole exercises that stopped moving.</p>
+  ${st.length||mi.length?`<div class="rvfix"><b>Suggested changes</b><ul>${st.map(x=>`<li>${e_(x.day)} ${e_(x.name.replace(/,? superset with the next exercise/i,""))}: stalled at ${e_(x.last)}. Change the rep range or swap to a close variation for 4 to 6 weeks.</li>`).join("")}${mi.map(x=>`<li>${e_(x.day)} ${e_(x.name.replace(/,? superset with the next exercise/i,""))}: planned sets missed 2 weeks running. Trim it or move it to a day you finish.</li>`).join("")}</ul>
+   ${asked?`<p class="small">Sent to your coach this week. The plan updates on the next coach run.</p>`:`<button type="button" class="btn primary" data-rvsend>Send these to my coach</button>`}</div>`:`<p class="pcok">✓ Nothing stalled or missed. Keep going.</p>`}
+  ${rows}</div></div>`}
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-rvopen],[data-rvclose],[data-rvsend]");if(!t)return;
+ if(t.dataset.rvopen!=null){document.getElementById("rvSheet")?.remove();document.body.insertAdjacentHTML("beforeend",reviewSheet());return}
+ if(t.dataset.rvclose!=null){document.getElementById("rvSheet")?.remove();return}
+ if(t.dataset.rvsend!=null){const r=reviewData(),st=r.rows.filter(x=>x.st==="stalled"),mi=r.rows.filter(x=>x.missed);
+  const txt="Weekly review (week "+r.W+"). Change only these, keep every muscle's weekly target, the time per session and the rest of the plan:\n"+st.map(x=>`- ${x.day} ${x.name}: no gain in its best set over the last 3 sessions (now ${x.last}). Change the rep range or swap to a close variation that trains the same muscle.`).join("\n")+(mi.length?"\n"+mi.map(x=>`- ${x.day} ${x.name}: planned sets not finished 2 weeks running. Trim or move it so the day gets finished.`).join("\n"):"");
+  t.disabled=true;try{await F2C_submit("revise",txt,{meta:{field:"weeklyReview"}});const rr=R();rr.reviewAsked="w"+r.W;T().touch();document.getElementById("rvSheet")?.remove();document.body.insertAdjacentHTML("beforeend",reviewSheet())}catch(err){t.disabled=false;alert("Couldn't send. Try again when you have signal.")}}});
+const _dec=window.F2C_jfDecorate;window.F2C_jfDecorate=function(v,w,day){_dec(v,w,day);try{const lst=v.querySelector(".jflist");if(!lst)return;v.querySelectorAll(".rvrow").forEach(x=>x.remove());const h=reviewRow();if(h)lst.insertAdjacentHTML("beforebegin",h)}catch(e){console.warn("[F2C] review",e)}};
+const css3=document.createElement("style");css3.textContent=`.rvrow{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:left;cursor:pointer;box-sizing:border-box}
+.rvrow b{display:block;font-size:.95rem}.rvrow small{color:var(--muted);font-size:.8rem}.rvrow.warn{border-color:#f59e0b}.rvic{font-size:1.3rem}.rvgo{margin-left:auto;color:var(--muted)}
+.rvsheet{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.rvbox{background:#0f1522;color:#e8edf2;width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom))}
+.rvbox .muted{color:#9fb0c6}.rvhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.rvhd button{background:none;border:0;color:#cbd5e1;font-size:1.2rem}
+.rvday{margin:12px 0 4px;font-weight:800;color:#7fd3ff}.rvex{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #1e293b}.rvex i{font-style:normal;width:20px;text-align:center;font-weight:800}
+.rvex span{flex:1;min-width:0}.rvex small{display:block;color:#9fb0c6}.rv-up i{color:#22c55e}.rv-down i{color:#f87171}.rv-stalled i{color:#f59e0b}.rvfix{background:#1a2234;border:1px solid #f59e0b;border-radius:12px;padding:10px 12px;margin:8px 0}.rvfix ul{margin:6px 0 10px 18px;padding:0}`;document.head.appendChild(css3);
 })();
