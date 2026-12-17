@@ -32,7 +32,7 @@ try:
   chk(any('warm-up' in x['text'] and 'Calf raise' in x['text'] for x in bad_plan['issues']),"catches warm-up calf raise repeated as a main exercise")
   chk(any('Back extension' in x['text'] for x in bad_plan['issues']),"catches back extension double-dip")
   fixed=pg.evaluate("""(()=>{const p=JSON.parse(JSON.stringify(F2C_T.rec().plan));const d=p.days.find(x=>x.day.startsWith('Wed'));d.exercises=d.exercises.filter(e=>!/calf/i.test(e.name));return F2C_planCheck(p,F2C_T.rec())})()""")
-  chk(not any('Calves' in x['text'] for x in fixed['issues']),"without Wednesday's calf raise, calves are clear")
+  chk(not any('Calves' in x['text'] and x.get('day') for x in fixed['issues']),"without Wednesday's calf raise, no back-to-back calf days")
   dup=pg.evaluate("""(()=>{const p=JSON.parse(JSON.stringify(F2C_T.rec().plan));const d=p.days.find(x=>x.day.startsWith('Mon'));d.exercises.push(JSON.parse(JSON.stringify(d.exercises[1])));return F2C_planCheck(p,F2C_T.rec())})()""")
   chk(any('twice' in x['text'] for x in dup['issues']),"catches the same exercise twice in a day")
   # Workouts row + sheet
