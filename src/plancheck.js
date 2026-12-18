@@ -114,7 +114,7 @@ function dayMinutes(pd){let t=0,ss=false;(pd.exercises||[]).forEach(ex=>{const n
   if(mv.length>1||mv[0].warm){t+=Math.max(5,mv.length*mv[0].sets*1);return}
   const m=mv[0];
   if(/plyo|jump|pogo|bound|hop/i.test(n)&&!/min\b/i.test(String(ex.reps||""))){t+=m.sets*1.5+1;return}
-  if(SKIP.test(n)){const mm=(String(ex.reps||"")+" "+n).match(/(\d+)\s*(?:to\s*\d+\s*)?min/i);t+=mm?+mm[1]:15;return}
+  if(SKIP.test(n)){const mm=(String(ex.reps||"")+" "+n).match(/(\d+)\s*(?:to\s*\d+\s*)?min/i);t+=mm?+mm[1]:(m.sets>1?m.sets*3:15);return}
   const slow=/[3-6]\s*sec/i.test(String(ex.tempo||""))?0.25:0,each=/each (leg|side|arm)/i.test(String(ex.reps||""))?1.6:1;
   t+=m.sets*each*(0.75+slow+(inSS?0.6:(BIG.test(n)?2:1.25)))+1});
  return Math.round(t)}

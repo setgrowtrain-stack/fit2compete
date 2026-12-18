@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797520021";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797626976";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -5985,6 +5985,7 @@ const RULES=[
 ];
 function tag(ex){const n=String(ex&&ex.name||"");if(!n||KOT.test(n))return null;
  if(/leg curl|farmer|carry/i.test(n))return null; /* heavy enough to belong with the main work */
+ if(/after (track|the runs|sprints)|superset|\(separate session\)/i.test(n))return null; /* v2.61.1 placed on purpose: after the runs, paired with its superset partner, or already its own session */
  const r=RULES.find(r=>r.re.test(n));if(!r)return null;if(r.k==="core"?/crunch|sit.?up|v.?up|leg raise|ab wheel|rollout/i.test(n):r.k!=="cardio"&&NOT.test(n))return null;if(r.k==="cardio"&&NOT.test(n)&&!/walk|row(ing|er)|bike/i.test(n))return null;
  if(r.k==="cardio"&&/interval|hard|4 ?x ?4|tabata/i.test(n+" "+(ex.reps||"")))return Object.assign({},r,{note:"Morning works after 5 minutes easy to warm up. Keep it 3+ hours before tonight's lifting."});
  return r}
@@ -6603,7 +6604,7 @@ function dayMinutes(pd){let t=0,ss=false;(pd.exercises||[]).forEach(ex=>{const n
   if(mv.length>1||mv[0].warm){t+=Math.max(5,mv.length*mv[0].sets*1);return}
   const m=mv[0];
   if(/plyo|jump|pogo|bound|hop/i.test(n)&&!/min\b/i.test(String(ex.reps||""))){t+=m.sets*1.5+1;return}
-  if(SKIP.test(n)){const mm=(String(ex.reps||"")+" "+n).match(/(\d+)\s*(?:to\s*\d+\s*)?min/i);t+=mm?+mm[1]:15;return}
+  if(SKIP.test(n)){const mm=(String(ex.reps||"")+" "+n).match(/(\d+)\s*(?:to\s*\d+\s*)?min/i);t+=mm?+mm[1]:(m.sets>1?m.sets*3:15);return}
   const slow=/[3-6]\s*sec/i.test(String(ex.tempo||""))?0.25:0,each=/each (leg|side|arm)/i.test(String(ex.reps||""))?1.6:1;
   t+=m.sets*each*(0.75+slow+(inSS?0.6:(BIG.test(n)?2:1.25)))+1});
  return Math.round(t)}

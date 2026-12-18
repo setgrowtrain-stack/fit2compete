@@ -21,6 +21,7 @@ const RULES=[
 ];
 function tag(ex){const n=String(ex&&ex.name||"");if(!n||KOT.test(n))return null;
  if(/leg curl|farmer|carry/i.test(n))return null; /* heavy enough to belong with the main work */
+ if(/after (track|the runs|sprints)|superset|\(separate session\)/i.test(n))return null; /* v2.61.1 placed on purpose: after the runs, paired with its superset partner, or already its own session */
  const r=RULES.find(r=>r.re.test(n));if(!r)return null;if(r.k==="core"?/crunch|sit.?up|v.?up|leg raise|ab wheel|rollout/i.test(n):r.k!=="cardio"&&NOT.test(n))return null;if(r.k==="cardio"&&NOT.test(n)&&!/walk|row(ing|er)|bike/i.test(n))return null;
  if(r.k==="cardio"&&/interval|hard|4 ?x ?4|tabata/i.test(n+" "+(ex.reps||"")))return Object.assign({},r,{note:"Morning works after 5 minutes easy to warm up. Keep it 3+ hours before tonight's lifting."});
  return r}
