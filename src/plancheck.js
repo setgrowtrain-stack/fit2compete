@@ -103,7 +103,7 @@ const REGIONS=[["upperchest",/incline|low.?to.?high/i,/row|curl|walk|raise/i,3,"
  ["adductor",/adduct|copenhagen|sumo/i,/abduct/i,3,"Inner thighs (adductors)"]];
 window.F2C_REGIONS=REGIONS;
 /* minutes a day takes: lifts = sets x (about 45 s of work + rest: 2 min on big lifts, 75 s on small ones) + 1 min setup;
-   warm-up routines about 1 min per move per round (at least 5); cardio and sprints by their stated minutes (else 15);
+   warm-up routines about 1 min per move per round, but 5 min per round for a backward walk (at least 5 in all); cardio and sprints by their stated minutes (else 15);
    sport practice is not counted (it isn't lifting time). */
 const BIG=/press|squat|deadlift|\brdl\b|romanian|row\b|pull.?up|chin.?up|leg press|lunge|split squat|hip thrust|dip\b|pulldown/i;
 function lenMin(v){const m=String(v||"").match(/(\d+(\.\d+)?)\s*(hour|hr|h\b)?/i);if(!m)return 0;return m[3]?Math.round(+m[1]*60):+m[1]}
@@ -111,7 +111,7 @@ function dayMinutes(pd){let t=0,ss=false;(pd.exercises||[]).forEach(ex=>{const n
   if(/practice|windsteppers|\bmeet\b|game|separate session/i.test(n))return;
   const mv=moves(ex);
   if(!mv.length){t+=Math.max(5,num(String(ex.reps||"").match(/min/i)?ex.reps:5));return}
-  if(mv.length>1||mv[0].warm){t+=Math.max(5,mv.length*mv[0].sets*1);return}
+  if(mv.length>1||mv[0].warm){t+=Math.max(5,mv.reduce((x,m)=>x+m.sets*(/backward (walk|sled)|sled drag/i.test(m.name)?5:1),0));return}
   const m=mv[0];
   if(/plyo|jump|pogo|bound|hop/i.test(n)&&!/min\b/i.test(String(ex.reps||""))){t+=m.sets*1.5+1;return}
   if(SKIP.test(n)){const mm=(String(ex.reps||"")+" "+n).match(/(\d+)\s*(?:to\s*\d+\s*)?min/i);t+=mm?+mm[1]:(m.sets>1?m.sets*3:15);return}

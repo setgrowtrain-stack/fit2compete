@@ -77,12 +77,15 @@ function volume(period){const t=T(),r=t.rec(),L=r.log||{},names={},bw=shape().wt
  const ranges={},setsN={};((r.plan||{}).days||[]).forEach(d=>(d.exercises||[]).forEach(x=>{names[t.slug(x.name)]=x.name;ranges[t.slug(x.name)]=x.reps||"";setsN[t.slug(x.name)]=x.sets;setsN[String(d.day||"").slice(0,3)+"|"+t.slug(x.name)]=x.sets}));
  Object.values(r.swaps||{}).forEach(n=>names[t.slug(n)]=n);
  const [a,b]=range(period),vol={},sets={},lbs={};MUSCLES.forEach(([k])=>{vol[k]=0;sets[k]=0;lbs[k]=0});let total=0,lbTotal=0,days=new Set();
+ /* v2.61.2: a KOT routine no longer on that day of the plan: rounds come from the log itself (5 moves, or 3 for the shoulder) */
+ const kotMax={};for(const key in L){const p=key.split("|");if(p.length===4&&/kot|knees-over-toes/.test(p[2])&&/^\d+$/.test(p[3])){const g=p.slice(0,3).join("|");kotMax[g]=Math.max(kotMax[g]||0,+p[3])}}
+ const kotRounds=(p,nm)=>{const it=window.F2C_warmItems?F2C_warmItems({name:nm}):null;return it?Math.ceil((kotMax[p.slice(0,3).join("|")]||1)/it.length):1};
  for(const key in L){const p=key.split("|"),v=L[key]||{};if(p.length!==4||!(v.wt||v.reps||v.done))continue;
   const w=+String(p[0]).slice(1),di=t.DAYS7.indexOf(p[1]);if(!w||di<0)continue;
   const d=new Date(t.weekDate(w));d.setDate(d.getDate()+di);if(d<a||d>b)continue;
   let nm=names[p[2]]||p[2].replace(/-/g," ");
   /* a warm-up made of separate moves (KOT) logs each move under the warm-up's name; count the move itself */
-  if(/kot|knees over toes|\batg\b/i.test(nm)){const mv=v.mv||(window.F2C_warmMove&&/^\d+$/.test(p[3])?F2C_warmMove(nm,setsN[p[1]+"|"+p[2]]||setsN[p[2]],+p[3]):null);if(mv)nm=mv}
+  if(/kot|knees over toes|\batg\b/i.test(nm)){const mv=v.mv||(window.F2C_warmMove&&/^\d+$/.test(p[3])?F2C_warmMove(nm,setsN[p[1]+"|"+p[2]]||kotRounds(p,nm),+p[3]):null);if(mv)nm=mv}
   const m=musclesOf(nm),ld=setLoad(nm,v,bw,ranges[p[2]]);lbTotal+=ld;if(!Object.keys(m).length)continue;
   total++;days.add(d.toDateString());for(const k in m){vol[k]+=m[k];if(m[k]>=.5){sets[k]++;lbs[k]+=ld}}}
  const max=Math.max(0,...Object.values(vol));

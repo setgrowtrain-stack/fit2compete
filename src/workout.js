@@ -245,7 +245,9 @@ const kotAltOn=nm=>{try{return !!((window.F2C_T.rec().kotAlt||{})[window.F2C_T.s
 const kotItem=x=>{const alt=x[3],on=alt&&kotAltOn(x[0]),src=on?alt:x;return {name:src[0],how:src[1],q:src[2],lib:on?alt[3]:x[4],main:x[0],alt:alt?alt[0]:"",altOn:!!on,kot:true}};
 function items(ex){const n=String(ex.name||""),l=n.toLowerCase();
  if(/kot|knees over toes|atg/.test(l)&&/shoulder/.test(l))return KOT.shoulder.map(kotItem);
- if(/kot|knees over toes|atg/.test(l)&&/knee|leg|lower/.test(l))return KOT.knee.map(kotItem);
+ /* v2.61.2: "KOT knee warm-up (short): backward walk, ..." does only the moves it names; the others are main exercises that day */
+ if(/kot|knees over toes|atg/.test(l)&&/knee|leg|lower/.test(l)){const all=KOT.knee,list=n.indexOf(":")>0?l.slice(l.indexOf(":")+1):"";
+  const pick=/\(short\)/.test(l)&&list?all.filter((x,i)=>[/backward/,/tibialis/,/calf/,/split squat/,/back extension|superman/][i].test(list)):all;return (pick.length?pick:all).map(kotItem)}
  if(!/warm.?up|cool.?down|mobility/.test(l)||n.indexOf(":")<0)return null;
  const parts=n.slice(n.indexOf(":")+1).split(/,|;|\band then\b|\bthen\b/i).map(s=>s.trim()).filter(Boolean);
  return parts.length>1?parts.map(p=>({name:p.charAt(0).toUpperCase()+p.slice(1),how:"",q:p})):null}
