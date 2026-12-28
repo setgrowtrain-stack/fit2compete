@@ -48,7 +48,7 @@ between('async function build(regen){', 'function errCopy(e){', r'''async functi
   const supp=window.F2C_suppText?"\n\nAPP SUPPLEMENT SCHEDULE (built from fixed rules; treat as correct and do not change)\n"+F2C_suppText(a):"";
   if(rec.plan&&!regen){
    // Existing plan: adjust it for what changed instead of writing a new one.
-   const before=String(rec.planIntake||"").split("\n"),after=now.split("\n");
+   const before=cleanIntake(rec.planIntake).split("\n"),after=now.split("\n");
    const added=after.filter(l=>l&&!before.includes(l)),removed=rec.planIntake?before.filter(l=>l&&!after.includes(l)):[];
    if(rec.planIntake&&!added.length&&!removed.length){if(st)st.textContent="Nothing changed since your plan was written, so your plan stays the same.";return}
    const prog=window.F2C_progressText?F2C_progressText():"";
@@ -68,7 +68,9 @@ between('async function build(regen){', 'function errCopy(e){', r'''async functi
  }catch(e){if(st)st.textContent=errCopy(e)}
  finally{BUSY=false;st.done();btns.forEach(b=>b.disabled=false);const bb=$("build");if(bb)bb.disabled=false}
 }
-function intakeNow(a){return intakeText(a).split("\n").filter(l=>!/^Today's date:/.test(l)&&!/^NOT ANSWERED:/.test(l)).join("\n")}
+// Only the athlete's answers count as a change: not workout logs, the progress block, or whether photos had loaded yet.
+function cleanIntake(t){return String(t||"").split("\n\nPROGRESS SINCE THE PLAN WAS BUILT")[0].split("\n").filter(l=>!/^Today's date:/.test(l)&&!/^NOT ANSWERED:/.test(l)&&!/physique photos attached/i.test(l)).join("\n")}
+function intakeNow(a){return cleanIntake((window.F2C_baseIntake||intakeText)(a))}
 const ADJUST_RULES=`HOW TO CHANGE AN EXISTING PLAN (the athlete asked that new information adjusts their plan, not replaces it):
 - Keep the plan. Change only what the new or changed information actually affects. Keep the week layout, exercise names and order, sets, rep ranges and tempos the same unless the change requires otherwise, because the athlete's progress tracking follows exercise names.
 - Never swap exercises for variety. When an exercise must change (injury, equipment), pick the closest replacement for the same muscles and keep its sets and reps.
