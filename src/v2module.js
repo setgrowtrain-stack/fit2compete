@@ -313,7 +313,8 @@ const isoLocal=d=>{const x=new Date(d);return x.getFullYear()+"-"+String(x.getMo
 /* Two dumbbells or kettlebells: the weight box is per hand. One arm or one leg at a time: reps are per side. Totals count both. */
 window.F2C_per=function(ex){const n=String(ex.name||"").toLowerCase(),r=String(ex.reps||"").toLowerCase();
  const one=/single.?arm|one.?arm|single.?leg|one.?leg|unilateral|suitcase|goblet|\b1.?arm|\b1.?leg/.test(n);
- const hand=/dumbbell|\bdbs?\b|kettlebell|\bkbs?\b/.test(n)&&!one&&!/goblet|single (db|dumbbell)|swing|pullover|turkish|windmill|halo/.test(n);
+ const dbName=/hammer curl|incline (bench )?curl|lateral raise|side raise|rear.?delt (raise|fly)|reverse fly|arnold press|zottman|y.?raise|powell raise|external rotation|cuban press/.test(n)&&!/cable|rope|band|machine|barbell|ez.?bar|smith|plate|\bbar\b/.test(n);
+ const hand=(/dumbbell|\bdbs?\b|kettlebell|\bkbs?\b/.test(n)||dbName)&&!one&&!/goblet|single (db|dumbbell)|swing|pullover|turkish|windmill|halo/.test(n);
  const side=/each|per (side|leg|arm)|\/\s*(side|leg|arm)|\bea\b|\bper\b/.test(r)||/single.?arm|one.?arm|single.?leg|one.?leg|unilateral|\b1.?arm|\b1.?leg|bulgarian|split squat|lunge|step.?up|pistol|copenhagen/.test(n);
  const tag=hand&&side?"per hand · reps per side":hand?"per hand":side?"per side":"";
  const tip=hand&&side?"Enter the weight of one dumbbell and the reps for one side. Totals count both hands and both sides.":hand?"Enter the weight of one dumbbell. Totals count both hands.":side?"Enter the reps for one side. Totals count both sides.":"";
