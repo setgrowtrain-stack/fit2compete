@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1797988568";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1798475492";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -5990,7 +5990,7 @@ const RULES=[
 ];
 function tag(ex){const n=String(ex&&ex.name||"");if(!n||KOT.test(n))return null;
  if(/leg curl|farmer|carry/i.test(n))return null; /* heavy enough to belong with the main work */
- if(/after (track|the runs|sprints)|superset|\(separate session\)/i.test(n))return null; /* v2.61.1 placed on purpose: after the runs, paired with its superset partner, or already its own session */
+ if(/after (track|the runs|sprints)/i.test(n))return null; /* v2.61.2 placed after the runs on purpose; superset pairs are kept together in jefit.js units() */ /* v2.61.1 placed on purpose: after the runs, paired with its superset partner, or already its own session */
  const r=RULES.find(r=>r.re.test(n));if(!r)return null;if(r.k==="core"?/crunch|sit.?up|v.?up|leg raise|ab wheel|rollout/i.test(n):r.k!=="cardio"&&NOT.test(n))return null;if(r.k==="cardio"&&NOT.test(n)&&!/walk|row(ing|er)|bike/i.test(n))return null;
  if(r.k==="cardio"&&/interval|hard|4 ?x ?4|tabata/i.test(n+" "+(ex.reps||"")))return Object.assign({},r,{note:"Morning works after 5 minutes easy to warm up. Keep it 3+ hours before tonight's lifting."});
  return r}
@@ -6821,6 +6821,9 @@ function units(w,day){const t=T(),d=t.dayPlan(day),r=R()||{};
    it.forEach((m,i)=>U.push({id:s+"#"+i,ex,s,name:m.name,how:m.how||"",lib:m.lib||(window.F2C_libFind?F2C_libFind(m.name):null)||null,kot:!!m.kot,main:m.main||"",move:i,rounds,sets:rounds,warm:true,am:false}))}
   else{const am=!!(window.F2C_amTag&&F2C_amTag(ex));U.push({id:s,ex,s,name:ex.name,how:"",lib:ex.lib||(window.F2C_libFind?F2C_libFind(ex.name):null),sets:n,warm:/warm.?up|cool.?down/i.test(ex.name),am,added:!!ex.addId})}});
  const sec=(r.exSect||{})[day]||{},ord=(r.exOrder||{})[day]||[];
+ /* v2.61.2 a separate morning session always sits in the split; superset partners move together (both or neither) */
+ U.forEach(u=>{if(!u.warm&&/separate session|\bmorning\b/i.test(u.name))u.am=true});
+ for(let i=0;i<U.length-1;i++){const a=U[i],b=U[i+1];if(!a.warm&&!b.warm&&/superset with the next/i.test(a.name)){const both=a.am&&b.am;a.am=b.am=both;a.pair=b.id;b.pairOf=a.id}}
  U.forEach((u,i)=>{if(sec[u.id])u.am=sec[u.id]==="am";u.i=i});
  const pos=id=>{const k=ord.indexOf(id);return k<0?1e6:k};
  U.sort((a,b)=>{const pa=pos(a.id),pb=pos(b.id);return pa!==pb?pa-pb:a.i-b.i});
@@ -6867,10 +6870,14 @@ const shortName=n=>String(n||"");
 function rx(u){const r=String(u.ex.reps||"");
  if(CARRY.test(u.name)&&!u.warm){const b=cBase(u.ex),n=num(r);if(n&&b!=="sec"){const m=b==="ft"?n/3.281:b==="yd"?n/1.0936:n,ft=Math.round(m*3.281),lf=laneFt();return `${u.sets} x ${Math.round(ft/lf*2)/2} lengths of your ${laneShow()} ${laneU()} space (${Math.round(m)} m = ${Math.round(m*1.0936)} yd = ${ft} ft · about ${Math.round(m)} sec)`}}if(u.warm&&u.kot)return `${u.rounds} round${u.rounds>1?"s":""}${u.how?"":""}`;
  if(u.warm)return `${u.sets} x ${r||"go"}`;const unit=/sec|min|\bm\b|yd/i.test(r)?"":" reps";return `${u.sets} x ${r}${unit}`}
+function moveSplit(w,day,id){const U=units(w,day),u=U.find(x=>x.id===id);if(!u)return;const r=R(),to=u.am?"main":"am";r.exSect=r.exSect||{};r.exSect[day]=r.exSect[day]||{};
+ [u.id,u.pair,u.pairOf].filter(Boolean).forEach(k=>r.exSect[day][k]=to);T().touch()}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-jfsplit]");if(!t)return;e.preventDefault();e.stopPropagation();const row=t.closest("[data-jfu]");const t2=T();
+ moveSplit(t2.ui.week,t2.ui.day,row.dataset.jfu);t2.show("workouts")},true);
 function rowHtml(u,w,day,L){const d=progress(u,w,day,L),all=d===u.sets;
  const ph=u.lib?`<img src="${IMG(u.lib)}" alt="" loading="lazy">`:`<span class="jfph">${e_((u.name||"?").trim()[0]||"?")}</span>`;
  return `<div class="jfrow${all?" done":""}" data-jfu="${e_(u.id)}"><span class="jfgrip" data-jfgrip aria-label="Drag to move">⋮⋮</span><span class="jfimg">${ph}</span>
-  <span class="jftx"><b>${e_(shortName(u.name))}</b><small>${u.warm?'<i class="jfwu">Warm-up</i>':""}${e_(rx(u))}${(g=>g&&!gripOf(u.name)?" · "+e_(GRIPS[g][0].replace(/ \(.*\)$/,"").toLowerCase())+" grip":"")(gripCur(u))}${d&&!all?` · ${d}/${u.sets}`:""}</small></span><span class="jfst">${all?"✓":d?`<i style="--p:${Math.round(d/u.sets*100)}"></i>`:""}</span></div>`}
+  <span class="jftx"><b>${e_(shortName(u.name))}</b><small>${u.warm?'<i class="jfwu">Warm-up</i>':""}${e_(rx(u))}${(g=>g&&!gripOf(u.name)?" · "+e_(GRIPS[g][0].replace(/ \(.*\)$/,"").toLowerCase())+" grip":"")(gripCur(u))}${d&&!all?` · ${d}/${u.sets}`:""}</small></span><span class="jfst">${all?"✓":d?`<i style="--p:${Math.round(d/u.sets*100)}"></i>`:""}</span>${u.warm||all?"":`<button type="button" class="jfsplitbtn" data-jfsplit aria-label="${u.am?"Move back to the main workout":"Move to the split part"}" title="${u.am?"Back to the main workout":"Do this earlier (split)"}">${u.am?"↩":"✂"}</button>`}</div>`}
 /* the old card layout stays available (localStorage f2c-jf=0 or f2c-wkcards=1), mainly for the older tests */
 window.F2C_jfOn=()=>{try{return localStorage.getItem("f2c-jf")!=="0"&&localStorage.getItem("f2c-wkcards")!=="1"}catch(e){return true}};
 /* WHOOP box and "done in the track app / outside the app" cards, as the old layout had */
@@ -6880,7 +6887,7 @@ window.F2C_jfDecorate=function(v,w,day){const lst=v.querySelector(".jflist");if(
 window.F2C_jfList=function(w,day){const U=units(w,day),L=T().LOG();if(!U.length)return "";
  const am=U.filter(u=>u.am),main=U.filter(u=>!u.am),two=am.length>0;
  const sec=(k,title,list)=>{const fin=list.length&&list.every(u=>progress(u,w,day,L)>=u.sets);const open=!fin||(window._jfShow||{})[k];return `<div class="jfsec${fin?" fin":""}${open?"":" fold"}" data-jfsec="${k}">${two||k==="am"||fin?`<div class="jfsech"${fin?` data-jffold="${k}" role="button"`:""}><b>${fin?"✓ "+title.replace(/^\S+\s/,"")+" done":title}</b><small>${list.length} exercise${list.length===1?"":"s"}${fin?(open?" · hide":" · show"):""}</small></div>`:""}
-  ${k==="am"?`<p class="jfnote jfsplit">Optional: do these at a different time (like a morning routine), or with the workout.</p>${window.F2C_AM_NOTE?`<p class="jfnote amfast" data-jfcue>${F2C_AM_NOTE}</p>`:""}`:""}
+  ${k==="am"?`<p class="jfnote jfsplit">Optional: do these at a different time (like a morning routine), or with the workout. Tap ✂ on any exercise to move it here, ↩ to move it back.</p>${window.F2C_AM_NOTE?`<p class="jfnote amfast" data-jfcue>${F2C_AM_NOTE}</p>`:""}`:""}
   <div class="jfrows">${list.map(u=>rowHtml(u,w,day,L)).join("")}</div><button type="button" class="jfadd" data-jfadd="${k}">+ Add exercise</button></div>`};
  const tot=U.reduce((a,u)=>a+u.sets,0),got=U.reduce((a,u)=>a+progress(u,w,day,L),0);
  return `<div class="jflist"><p class="jfsum">${U.length} exercises · ${got} of ${tot} sets done</p>${two?sec("am","✂ Optional split",am):""}${sec("main",two?"🏋 Workout":"Exercises",main)}</div>`};
@@ -7034,7 +7041,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest&&e.target.c
  if(t.dataset.jfaddset!=null||t.dataset.jfdelset!=null){const u=find(CUR.w,CUR.day,CUR.id),r=R(),k=`w${CUR.w}|${CUR.day}|${u.s}`;r.extraSets=r.extraSets||{};
   const cur=r.extraSets[k]||0;if(t.dataset.jfaddset!=null)r.extraSets[k]=cur+1;else{if(u.sets<=1)return;const lk=keyOf(u,CUR.w,CUR.day,u.sets),L=T().LOG();delete L[lk];r.extraSets[k]=cur-1;if(!r.extraSets[k])delete r.extraSets[k]}
   T().touch();rerenderScreen();return}
- if(t.dataset.jfmove!=null){const u=find(CUR.w,CUR.day,CUR.id),r=R();r.exSect=r.exSect||{};r.exSect[CUR.day]=r.exSect[CUR.day]||{};r.exSect[CUR.day][u.id]=u.am?"main":"am";T().touch();rerenderScreen();return}
+ if(t.dataset.jfmove!=null){moveSplit(CUR.w,CUR.day,CUR.id);rerenderScreen();return}
  if(t.dataset.jfrm){if(!confirm("Remove this exercise?"))return;const r=R(),a=r.addEx||{},id=t.dataset.jfrm;["all","wk"].forEach(sc=>{const o=a[sc]||{};for(const k in o)o[k]=(o[k]||[]).filter(x=>x.addId!==id)});T().touch();close();return}
  if(t.dataset.jfgr){const u=find(CUR.w,CUR.day,CUR.id),r=R(),k=T().slug(u.name);r.exGrip=r.exGrip||{};r.exGrip[k]=t.dataset.jfgr;
   const L=T().LOG();for(let n=1;n<=u.sets;n++){const x=L[keyOf(u,CUR.w,CUR.day,n)];if(x&&!x.done)x.g=t.dataset.jfgr}T().touch();rerenderScreen();return}
@@ -7153,6 +7160,7 @@ const css2=document.createElement("style");css2.textContent=`.jftm{display:flex;
 .jfgr{display:flex;align-items:center;gap:5px;margin:0 0 4px;flex-wrap:wrap}.jfgr>span{font-size:.78rem;color:#9fb0c6;margin-right:2px}.jfgr button{padding:5px 9px;border-radius:999px;border:1px solid #2b3a52;background:#101a2a;color:#cfe0f5;font-size:.8rem}.jfgr button.on{background:#22d3ee;border-color:#22d3ee;color:#04202a;font-weight:700}
 .jfvid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,#0f2640,#16304f);color:#e6f6ff;text-decoration:none}.jfvid b{width:56px;height:56px;border-radius:50%;background:#22d3ee;color:#04202a;display:flex;align-items:center;justify-content:center;font-size:1.5rem;padding-left:4px}.jfvid span{font-weight:700}
 .jflane{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;font-size:.82rem;color:#a9b8cc}.jflane label{display:flex;align-items:center;gap:6px;color:#dbe7f7}.jflane select{width:auto!important;flex:none;padding:6px 8px;border-radius:8px;border:1px solid #2b3a52;background:#0f1726;color:#fff;font-size:.9rem}.jflane input{width:64px;padding:6px 8px;border-radius:8px;border:1px solid #2b3a52;background:#0f1726;color:#fff;font-size:1rem}
+.jfrow:has(.jfsplitbtn){grid-template-columns:18px 48px minmax(0,1fr) 24px 32px!important;gap:8px}.jfsplitbtn{flex:none;margin-left:0;width:32px;height:32px;border-radius:10px;border:1px solid var(--line,#2b3a52);background:transparent;color:var(--muted,#9fb0c6);font-size:1rem;line-height:1;padding:0}
 .jfmrow{display:flex;flex-direction:column;gap:5px;margin:0 0 6px;min-width:0}.jfmth,.jfnoeq{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}.jfnoeq{padding:6px 10px;border-radius:10px;border:1px solid #5b3a2b;background:#2a1a14;color:#ffd2b8;font-size:.85rem}
 .jfmth{display:flex;align-items:center;gap:8px;flex:1 1 auto;width:auto;margin:0;padding:7px 10px;border-radius:10px;border:1px solid #2b3a52;background:#152033;color:#dbe7f7;font-size:.9rem;text-align:left;min-width:0}.jfmth small{margin-left:auto;color:#7fb2ff;flex:none}
 .jfmhow{margin:0 0 6px;font-size:.82rem;color:#a9b8cc}.jfmhd{margin:8px 0 2px;font-weight:700}.jfmopts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jfmopts .btn{white-space:normal;text-align:left}
