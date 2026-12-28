@@ -1,4 +1,4 @@
-/* ===== v2.53 Workout screens that work like JEFIT (Nicholas, Dec 9) =====
+/* ===== v2.53 Workout list and exercise screens (Nicholas, Dec 9) =====
    List: one compact row per exercise (photo, name, "3 x 8-10 reps", progress), in two sections when a day has morning moves.
    Drag the ⋮⋮ handle to reorder or move a row between sections; "+ Add exercise" at the end of each section.
    Exercise screen: only that exercise. Photo on top, Set | Lbs | Reps table. A set is done the moment its numbers are in;

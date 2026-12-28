@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Fit 2 Compete">
-<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1798483543";</script>
+<script>window.F2C_API="https://script.google.com/macros/s/AKfycbzE_G6pPiveBSk9HWIGFDXRP6Zp5IbcFPvHvIBAzidx6kjnKICLmrbkX1ZwfQrSlOPN/exec";window.F2C_BUILD="1798485987";</script>
 <title>Fit 2 Compete</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
 <style>
@@ -3621,7 +3621,7 @@ function resetTime(){if(!ACTIVE||!confirm("Reset the workout time to 0:00? Your 
  const s=S()[ACTIVE.k];if(s){s.start=now;delete s.prevSec;delete s.parts;delete s.rests;delete s.done}
  saveActive();T().touch();keepAwake(true);tick();redraw()}
 window.F2C_wkResetTime=resetTime;
-/* v2.53.4: logging a set with no workout running starts one (like JEFIT), so the rest countdown always runs */
+/* v2.53.4: logging a set with no workout running starts one , so the rest countdown always runs */
 window.F2C_wkBegin=function(k,mode){if(ACTIVE)return false;const s=S()[k];if(s&&s.end){resume(k);if(ACTIVE)ACTIVE.mode=mode||"main"}else start(k,mode);saveActive();return true};
 window.F2C_restLeft=()=>REST?{left:Math.max(0,(REST.end-Date.now())/1000),total:REST.total}:null;window.F2C_wkFinishNow=()=>finish(null,{noAsk:true});
 window.F2C_wkPause=pause;window.F2C_wkResume=unpause;
@@ -5992,7 +5992,7 @@ const RULES=[
 ];
 function tag(ex){const n=String(ex&&ex.name||"");if(!n||KOT.test(n))return null;
  if(/leg curl|farmer|carry/i.test(n))return null; /* heavy enough to belong with the main work */
- if(/after (track|the runs|sprints)/i.test(n))return null; /* v2.61.2 placed after the runs on purpose; superset pairs are kept together in jefit.js units() */ /* v2.61.1 placed on purpose: after the runs, paired with its superset partner, or already its own session */
+ if(/after (track|the runs|sprints)/i.test(n))return null; /* v2.61.2 placed after the runs on purpose; superset pairs are kept together in workoutlist.js units() */ /* v2.61.1 placed on purpose: after the runs, paired with its superset partner, or already its own session */
  const r=RULES.find(r=>r.re.test(n));if(!r)return null;if(r.k==="core"?/crunch|sit.?up|v.?up|leg raise|ab wheel|rollout/i.test(n):r.k!=="cardio"&&NOT.test(n))return null;if(r.k==="cardio"&&NOT.test(n)&&!/walk|row(ing|er)|bike/i.test(n))return null;
  if(r.k==="cardio"&&/interval|hard|4 ?x ?4|tabata/i.test(n+" "+(ex.reps||"")))return Object.assign({},r,{note:"Morning works after 5 minutes easy to warm up. Keep it 3+ hours before tonight's lifting."});
  return r}
@@ -6075,7 +6075,7 @@ const css=document.createElement("style");css.textContent=`
 #v-workouts.trackday:not(.trackshow) .excard,#v-workouts.trackday:not(.trackshow) .amban,#v-workouts.trackday:not(.trackshow) .wherebox,#v-workouts.trackday:not(.trackshow) [data-wkstart],#v-workouts.trackday:not(.trackshow) [data-wkstart]+p,#v-workouts.trackday:not(.trackshow) .wkdone,#v-workouts.trackday:not(.trackshow) .wknav,#v-workouts.trackday:not(.trackshow) .wkrows,#v-workouts.trackday:not(.trackshow) .wknhead{display:none}`;document.head.appendChild(css);
 })();
 
-/* ===== v2.37: faster sessions (ideas from JEFIT) =====
+/* ===== v2.37: faster sessions (quicker logging) =====
    1. One-tap sets: checking a set off with the weight or reps box left blank saves last time's number
       (the grey placeholder). Placeholders that aren't numbers (BW, lb, reps) are left alone, so blank still means bodyweight.
    2. Summary when you tap Done: time, sets, pounds moved, new personal bests, muscles worked, and a 1 to 10
@@ -6717,7 +6717,7 @@ const css=document.createElement("style");css.textContent=`.pcrow{margin:10px 0}
 .pctab td.pc0{color:var(--muted);opacity:.5}.pctab td.pc1{background:rgba(34,211,238,.12)}.pctab td.pc2{background:rgba(34,211,238,.28)}.pctab td.pc3{background:rgba(34,211,238,.5);font-weight:700}.pctab td.pctot{font-weight:700;border-left:1px solid var(--line)}`;document.head.appendChild(css);
 })();
 
-/* ===== v2.53 Workout screens that work like JEFIT (Nicholas, Dec 9) =====
+/* ===== v2.53 Workout list and exercise screens (Nicholas, Dec 9) =====
    List: one compact row per exercise (photo, name, "3 x 8-10 reps", progress), in two sections when a day has morning moves.
    Drag the ⋮⋮ handle to reorder or move a row between sections; "+ Add exercise" at the end of each section.
    Exercise screen: only that exercise. Photo on top, Set | Lbs | Reps table. A set is done the moment its numbers are in;

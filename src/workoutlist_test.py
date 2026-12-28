@@ -1,4 +1,4 @@
-# v2.53 JEFIT-style list + exercise screen
+# v2.53 workout list + exercise screen
 import re,subprocess,time,json,urllib.request
 from playwright.sync_api import sync_playwright
 PORT=8842

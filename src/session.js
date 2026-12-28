@@ -1,4 +1,4 @@
-/* ===== v2.37: faster sessions (ideas from JEFIT) =====
+/* ===== v2.37: faster sessions (quicker logging) =====
    1. One-tap sets: checking a set off with the weight or reps box left blank saves last time's number
       (the grey placeholder). Placeholders that aren't numbers (BW, lb, reps) are left alone, so blank still means bodyweight.
    2. Summary when you tap Done: time, sets, pounds moved, new personal bests, muscles worked, and a 1 to 10

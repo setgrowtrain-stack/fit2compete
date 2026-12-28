@@ -122,7 +122,7 @@ rep('''   try{if(window.caches){const root=new URL("./",location.href).href,fres
 rep('h+=`</div>`+(window.F2C_wkTools?F2C_wkTools(w,ui.day):"");v.innerHTML=h;',
     'h+=`</div>`+(window.F2C_wkTools?F2C_wkTools(w,ui.day):"");v.innerHTML=h;try{window.F2C_wkDecorate&&F2C_wkDecorate(v,XS,w,ui.day)}catch(err){console.warn("[F2C] workout flow",err)}')
 
-# v2.53: JEFIT-style workout list and exercise screen (jefit.js) replace the exercise cards on Workouts
+# v2.53: workout list and exercise screen (workoutlist.js) replace the exercise cards on Workouts
 rep('else{const L=LOG();h+=XS.map((ex,i)=>exCard(swapped(ex),i,w,L)).join("")}',
     'else if(window.F2C_jfList&&F2C_jfOn()){h+=F2C_jfList(w,ui.day)}else{const L=LOG();h+=XS.map((ex,i)=>exCard(swapped(ex),i,w,L)).join("")}')
 rep('v.innerHTML=h;try{window.F2C_wkDecorate&&F2C_wkDecorate(v,XS,w,ui.day)}',

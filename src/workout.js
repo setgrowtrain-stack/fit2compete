@@ -97,7 +97,7 @@ function resetTime(){if(!ACTIVE||!confirm("Reset the workout time to 0:00? Your 
  const s=S()[ACTIVE.k];if(s){s.start=now;delete s.prevSec;delete s.parts;delete s.rests;delete s.done}
  saveActive();T().touch();keepAwake(true);tick();redraw()}
 window.F2C_wkResetTime=resetTime;
-/* v2.53.4: logging a set with no workout running starts one (like JEFIT), so the rest countdown always runs */
+/* v2.53.4: logging a set with no workout running starts one , so the rest countdown always runs */
 window.F2C_wkBegin=function(k,mode){if(ACTIVE)return false;const s=S()[k];if(s&&s.end){resume(k);if(ACTIVE)ACTIVE.mode=mode||"main"}else start(k,mode);saveActive();return true};
 window.F2C_restLeft=()=>REST?{left:Math.max(0,(REST.end-Date.now())/1000),total:REST.total}:null;window.F2C_wkFinishNow=()=>finish(null,{noAsk:true});
 window.F2C_wkPause=pause;window.F2C_wkResume=unpause;
