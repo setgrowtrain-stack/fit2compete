@@ -52,11 +52,16 @@ function volumePlan(r,w){const p=r.plan||{},vol=p.volume||[],t=T();if(!vol.lengt
  let n=0;for(let k=1;k<=w;k++){const q=t.phaseOf(k)||"";if(BUILD.test(q)&&!NOBUILD.test(q))n++}
  const step=n-1;if(step<=0)return {extra:{},muscles:[]};
  const extra={},muscles=[];
+ /* v2.61.7 an added set only goes where the day still fits the person's time per session (warm-up and split part included) */
+ const capMin=(()=>{const m=String((r.a||{}).length||"").match(/(\d+(\.\d+)?)\s*(hour|hr|h\b)?/i);return m?(m[3]?Math.round(+m[1]*60):+m[1]):60})()||60;
+ const fits=(day,k)=>{if(!window.F2C_dayMinutes)return true;const d=(p.days||[]).find(x=>String(x.day).slice(0,3)===day);if(!d)return false;
+  const ex=(d.exercises||[]).map(x=>{const kk=`w${w}|${day}|${t.slug(x.name)}`;return Object.assign({},x,{sets:(t.setsFor?t.setsFor(+x.sets||1,w):(+x.sets||1))+(extra[kk]||0)+(kk===k?1:0)})});
+  return F2C_dayMinutes({exercises:ex})<=capMin};
  vol.forEach(v=>{const m=(VMAP.find(([re])=>re.test(v.muscle||""))||[])[1];if(!m)return;
   const list=[];let base=0;(p.days||[]).forEach(d=>(d.exercises||[]).forEach(ex=>{if(NOTLIFT.test(ex.name)||/min|sec/i.test(String(ex.reps||"")))return;
    const mm=F2C_musclesOf(ex.name);if((mm[m]||0)>=1){list.push({day:String(d.day).slice(0,3),s:t.slug(ex.name)});base+=+ex.sets||0}}));
   if(!list.length)return;const goal=Math.max(+v.target||0,base),add=Math.min(step,goal-base);if(add<=0)return;
-  let left=add,i=0,cap=0;while(left>0&&cap<40){const e=list[i%list.length],k=`w${w}|${e.day}|${e.s}`;if((extra[k]||0)<2){extra[k]=(extra[k]||0)+1;left--}i++;cap++}
+  let left=add,i=0,cap=0;while(left>0&&cap<40){const e=list[i%list.length],k=`w${w}|${e.day}|${e.s}`;if((extra[k]||0)<2&&fits(e.day,k)){extra[k]=(extra[k]||0)+1;left--}i++;cap++}
   muscles.push({muscle:v.muscle,add,base})});
  return {extra,muscles}}
 let VCACHE={};
