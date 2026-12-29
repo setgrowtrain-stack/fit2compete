@@ -108,8 +108,16 @@ function units(w,day){const t=T(),d=t.dayPlan(day),r=R()||{};
  U.forEach(u=>{if(!u.warm&&/separate session|\bmorning\b/i.test(u.name))u.am=true});
  for(let i=0;i<U.length-1;i++){const a=U[i],b=U[i+1];if(!a.warm&&!b.warm&&/superset with the next/i.test(a.name)){const both=a.am&&b.am;a.am=b.am=both;a.pair=b.id;b.pairOf=a.id}}
  U.forEach((u,i)=>{if(sec[u.id])u.am=sec[u.id]==="am";u.i=i});
- const pos=id=>{const k=ord.indexOf(id);return k<0?1e6:k};
- U.sort((a,b)=>{const pa=pos(a.id),pb=pos(b.id);return pa!==pb?pa-pb:a.i-b.i});
+ U.forEach(u=>{if(u.pair){const b=U.find(x=>x.id===u.pair);if(b)b.am=u.am}}); /* a superset's second half follows the first, even with an old saved choice */
+ /* v2.61.7 a saved order is a person's drag choices for this weekday. When the plan changes (an exercise renamed or added),
+    the new item keeps its plan spot: right after the item before it in the plan, never dumped at the bottom.
+    Warm-up routine moves always come first and cool-downs last, whatever the saved order says. */
+ const pos={};let last=-1;
+ U.forEach(u=>{const k=ord.indexOf(u.id);if(k>=0){last=k;pos[u.id]=k}else pos[u.id]=last+0.001*(u.i+1)});
+ const band=u=>u.warm&&/cool.?down/i.test(u.name+" "+(u.ex&&u.ex.name||""))?2:u.warm&&u.move!=null?0:1;
+ U.sort((a,b)=>band(a)-band(b)||(band(a)===0?a.i-b.i:pos[a.id]-pos[b.id])||a.i-b.i);
+ /* superset partners sit together: the second half goes right after the first */
+ U.filter(u=>u.pairOf).forEach(b=>{const j=U.indexOf(b);U.splice(j,1);const k=U.findIndex(x=>x.id===b.pairOf);U.splice(k+1,0,b)});
  return U}
 window.F2C_jfUnits=units;
 
