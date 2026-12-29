@@ -62,7 +62,7 @@ function volumePlan(r,w){const p=r.plan||{},vol=p.volume||[],t=T();if(!vol.lengt
    const mm=F2C_musclesOf(ex.name);if((mm[m]||0)>=1){list.push({day:String(d.day).slice(0,3),s:t.slug(ex.name)});base+=+ex.sets||0}}));
   if(!list.length)return;const goal=Math.max(+v.target||0,base),add=Math.min(step,goal-base);if(add<=0)return;
   let left=add,i=0,cap=0;while(left>0&&cap<40){const e=list[i%list.length],k=`w${w}|${e.day}|${e.s}`;if((extra[k]||0)<2&&fits(e.day,k)){extra[k]=(extra[k]||0)+1;left--}i++;cap++}
-  muscles.push({muscle:v.muscle,add,base})});
+  const placed=add-left;if(placed>0)muscles.push({muscle:v.muscle,add:placed,base});else muscles.push({muscle:v.muscle,add:0,base,full:true})});
  return {extra,muscles}}
 let VCACHE={};
 function adaptExtra(w,day,s){const r=T()&&T().rec();if(!r)return 0;const key=(r.id||"")+"|"+w+"|"+((r.plan||{}).changes||[]).length;
@@ -116,7 +116,9 @@ async function run(){const t=T();if(!t||RUNNING||!mine())return;const r=t.rec();
 /* ---------- Today card: what the plan is doing right now, and why ---------- */
 function card(){const t=T();if(!t)return "";const r=t.rec();if(!r||!r.plan)return "";const rows=[];
  const rp=ramp(r);if(rp)rows.push({t:`Easing back in until ${fmtD(rp.until+"T12:00:00")}`,s:`You were off ${rp.gap} days. Leave 2 to 3 reps in reserve on every set and run sprints at about 85%.`,src:SRC.ramp,c:"y"});
- const w=t.currentWeek(),vp=volumePlan(r,w);if(vp.held)rows.push({t:"Holding the set increase this week",s:`Your last workouts averaged ${vp.held} out of 10 for effort. Same sets as last week until that comes down.`,src:SRC.effort,c:"y"});if(vp.muscles.length)rows.push({t:"Building volume this week",s:vp.muscles.map(m=>`${m.muscle} +${m.add} set${m.add>1?"s":""}`).join(", ")+". The extra sets are already on your workouts.",src:SRC.volume,c:"g"});
+ const w=t.currentWeek(),vp=volumePlan(r,w);if(vp.held)rows.push({t:"Holding the set increase this week",s:`Your last workouts averaged ${vp.held} out of 10 for effort. Same sets as last week until that comes down.`,src:SRC.effort,c:"y"});{const on=vp.muscles.filter(m=>m.add>0),full=vp.muscles.filter(m=>m.full);
+ if(on.length)rows.push({t:"Building volume this week",s:on.map(m=>`${m.muscle} +${m.add} set${m.add>1?"s":""}`).join(", ")+". The extra sets are already on your workouts.",src:SRC.volume,c:"g"});
+ if(full.length)rows.push({t:"No room for more sets",s:full.map(m=>m.muscle).join(", ")+": those days are already at your time per session. Add a day or more time in Setup, or ask your coach to trade an exercise.",src:SRC.volume,c:"y"})}
  const e=eating(r);if(e&&e.low)rows.push({t:`Eating about ${e.avg.toLocaleString("en-US")} of ${e.tgt.toLocaleString("en-US")} kcal`,s:`Average of your last ${e.n} logged days. This is the first thing to fix: under-eating stops progress no matter how good the training is.`,src:SRC.food,c:"r"});
  const dc=decision(r);if(dc&&dc.left>=0&&dc.left<=21)rows.push({t:`Show decision by ${fmtD(dc.dec)}`,s:`12 weeks before ${fmtD(dc.show)}. Pick the show or a later one; the plan sets the prep phase from your answer (change the show date in Setup).`,src:SRC.show,c:"y"});
  const A=r.adapt||{},recent=(A.log||[]).filter(x=>/^scan\|/.test(x.id)&&Date.now()-x.at<14*DAY).slice(-1);

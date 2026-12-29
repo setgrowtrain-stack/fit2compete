@@ -37,11 +37,13 @@ try:
   chk('Show decision by' in card.inner_text(),"decision day row inside 3 weeks of 12 weeks out")
   # volume build: week 5 = 3rd build week (Rebuild wk3..5) -> +2 sets on hamstrings, calves, quads
   v5=pg.evaluate("F2C_adapt.volume(5)");print('   week 5',v5['muscles'])
-  chk(any(m['muscle']=='Hamstrings' and m['add']==2 for m in v5['muscles']),"week 5: hamstrings +2 sets")
+  chk(any(m['muscle']=='Hamstrings' and (m['add']==2 or m.get('full')) for m in v5['muscles']),"week 5: hamstrings +2 sets, or held because the days are full")
   chk(pg.evaluate("F2C_adapt.volume(1)")['muscles']==[],"no build during the return weeks")
   chk(pg.evaluate("F2C_adapt.volume(6)")['muscles']==[],"no build in the deload")
-  ex=[k for k in v5['extra']];
-  chk(len(ex)>=3 and pg.evaluate(f"F2C_extra(5,'{ex[0].split('|')[1]}','{ex[0].split('|')[2]}')")>=1,"extra sets reach the workout card")
+  ex=[k for k in v5['extra']];print('   extra',v5['extra'])
+  pg.evaluate("(()=>{const r=F2C_T.rec();r.a.length='120 min';r.plan.changes=(r.plan.changes||[]).concat([{x:1}])})()")
+  v5b=pg.evaluate("F2C_adapt.volume(5)");ex=list(v5b['extra'])
+  chk(len(ex)>=3 and pg.evaluate(f"F2C_extra(5,'{ex[0].split('|')[1]}','{ex[0].split('|')[2]}')")>=1,"extra sets reach the workout card when the days have room")
   # new scan -> automatic plan update request
   pg.evaluate("""()=>{window.__sent=[];const o=window.F2C_submit;window.F2C_submit=async(t,pr,m)=>{window.__sent.push({t,m,pr:/fat mass \+4\.1 lb/.test(pr)?'fat mass +4.1 lb':''});return {id:'x'}};
    F2C_X.body=F2C_X.body||{};F2C_X.body.scans=[{date:'2026-10-29',weight:164.1,bf:6.1,smm:88.6,lean:154.1},{date:'2026-11-30',weight:162.7,bf:8.7,smm:85.1,lean:148.6}];}""")
